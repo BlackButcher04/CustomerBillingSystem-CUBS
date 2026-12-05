@@ -113,6 +113,7 @@ public class SceneRouter {
             case CASH_SALES -> loader.load("/fxml/cash-sales.fxml").root();
             case PAYMENT -> loader.load("/fxml/payments.fxml").root();
             case SALES_HISTORY -> loader.load("/fxml/sales-history.fxml").root();
+            case REPORT_TEMPLATE -> loader.load("/fxml/customize-report.fxml").root();
             case PAYMENT_TYPE -> loader.load("/fxml/payment-types.fxml").root();
             case COMPANY_PROFILE -> loader.load("/fxml/company-profile.fxml").root();
             case DOCUMENT_NUMBER -> loader.load("/fxml/document-numbers.fxml").root();

@@ -241,6 +241,16 @@ class UiSmokeTest {
             UiHarness.render(screen.root(), "sales-history");
         });
     }
+    @Test
+    @DisplayName("CUBS_14 Customize Report screen loads")
+    void rendersCustomizeReport() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/customize-report.fxml");
+            assertThat(screen.root()).isNotNull();
+            UiHarness.render(screen.root(), "customize-report");
+        });
+    }
     private void signInAsAdmin() {
         Map<ModuleCode, AccessRight> rights = new EnumMap<>(ModuleCode.class);
         for (ModuleCode module : ModuleCode.values()) {

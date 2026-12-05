@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- CUBS_14 Customize Report: choose a type, pick a layout, choose what prints. -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.cubs.reporting.template.ui.CustomizeReportController"
+      styleClass="page">
+
+    <Label text="SALES" styleClass="page-eyebrow"/>
+    <Label text="Customize Report" styleClass="page-h1"/>
+    <Label styleClass="page-lede" wrapText="true" prefWidth="1000"
+           text="Choose which fields a document or report prints, its paper size, and its header and footer. The company name, address and logo always come from the Company Profile and cannot be changed here."/>
+
+    <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">
+        <ComboBox fx:id="typeField" prefWidth="180"/>
+        <ComboBox fx:id="templateField" prefWidth="260"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="setDefaultButton" text="Set as default" styleClass="button-secondary" onAction="#onSetDefault"/>
+        <Button fx:id="resetButton" text="Reset to default" styleClass="button-secondary" onAction="#onReset"/>
+    </HBox>
+
+    <HBox spacing="16" VBox.vgrow="ALWAYS">
+
+        <VBox styleClass="card" prefWidth="360" minWidth="360">
+            <Label text="Fields to print" styleClass="card-title"/>
+            <Label styleClass="hint" wrapText="true"
+                   text="The document number, the customer and the total must stay visible. Eight fields fit A5, sixteen fit A4."/>
+            <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="page-scroll">
+                <VBox fx:id="columnBox" spacing="2"/>
+            </ScrollPane>
+            <Label fx:id="countLabel" styleClass="hint"/>
+        </VBox>
+
+        <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="4">
+            <Label fx:id="formTitle" styleClass="card-title" text="Layout"/>
+            <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
+                   managed="false" visible="false"/>
+
+            <HBox spacing="10">
+                <VBox spacing="2" HBox.hgrow="ALWAYS">
+                    <Label text="Template name" styleClass="field-label"/>
+                    <TextField fx:id="nameField" promptText="A name for this layout"/>
+                </VBox>
+                <VBox spacing="2">
+                    <Label text="Paper size" styleClass="field-label"/>
+                    <ComboBox fx:id="paperField" prefWidth="160"/>
+                </VBox>
+            </HBox>
+
+            <Label text="Header" styleClass="field-label"/>
+            <TextField fx:id="headerField" promptText="Printed above the document"/>
+
+            <Label text="Footer" styleClass="field-label"/>
+            <TextField fx:id="footerField" promptText="Printed below the document"/>
+
+            <Label styleClass="hint" wrapText="true"
+                   text="Saving while a system layout is selected creates your own copy; the system layout itself is never changed."/>
+
+            <HBox spacing="8" styleClass="form-actions">
+                <Button fx:id="saveAsNewButton" text="Save as new template" styleClass="button-primary" onAction="#onSaveAsNew"/>
+                <Button fx:id="saveButton" text="Save" styleClass="button-secondary" onAction="#onSave"/>
+            </HBox>
+        </VBox>
+    </HBox>
+</VBox>
