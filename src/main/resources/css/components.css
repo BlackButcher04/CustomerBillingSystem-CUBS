@@ -146,6 +146,8 @@
 }
 
 .page-lede {
+    -fx-wrap-text: true;
+    -fx-max-width: 1000;
     -fx-font-size: 13px;
     -fx-text-fill: -cubs-muted;
 }
@@ -455,4 +457,29 @@
     -fx-text-fill: -cubs-muted;
     -fx-alignment: CENTER;
     -fx-padding: 40 0 40 0;
+}
+
+/* ============================ Previews ============================ */
+
+.preview-number {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -cubs-muted;
+    -fx-padding: 4 0 0 0;
+}
+
+.preview-number-ok {
+    -fx-text-fill: -cubs-primary;
+}
+
+.preview-number-error {
+    -fx-font-size: 11.5px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -cubs-danger;
+}
+
+.preview-company-name {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -cubs-ink;
 }

@@ -136,6 +136,50 @@ class UiSmokeTest {
         });
     }
 
+    @Test
+    @DisplayName("CUBS_02 Customers screen loads")
+    void rendersCustomers() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/customers.fxml");
+            assertThat(screen.root()).isNotNull();
+            UiHarness.render(screen.root(), "customers");
+        });
+    }
+
+    @Test
+    @DisplayName("CUBS_08 Payment Types screen loads")
+    void rendersPaymentTypes() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/payment-types.fxml");
+            assertThat(screen.root()).isNotNull();
+            UiHarness.render(screen.root(), "payment-types");
+        });
+    }
+
+    @Test
+    @DisplayName("CUBS_10 Company Profile screen loads")
+    void rendersCompanyProfile() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/company-profile.fxml");
+            assertThat(screen.root()).isNotNull();
+            UiHarness.render(screen.root(), "company-profile");
+        });
+    }
+
+    @Test
+    @DisplayName("CUBS_09 Document Numbers screen loads with its live preview")
+    void rendersDocumentNumbers() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/document-numbers.fxml");
+            assertThat(screen.root()).isNotNull();
+            UiHarness.render(screen.root(), "document-numbers");
+        });
+    }
+
     private void signInAsAdmin() {
         Map<ModuleCode, AccessRight> rights = new EnumMap<>(ModuleCode.class);
         for (ModuleCode module : ModuleCode.values()) {

@@ -4,6 +4,7 @@ import com.cubs.core.error.CubsException;
 import com.cubs.core.error.Errors;
 import com.cubs.core.security.AccessRight;
 import com.cubs.core.security.ModuleCode;
+import com.cubs.core.ui.EnumLabels;
 import com.cubs.core.security.SessionContext;
 import com.cubs.iam.access.AccessControlService;
 import com.cubs.iam.domain.AppUser;
@@ -68,6 +69,7 @@ public class AccessControlController {
         buildMatrix(userGrid, userCells);
 
         roleField.setItems(FXCollections.observableArrayList(Role.values()));
+        roleField.setConverter(EnumLabels.of(Role::label));
         roleField.setValue(Role.USER);
         roleField.valueProperty().addListener((observable, previous, next) -> loadRole());
 

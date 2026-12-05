@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- CUBS_10 Manage Company Profile: one profile, printed on every document. -->
+<ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.cubs.masterdata.companyprofile.ui.CompanyProfileController"
+            fitToWidth="true" styleClass="page-scroll">
+
+    <VBox styleClass="page">
+
+        <Label text="ADMINISTRATION" styleClass="page-eyebrow"/>
+        <Label text="Company Profile" styleClass="page-h1"/>
+        <Label styleClass="page-lede" wrapText="true" prefWidth="900"
+               text="The name, registration number, address, phone, e-mail and logo printed on every quotation, cash sale and receipt. A change applies only to documents printed afterwards."/>
+
+        <HBox spacing="16" alignment="TOP_LEFT">
+            <VBox styleClass="card" prefWidth="520" minWidth="520" spacing="4">
+                <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
+                       managed="false" visible="false"/>
+
+                <Label text="Company name" styleClass="field-label"/>
+                <TextField fx:id="nameField" promptText="Up to 100 characters"/>
+
+                <Label text="Registration number" styleClass="field-label"/>
+                <TextField fx:id="registrationField"/>
+
+                <Label text="Address" styleClass="field-label"/>
+                <TextArea fx:id="addressField" prefRowCount="3" promptText="Up to 250 characters"/>
+
+                <Label text="Phone number" styleClass="field-label"/>
+                <TextField fx:id="phoneField"/>
+
+                <Label text="E-mail" styleClass="field-label"/>
+                <TextField fx:id="emailField"/>
+
+                <Label text="Logo" styleClass="field-label"/>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Button text="Choose PNG or JPG" styleClass="button-secondary" onAction="#onChooseLogo"/>
+                    <Label fx:id="logoLabel" styleClass="hint" text="No file chosen"/>
+                    <Button fx:id="clearLogoButton" text="Clear" styleClass="button-ghost" onAction="#onClearLogo"/>
+                </HBox>
+
+                <HBox spacing="8" styleClass="form-actions">
+                    <Button fx:id="saveButton" text="Save profile" styleClass="button-primary" onAction="#onSave"/>
+                    <Button text="Reload" styleClass="button-secondary" onAction="#onReload"/>
+                </HBox>
+            </VBox>
+
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="10">
+                <Label text="Printed header preview" styleClass="card-title"/>
+
+                <ImageView fx:id="logoPreview" fitWidth="120" fitHeight="120" preserveRatio="true"/>
+
+                <Label fx:id="previewName" styleClass="preview-company-name"/>
+                <Label fx:id="previewRegistration" styleClass="hint"/>
+                <Label fx:id="previewAddress" styleClass="hint" wrapText="true"/>
+                <Label fx:id="previewContact" styleClass="hint" wrapText="true"/>
+
+                <Region VBox.vgrow="ALWAYS"/>
+                <Label styleClass="hint" wrapText="true"
+                       text="PNG or JPG, at most 2 MB. The logo and the header come from this profile only; they cannot be changed while printing."/>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>

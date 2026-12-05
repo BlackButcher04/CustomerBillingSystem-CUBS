@@ -5,6 +5,7 @@ import com.cubs.core.error.Errors;
 import com.cubs.core.security.ModuleCode;
 import com.cubs.core.security.SessionContext;
 import com.cubs.core.ui.Dialogs;
+import com.cubs.core.ui.EnumLabels;
 import com.cubs.core.ui.Formats;
 import com.cubs.iam.domain.AppUser;
 import com.cubs.iam.domain.Role;
@@ -87,6 +88,7 @@ public class UserListController {
         bindFilters();
 
         roleField.setItems(FXCollections.observableArrayList(Role.values()));
+        roleField.setConverter(EnumLabels.of(Role::label));
 
         table.getSelectionModel().selectedItemProperty().addListener(
                 (observable, previous, selected) -> {

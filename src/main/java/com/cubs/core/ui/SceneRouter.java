@@ -95,6 +95,10 @@ public class SceneRouter {
     private Node viewFor(ModuleCode module) {
         return switch (module) {
             case DASHBOARD -> loader.load("/fxml/dashboard.fxml").root();
+            case CUSTOMER -> loader.load("/fxml/customers.fxml").root();
+            case PAYMENT_TYPE -> loader.load("/fxml/payment-types.fxml").root();
+            case COMPANY_PROFILE -> loader.load("/fxml/company-profile.fxml").root();
+            case DOCUMENT_NUMBER -> loader.load("/fxml/document-numbers.fxml").root();
             case USER_MANAGEMENT -> loader.load("/fxml/users.fxml").root();
             case ACCESS_CONTROL -> loader.load("/fxml/access-control.fxml").root();
             case AUDIT_TRAIL -> loader.load("/fxml/audit-trail.fxml").root();
