@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- CUBS_06 View Sales History: read-only, filterable, downloadable. -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.cubs.reporting.history.ui.SalesHistoryController"
+      styleClass="page">
+
+    <Label text="SALES" styleClass="page-eyebrow"/>
+    <Label text="Sales History" styleClass="page-h1"/>
+    <Label styleClass="page-lede" wrapText="true" prefWidth="1000"
+           text="Every quotation, cash sale and payment in one read-only record. Nothing can be modified or deleted from this page."/>
+
+    <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">
+        <DatePicker fx:id="fromField" promptText="From"/>
+        <DatePicker fx:id="toField" promptText="To"/>
+        <ComboBox fx:id="customerField" prefWidth="220"/>
+        <ComboBox fx:id="typeField" prefWidth="150"/>
+        <ComboBox fx:id="statusField" prefWidth="170"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Clear" styleClass="button-secondary" onAction="#onClear"/>
+        <Button text="Search" styleClass="button-primary" onAction="#onSearch"/>
+        <Button fx:id="downloadButton" text="Download" styleClass="button-secondary" onAction="#onDownload"/>
+    </HBox>
+
+    <VBox styleClass="card" VBox.vgrow="ALWAYS">
+        <TableView fx:id="table" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colNumber" text="Document number" prefWidth="180"/>
+                <TableColumn fx:id="colDate" text="Date" prefWidth="110"/>
+                <TableColumn fx:id="colCustomer" text="Customer" prefWidth="230"/>
+                <TableColumn fx:id="colType" text="Type" prefWidth="110"/>
+                <TableColumn fx:id="colDescription" text="Description" prefWidth="240"/>
+                <TableColumn fx:id="colTotal" text="Total" prefWidth="130"/>
+                <TableColumn fx:id="colStatus" text="Status" prefWidth="160"/>
+            </columns>
+        </TableView>
+
+        <Label fx:id="emptyLabel" styleClass="empty-state" wrapText="true"
+               text="No sales record is available" managed="false" visible="false"/>
+
+        <HBox spacing="12" alignment="CENTER_LEFT" styleClass="row-actions">
+            <Label fx:id="countLabel" styleClass="hint"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label text="Total" styleClass="field-label"/>
+            <Label fx:id="totalLabel" styleClass="preview-number-ok" text="RM 0.00"/>
+        </HBox>
+    </VBox>
+</VBox>

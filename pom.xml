@@ -82,6 +82,15 @@
             That decision is recorded as pending (docs/adr) and made at milestone M5.
         -->
 
+        <!-- ===================== Reporting ===================== -->
+        <!-- Excel export for CUBS_06 and CUBS_12 (specification: "download the record as an
+             Excel file or a PDF file", maximum 5,000 records per download). -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>5.3.0</version>
+        </dependency>
+
         <!-- ===================== Test ===================== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

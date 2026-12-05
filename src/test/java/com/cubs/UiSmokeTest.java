@@ -222,6 +222,16 @@ class UiSmokeTest {
             UiHarness.render(screen.root(), "payments");
         });
     }
+    @Test
+    @DisplayName("CUBS_06 Sales History screen loads")
+    void rendersSalesHistory() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/sales-history.fxml");
+            assertThat(screen.root()).isNotNull();
+            UiHarness.render(screen.root(), "sales-history");
+        });
+    }
     private void signInAsAdmin() {
         Map<ModuleCode, AccessRight> rights = new EnumMap<>(ModuleCode.class);
         for (ModuleCode module : ModuleCode.values()) {
