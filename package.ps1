@@ -102,6 +102,7 @@ if ($ImageOnly) {
         --vendor 'CUBS' `
         --win-per-user-install `
         --win-menu `
+        --win-menu-group 'CUBS' `
         --win-shortcut `
         --win-dir-chooser
 }
@@ -116,7 +117,20 @@ Get-ChildItem dist | ForEach-Object {
 }
 
 if (-not $ImageOnly) {
+    # The WiX bootstrapper must delete files it extracts while running. A DSH workspace
+    # carries a "deny delete children" entry on the directory tree, so an installer launched
+    # from inside the workspace aborts with "createTempFile(...) failed". Copying it out of the
+    # workspace gives a location it can run from.
+    $runnable = Join-Path $env:LOCALAPPDATA 'CUBS-build'
+    New-Item -ItemType Directory -Force $runnable | Out-Null
+    $built = Join-Path 'dist' "CUBS-$Version.exe"
+    $copy = Join-Path $runnable "CUBS-$Version.exe"
+    Copy-Item $built $copy -Force
+
     Write-Host ''
-    Write-Host 'Install with:  .\dist\CUBS-{0}.exe          (interactive)' -f $Version
-    Write-Host '               .\dist\CUBS-{0}.exe /quiet   (silent)' -f $Version
+    Write-Host 'Run the installer from here (NOT from dist/ inside the workspace):'
+    Write-Host "  $copy"
+    Write-Host ''
+    Write-Host '  interactive : double-click it'
+    Write-Host "  silent      : & `"$copy`" /quiet"
 }
