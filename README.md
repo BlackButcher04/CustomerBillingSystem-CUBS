@@ -12,27 +12,42 @@ knockoff payments, sales history, reporting and print, with role-based access co
 
 ## Status
 
-**M1 complete.** The four identity and access use cases are implemented, tested and reachable
-from the running application.
+**Twelve of the fourteen use cases are implemented, tested and reachable from the running
+application. CUBS_14 is deferred.**
 
-Working today:
+| Use case | State |
+|---|---|
+| CUBS_01 Login, lockout, forced password change | done |
+| CUBS_02 Customers | done |
+| CUBS_03 Quotations | done |
+| CUBS_04 Cash sales | done |
+| CUBS_05 Knockoff payments | done |
+| CUBS_06 Sales history | done; Excel export done, PDF outstanding |
+| CUBS_07 Users | done |
+| CUBS_08 Payment types | done |
+| CUBS_09 Document numbers, with the shared numbering engine | done |
+| CUBS_10 Company profile | done |
+| CUBS_11 Access control | done |
+| CUBS_12 Audit trail | done; Excel export done, PDF outstanding |
+| CUBS_13 Transfer quotation | done |
+| CUBS_14 Customize report | **deferred** |
 
-- **CUBS_01 sign-in** - split-screen sign in, empty-field and invalid-credential handling, five
-  failed attempts locking the account for fifteen minutes, forced password change for temporary
-  passwords, and sign-out recorded in the audit trail
-- **CUBS_07 users** - list with search and role/status filters, an account form, deactivate,
-  and a password reset that displays the generated temporary password
-- **CUBS_11 access control** - role matrix and per-user overrides, clamped so a user can never
-  exceed their role, with the administrator floor on Access Control and Audit Trail
-- **CUBS_12 audit trail** - filtered, read-only record of every sign-in, failure, password
-  change, account change and access-control change
-- role-based navigation: the sidebar is generated from `ModuleCode` and filtered by the View
-  right loaded at sign-in, so a module a user cannot see is not offered
-- BCrypt password hashing (work factor 12) and a password policy of 8+ characters with
-  uppercase, lowercase and digit
-- 44 automated tests, all green
+119 automated tests cover the rules the specification states literally: the lockout window,
+the eight exceptional-flow messages, the password policy, the access-control clamping, the
+numbering sequence and its period reset, the transfer arithmetic, the payment allocation order
+and its reversal, and the record caps.
 
-Not yet: the sales use cases (M2 onwards) and Excel/PDF export.
+### What is deferred, and why
+
+- **CUBS_14 Customize Report** in full: report templates, column selection, grouping, sorting,
+  paper sizes and the print pipeline. It is the largest single use case and needs a document
+  layout engine.
+- **PDF export** for Sales History and the Audit Trail. Excel export is implemented through one
+  shared writer; PDF needs the same layout engine as CUBS_14, so they belong together.
+- **E-mail delivery** of credentials: no SMTP account has been supplied. `CredentialDelivery`
+  logs instead, and the reset dialog shows the temporary password for the administrator.
+
+`docs/traceability.md` records every use case against its package, design frame and test.
 
 The first administrator is created automatically on an empty database:
 
@@ -40,7 +55,6 @@ The first administrator is created automatically on an empty database:
 username: admin
 password: Admin@123      (must be changed at first sign-in)
 ```
-
 ## Requirements
 
 | Tool | Version used |
