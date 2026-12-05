@@ -1,117 +1,135 @@
 # CUBS — Customer Billing System
 
-A modern Java desktop billing application built with **JavaFX 21**, **Spring Boot 3.5** and **Firebird 5**.
+A desktop billing system for a single company: quotations, cash sales, quotation transfer,
+knockoff payments, sales history, reporting and print — with role-based access control and a
+12-month audit trail.
 
-## Current status
+**Java 21 · JavaFX 21 · Spring Boot 3.5 · Firebird 5**
 
-**Phase 1 — security foundation.** The project opens in NetBeans, connects to Firebird, runs Flyway migrations, and now includes:
+## Status
 
-- Split-screen sign-in
-- Forced password change for temporary passwords
-- Five-attempt / 15-minute account lockout
-- Role and per-module permissions loaded at sign-in
-- Main shell with role-aware navigation
-- Dashboard with live counts from Firebird
-- Audit entries for sign-in, sign-out and password changes
+**M0 — scaffold.** The application frame, the design tokens, the persistence wiring and the
+packaging pipeline are in place. No use case is implemented yet: `0 of 14`.
 
-The master-data screens (customers, users, payment types, company profile, document numbering, access control) are Phase 2.
+What works today:
+
+- split shell — brand sidebar, three navigation groups, 13 modules generated from `ModuleCode`
+- design tokens from the approved Figma direction *A · Cobalt Ledger*
+- Spring Boot + Hibernate + Hikari + Flyway wired to Firebird, with `ddl-auto: none`
+- a dashboard that reports live schema health (engine version, table count, latest migration)
+- 14 automated tests: context, schema, module-code drift, money formatting, and screenshots of
+  every screen
+- a working `jpackage` app-image that launches and connects to the database
+
+Milestones M1–M6 implement the 14 use cases. `docs/traceability.md` tracks them.
 
 ## Requirements
 
-| Tool | Version |
+| Tool | Version used |
 |---|---|
-| JDK | 21 (installed) |
-| NetBeans | Java 21-compatible |
+| JDK | 21.0.13 (`jpackage` and `jlink` are required for M6) |
 | Firebird | 5.0.4, server mode |
-| Maven | 3.9+ (NetBeans bundled Maven is fine) |
+| Maven | 3.9+ (or the bundled `mvnw`) |
 
-The Firebird database already created on this machine:
+Set `JAVA_HOME` to the JDK before building, so `jpackage` and `jlink` are on the path.
 
-```
-C:\Data\CUBS\CUBS.FDB       development
-C:\Data\CUBS\CUBS_TEST.FDB  integration tests
-```
+## Database
 
-Default development credentials used by `application.yml`:
+| Database | Purpose |
+|---|---|
+| `C:/Data/CUBS/CUBS.FDB` | development |
+| `C:/Data/CUBS/CUBS_TEST.FDB` | integration tests — **tests write here, never to development** |
 
-```
-user:     SYSDBA
-password: masterkey
-```
-
-Override them without editing the file:
+Default credentials in `application.yml`; override without editing the file:
 
 ```powershell
-$env:CUBS_DB_USER = "SYSDBA"
+$env:CUBS_DB_USER     = "SYSDBA"
 $env:CUBS_DB_PASSWORD = "your-password"
 ```
 
-## Open in NetBeans
+Flyway owns the schema. `V1__schema.sql` (23 tables) and `V2__seed.sql` are already applied and
+must not be edited — `validate-on-migrate: true` fails the build if a checksum changes. New
+work ships as `V3__…`, `V4__…`.
 
-1. **File → Open Project**
-2. Select `F:\Project\Billing System\cubs`
-3. Wait for Maven to resolve dependencies.
-4. Set the project JDK to **21** if NetBeans has not done so.
-5. Run the project. The main class is:
-
-```
-com.cubs.Launcher
-```
-
-The JavaFX window opens beside NetBeans. While it runs you can use:
-
-- **Window → Debugging** for breakpoints and variables
-- **Window → Output → CUBS** for console logs
-- **Services → Databases** with the Jaybird driver to browse Firebird
-- `logs/cubs.log` for the file log
-
-## Command line
+## Build and run
 
 ```powershell
-# from the cubs folder, using NetBeans' Maven or a local Maven install
-mvn clean test
-mvn javafx:run
+cd cubs
+.\mvnw.cmd clean test        # 14 tests, writes screenshots to target/ui
+.\mvnw.cmd javafx:run        # launch the desktop app
 ```
 
-## Migrations
+From NetBeans: **File → Open Project**, select this folder, set the project JDK to 21, run
+`com.cubs.CubsLauncher`.
 
-| File | Purpose |
-|---|---|
-| `V1__schema.sql` | Full Firebird schema: users, access control, audit, customers, company profile, document numbering, quotations, cash sales, transfers, payments, report templates, print snapshots |
-| `V2__seed.sql` | Role rights, company profile, payment types, document-number formats, four system report templates |
+## Packaging
 
-The first administrator is created by `DataInitializer` on first start:
-
+```powershell
+.\mvnw.cmd package -DskipTests
+New-Item -ItemType Directory -Force build\jpackage-input, dist | Out-Null
+Copy-Item target\cubs.jar build\jpackage-input\
+& "$env:JAVA_HOME\bin\jpackage.exe" --type app-image --name CUBS `
+    --input build\jpackage-input --dest dist --main-jar cubs.jar
 ```
-username: admin
-password: Admin@123
-```
 
-The account is flagged `must_change_password`, so the first successful sign-in opens the
-**Set a new password** screen. Pick a password with at least 8 characters, one uppercase
-letter, one lowercase letter and one digit. The dashboard opens after the change.
+Produces `dist/CUBS/CUBS.exe`. Notes:
 
-Sign-in has a lockout: after five wrong passwords the account is locked for 15 minutes.
-Administrators can reset a user's password from the Users screen once Phase 2 is built.
+- **Build into `dist/`, not `target/`.** jpackage marks its launchers read-only, and
+  `mvn clean` then fails with "Failed to delete … CUBS.exe". `dist/` is gitignored.
+- `--dest` must **already exist**, or jpackage reports a misleading "not writable".
+- The image is ~204 MB untrimmed. M6 will add a `jlink` runtime to bring it down.
+- A real `setup.exe` needs **WiX Toolset**, which is not installed yet — see
+  `docs/adr/0002-packaging.md`.
 
 ## Project layout
 
 ```
 src/main/java/com/cubs
-  Launcher.java              NetBeans run/debug entry point
-  CubApplication.java        JavaFX + Spring bootstrap
+  CubsLauncher.java          plain main (packaging-safe: does not extend Application)
+  CubsApplication.java       JavaFX + Spring lifecycle
   CubsSpringBootApp.java     Spring configuration root
-  config/                    security, seed data
-  domain/                    JPA entities
-  repository/                Spring Data repositories
-  service/                   business and health services
-  ui/                        FXML controllers
+  core/
+    diagnostics/             schema health probe
+    error/                   ErrorCode (spec message keys) + CubsException
+    security/                ModuleCode (the 13 modules)
+    ui/                      FxmlLoader, SceneRouter, ShellView, Formats, AppInfo
+  shell/                     application frame
+  dashboard/                 M0 dashboard
 src/main/resources
-  fxml/                      screens
-  css/                       design tokens and application styles
-  db/migration/              Flyway migrations
+  fxml/                      one FXML document per screen
+  css/                       tokens.css → base.css → components.css
+  db/migration/              Flyway V1, V2 (do not edit)
 ```
+
+Feature packages (`masterdata/`, `sales/`, `iam/`, `reporting/`) are created as each use case
+is implemented, one package per use case, holding its entity, repository, service, controller
+and FXML.
 
 ## Design
 
-The UI follows the **Cobalt Ledger** direction from the Figma file: cobalt `#1E46B3`, deep cobalt `#1E3C8F`, success green `#147B4B`, purple `#681EA9`, on a `#F8FAFC` canvas. Tokens live in `tokens.css` so the green and purple themes can be added without touching layouts.
+The UI follows direction **A · Cobalt Ledger** from the approved Figma file. Colours are
+defined once, in `css/tokens.css`; no screen hard-codes a hex value.
+
+| Token | Value | Role |
+|---|---|---|
+| `-cubs-primary` | `#1E46B3` | primary action, money figures |
+| `-cubs-sidebar` | `#1E43A9` | sidebar surface |
+| `-cubs-primary-hover` | `#1E3C8F` | hover / deep |
+| `-cubs-purple` | `#681EA9` | in-between document state (Transferred) |
+| `-cubs-success` | `#147B4B` | Paid, Active |
+| `-cubs-canvas` | `#F8FAFC` | page canvas |
+| `-cubs-ink` / `-cubs-muted` | `#0F172A` / `#64748B` | text |
+| `-cubs-border` | `#E2E8F0` | borders |
+
+Type is Inter; **Inter is not installed on the development machine**, so rendering currently
+falls back to Segoe UI. Bundling the font with `Font.loadFont()` is an open item.
+
+## Documentation
+
+| File | Contents |
+|---|---|
+| `docs/adr/0001-database-firebird.md` | why Firebird rather than MariaDB |
+| `docs/adr/0002-packaging.md` | jpackage findings, WiX blocker |
+| `docs/schema/deviations.md` | the 8 ERD deviations, and two Firebird gotchas |
+| `docs/traceability.md` | use case → package → design frame → test |
+| `docs/ERD-CUBS-Page-3.jpg` | the ERD this schema implements |

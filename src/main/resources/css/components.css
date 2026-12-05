@@ -1,0 +1,251 @@
+/*
+ * Components. Each class maps to something in the approved design:
+ * sidebar, topbar, page header, stat card, content card, key/value row, badge, chip.
+ */
+
+/* ============================ Frame ============================ */
+
+.app-root {
+    -fx-background-color: -cubs-canvas;
+}
+
+.sidebar {
+    -fx-background-color: -cubs-sidebar;
+    -fx-padding: 0;
+}
+
+.brand {
+    -fx-padding: 20 18 16 18;
+}
+
+.brand-mark {
+    -fx-background-color: rgba(255, 255, 255, 0.16);
+    -fx-background-radius: 10;
+    -fx-min-width: 34;
+    -fx-min-height: 34;
+    -fx-alignment: center;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.brand-name {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.brand-sub {
+    -fx-font-size: 10.5px;
+    -fx-text-fill: rgba(255, 255, 255, 0.62);
+}
+
+.nav-scroll {
+    -fx-background-color: transparent;
+}
+
+.nav {
+    -fx-padding: 4 10 12 10;
+    -fx-spacing: 2;
+}
+
+.nav-section {
+    -fx-font-size: 9.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: rgba(255, 255, 255, 0.45);
+    -fx-padding: 14 8 4 8;
+}
+
+.nav-item {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-text-fill: rgba(255, 255, 255, 0.78);
+    -fx-font-size: 12.5px;
+    -fx-padding: 8 10 8 10;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.nav-item:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.08);
+}
+
+.nav-item:selected {
+    -fx-background-color: rgba(255, 255, 255, 0.16);
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.sidebar-footer {
+    -fx-padding: 12 18 14 18;
+    -fx-border-color: rgba(255, 255, 255, 0.10) transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+}
+
+.sidebar-foot {
+    -fx-font-size: 10.5px;
+    -fx-text-fill: rgba(255, 255, 255, 0.50);
+}
+
+.workspace {
+    -fx-background-color: -cubs-canvas;
+}
+
+.topbar {
+    -fx-background-color: -cubs-surface;
+    -fx-padding: 16 28 16 28;
+    -fx-border-color: transparent transparent -cubs-border transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.page-title {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+.page-subtitle {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -cubs-muted;
+}
+
+.chip {
+    -fx-background-color: -cubs-primary-soft;
+    -fx-background-radius: 999;
+    -fx-text-fill: -cubs-primary;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 5 12 5 12;
+}
+
+.content {
+    -fx-background-color: -cubs-canvas;
+    -fx-padding: 0;
+}
+
+/* ============================ Pages ============================ */
+
+.page-scroll {
+    -fx-background-color: -cubs-canvas;
+}
+
+.page {
+    -fx-padding: 26 28 32 28;
+    -fx-spacing: 12;
+    -fx-background-color: -cubs-canvas;
+}
+
+.page-eyebrow {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -cubs-muted;
+}
+
+.page-h1 {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+}
+
+.page-lede {
+    -fx-font-size: 13px;
+    -fx-text-fill: -cubs-muted;
+}
+
+.body {
+    -fx-font-size: 12.5px;
+}
+
+/* ============================ Cards ============================ */
+
+.stat-row {
+    -fx-spacing: 16;
+    -fx-padding: 8 0 6 0;
+}
+
+.stat-card {
+    -fx-background-color: -cubs-surface;
+    -fx-background-radius: 12;
+    -fx-border-color: -cubs-border;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-padding: 16 18 16 18;
+}
+
+.stat-value {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -cubs-primary;
+}
+
+.stat-label {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -cubs-muted;
+}
+
+.card-row {
+    -fx-padding: 6 0 0 0;
+}
+
+.card {
+    -fx-background-color: -cubs-surface;
+    -fx-background-radius: 12;
+    -fx-border-color: -cubs-border;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-padding: 18 20 18 20;
+    -fx-spacing: 10;
+}
+
+.card-title {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -cubs-muted;
+}
+
+/* ========================= Key / value rows ========================= */
+
+.kv-row {
+    -fx-padding: 3 0 3 0;
+}
+
+.kv-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -cubs-muted;
+}
+
+.kv-value {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.status-row {
+    -fx-padding: 2 0 4 0;
+}
+
+/* ============================ Badges ============================ */
+
+.badge {
+    -fx-background-radius: 999;
+    -fx-font-size: 10.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 3 10 3 10;
+}
+
+.badge-success {
+    -fx-background-color: -cubs-success-soft;
+    -fx-text-fill: -cubs-success;
+}
+
+.badge-warning {
+    -fx-background-color: -cubs-warning-soft;
+    -fx-text-fill: -cubs-warning;
+}
+
+.badge-danger {
+    -fx-background-color: -cubs-danger-soft;
+    -fx-text-fill: -cubs-danger;
+}
+
+.badge-info {
+    -fx-background-color: -cubs-primary-soft;
+    -fx-text-fill: -cubs-primary;
+}

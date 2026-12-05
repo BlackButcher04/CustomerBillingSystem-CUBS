@@ -1,0 +1,59 @@
+/*
+ * Base element defaults. Nothing here is specific to a screen.
+ */
+
+.root {
+    -fx-background-color: -cubs-canvas;
+}
+
+.label {
+    -fx-text-fill: -cubs-ink;
+}
+
+/* Scroll panes are used as plain containers, so their chrome is removed. */
+.scroll-pane,
+.scroll-pane > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.scroll-pane > .scroll-bar {
+    -fx-background-color: transparent;
+}
+
+.scroll-pane > .scroll-bar > .thumb {
+    -fx-background-color: rgba(15, 23, 42, 0.18);
+    -fx-background-radius: 999;
+}
+
+.scroll-pane > .scroll-bar > .increment-button,
+.scroll-pane > .scroll-bar > .decrement-button {
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+}
+
+.button,
+.toggle-button {
+    -fx-cursor: hand;
+    -fx-background-insets: 0;
+}
+
+.text-field,
+.text-area,
+.combo-box,
+.date-picker {
+    -fx-background-color: -cubs-surface;
+    -fx-border-color: -cubs-border;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 8 10;
+    -fx-font-size: 13px;
+}
+
+.text-field:focused,
+.text-area:focused,
+.combo-box:focused,
+.date-picker:focused {
+    -fx-border-color: -cubs-primary;
+}

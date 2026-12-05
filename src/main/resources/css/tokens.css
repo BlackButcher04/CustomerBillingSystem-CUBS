@@ -1,25 +1,47 @@
 /*
- * CUBS design tokens. The colour values mirror Direction A - Cobalt Ledger
- * from the Figma design so the desktop UI and the approved screens use the
- * same palette.
+ * CUBS design tokens.
+ *
+ * These values mirror the approved Figma direction "A - Cobalt Ledger" (file
+ * v3yyb7IsxMpyLmb5Vu9zc7). They are the single place a colour is defined: no screen
+ * may hard-code a hex value.
+ *
+ * JavaFX CSS resolves custom properties on .root as "looked-up colours", which is why
+ * they are referenced as -cubs-* in the other stylesheets.
+ *
+ * Values marked VERIFY are taken from the design change log rather than sampled from the
+ * file, and are confirmed against their frame in milestone M1.
  */
 .root {
-    -cubs-primary: #1E46B3;
-    -cubs-primary-deep: #1E3C8F;
-    -cubs-primary-soft: #E8EDF9;
-    -cubs-ink: #0F172A;
-    -cubs-muted: #64748B;
-    -cubs-canvas: #F8FAFC;
-    -cubs-surface: #FFFFFF;
-    -cubs-border: #E2E8F0;
-    -cubs-success: #147B4B;
-    -cubs-success-soft: #E7F8F0;
-    -cubs-warning: #B45309;
-    -cubs-danger: #B42318;
-    -cubs-danger-soft: #FEF3F2;
-    -cubs-purple: #681EA9;
+    /* ---- Brand ---- */
+    -cubs-primary:        #1E46B3;   /* color/primary */
+    -cubs-primary-hover:  #1E3C8F;   /* color/primaryHover */
+    -cubs-primary-deep:   #1E3C8F;
+    -cubs-sidebar:        #1E43A9;   /* sidebar blue-800, per the change log */
+    -cubs-purple:         #681EA9;   /* color/purple - "in between" state */
 
-    -fx-font-family: "Segoe UI";
+    /* ---- Surfaces ---- */
+    -cubs-canvas:         #F8FAFC;   /* color/canvas */
+    -cubs-surface:        #FFFFFF;   /* color/surface */
+    -cubs-border:         #E2E8F0;   /* color/border */
+
+    /* ---- Text ---- */
+    -cubs-ink:            #0F172A;   /* color/ink */
+    -cubs-muted:          #64748B;   /* color/muted */
+
+    /* ---- Semantic ---- */
+    -cubs-success:        #147B4B;   /* color/success */
+    -cubs-danger:         #B42318;   /* color/danger - VERIFY */
+    -cubs-warning:        #B45309;   /* VERIFY */
+
+    /* ---- Tints (badge and alert backgrounds, evidenced in the change log) ---- */
+    -cubs-primary-soft:   #E8EDF9;   /* blue tint */
+    -cubs-success-soft:   #E7F8F0;   /* green tint */
+    -cubs-purple-soft:    #F3EBF9;   /* purple tint */
+    -cubs-danger-soft:    #FEF3F2;
+    -cubs-warning-soft:   #FEF6E7;
+
+    /* ---- Type ---- */
+    -fx-font-family: "Inter", "Segoe UI", "Helvetica Neue", sans-serif;
     -fx-font-size: 13px;
     -fx-text-fill: -cubs-ink;
 }

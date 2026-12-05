@@ -1,24 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.VBox?>
 
-<StackPane xmlns="http://javafx.com/javafx/21"
-           xmlns:fx="http://javafx.com/fxml/1"
-           fx:controller="com.cubs.ui.PlaceholderController"
-           styleClass="content-area">
+<!-- Stand-in view for a module whose use case is not implemented yet. -->
+<ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.cubs.shell.PlaceholderController"
+            fitToWidth="true" styleClass="page-scroll">
 
-    <VBox styleClass="placeholder-card" maxWidth="560" maxHeight="-Infinity" spacing="12">
-        <padding>
-            <Insets top="36" right="36" bottom="36" left="36"/>
-        </padding>
+    <VBox styleClass="page">
+        <Label fx:id="eyebrow" styleClass="page-eyebrow"/>
+        <Label fx:id="title" styleClass="page-h1"/>
+        <Label fx:id="description" styleClass="page-lede" wrapText="true" prefWidth="900"/>
 
-        <Label text="COMING NEXT" styleClass="eyebrow"/>
-        <Label fx:id="titleLabel" text="Module" styleClass="h1" wrapText="true"/>
-        <Label fx:id="messageLabel" styleClass="body" wrapText="true"/>
-        <Label text="Navigation, role permissions and the audit trail are already wired for this module."
-               styleClass="footnote" wrapText="true"/>
+        <VBox styleClass="card">
+            <Label text="Not built yet" styleClass="card-title"/>
+            <Label fx:id="useCase" styleClass="body" wrapText="true" prefWidth="880"/>
+        </VBox>
     </VBox>
-</StackPane>
+</ScrollPane>
