@@ -78,6 +78,28 @@ class SalesDocumentTest {
     // ------------------------------------------------------------------ CUBS_03
 
     @Test
+    @DisplayName("The customer name can be overridden on the form and is what the document keeps")
+    void customerNameCanBeOverridden() {
+        Quotation quotation = quotationService.create(
+                new com.cubs.sales.quotation.QuotationService.Form(customer.getCustomerId(),
+                        null, null, null, null, null, "Typed On The Form"),
+                List.of(item("Widget", 1, "10.00")));
+
+        assertThat(quotation.displayCustomerName()).isEqualTo("Typed On The Form");
+        assertThat(quotation.getCustomerName()).isEqualTo("Typed On The Form");
+        assertThat(quotation.getCustomer().getCustomerName()).isNotEqualTo("Typed On The Form");
+    }
+
+    @Test
+    @DisplayName("A negative unit price is accepted as a discount line")
+    void negativePriceIsADiscount() {
+        Quotation quotation = quotationService.create(form(null), List.of(
+                item("Widget", 1, "100.00"),
+                new ItemInput("Discount", "PCS", 1, new java.math.BigDecimal("-20.00"))));
+
+        assertThat(quotation.getTotalAmount()).isEqualByComparingTo("80.00");
+    }
+    @Test
     @DisplayName("A quotation computes every line total and the document total")
     void quotationTotals() {
         Quotation quotation = quotationService.create(form(null),

@@ -42,6 +42,7 @@
         </TableView>
         <HBox spacing="8" alignment="CENTER_LEFT" styleClass="row-actions">
             <Button fx:id="openButton" text="Open" styleClass="button-secondary" onAction="#onOpen"/>
+            <Button fx:id="transferButton" text="Transfer to cash sales" styleClass="button-secondary" onAction="#onTransfer"/>
             <Region HBox.hgrow="ALWAYS"/>
             <Label fx:id="countLabel" styleClass="hint"/>
         </HBox>

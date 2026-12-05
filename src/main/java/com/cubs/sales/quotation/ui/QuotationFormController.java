@@ -56,6 +56,8 @@ public class QuotationFormController {
     @FXML private TextField ref2Field;
     @FXML private ComboBox<Customer> customerField;
     @FXML private Button addCustomerButton;
+    @FXML private TextField customerNameField;
+    @FXML private Label customerDetailsLabel;
     @FXML private Label customerHintLabel;
 
     @FXML private TextField itemDescriptionField;
@@ -117,6 +119,7 @@ public class QuotationFormController {
         itemTable.setItems(items);
 
         addCustomerButton.setDisable(!session.canAdd(ModuleCode.CUSTOMER));
+        customerField.valueProperty().addListener((observable, previous, next) -> showCustomer(next));
     }
 
     // ------------------------------------------------------------------ loading
@@ -134,6 +137,8 @@ public class QuotationFormController {
         ref1Field.clear();
         ref2Field.clear();
         items.clear();
+        customerNameField.clear();
+        customerDetailsLabel.setText("");
         customerHintLabel.setText("");
         updateTotals();
         hideAlert();
@@ -179,6 +184,36 @@ public class QuotationFormController {
                 .ifPresentOrElse(customerField::setValue, () -> customerField.setValue(customer));
     }
 
+    /** Fills the name and the detail line from the chosen customer. */
+    private void showCustomer(Customer customer) {
+        if (customer == null) {
+            return;
+        }
+        customerNameField.setText(customer.getCustomerName());
+        updateCustomerDetails(customer);
+    }
+
+    private void updateCustomerDetails(Customer customer) {
+        if (customer == null) {
+            customerDetailsLabel.setText("");
+            return;
+        }
+        StringBuilder text = new StringBuilder();
+        appendPart(text, customer.getAddress());
+        appendPart(text, customer.getPhone());
+        appendPart(text, customer.getAttention() == null ? null : "Attn " + customer.getAttention());
+        customerDetailsLabel.setText(text.toString());
+    }
+
+    private void appendPart(StringBuilder text, String part) {
+        if (part == null || part.isBlank()) {
+            return;
+        }
+        if (text.length() > 0) {
+            text.append("  \u00b7  ");
+        }
+        text.append(part);
+    }
     // ------------------------------------------------------------------ customer shortcut
 
     /** CUBS_03 A-1: add a customer without leaving the quotation. */

@@ -66,11 +66,15 @@
                 <VBox styleClass="card" spacing="4">
                     <Label text="Customer" styleClass="card-title"/>
                     <HBox spacing="8" alignment="CENTER_LEFT">
-                        <ComboBox fx:id="customerField" prefWidth="520"/>
+                        <ComboBox fx:id="customerField" prefWidth="420"/>
                         <Button fx:id="addCustomerButton" text="+ New customer"
                                 styleClass="button-secondary" onAction="#onAddCustomer"/>
                         <Label styleClass="hint" text="A customer added here is available immediately."/>
                     </HBox>
+                    <Label text="Customer name on this document" styleClass="field-label"/>
+                    <TextField fx:id="customerNameField"
+                               promptText="Taken from the customer; you may change it for this document"/>
+                    <Label fx:id="customerDetailsLabel" styleClass="hint" wrapText="true"/>
                     <Label fx:id="customerHintLabel" styleClass="hint" wrapText="true"/>
                 </VBox>
 

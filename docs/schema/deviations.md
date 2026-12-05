@@ -102,3 +102,16 @@ applies when a phone is supplied: eight to fifteen digits.
 
 **Why it is recorded here:** this is a deliberate change to an accepted requirement, not a defect.
 The message in `messages.properties` was changed with it so the screen and the rule agree.
+## V6 - a unit price may be negative
+
+**Spec:** CUBS_03/04 E-1 assume positive amounts, and the handover schema enforced it with
+`ck_doc_line_money CHECK (unit_price >= 0 AND total_price >= 0)`, plus matching checks on
+`quotation_transfer_item` and `quotation_transfer`.
+
+**Change:** the owner asked for negative prices to express a discount. V6 drops those three
+constraints and `DocumentValidation` no longer rejects a negative unit price.
+
+**What is kept:** `ck_sales_doc_amounts` still requires subtotal, tax and total to be zero or
+more, so a discount cannot push a document below zero. The quantity must still be positive; a
+discount is expressed as a price, not as a negative quantity. This system does not model credit
+notes, and this migration does not create the possibility of one by accident.

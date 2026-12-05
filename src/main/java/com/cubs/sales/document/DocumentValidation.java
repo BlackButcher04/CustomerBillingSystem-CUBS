@@ -37,9 +37,11 @@ public final class DocumentValidation {
                         "The quantity shall be a whole number greater than zero and shall not exceed "
                                 + SalesDocument.MAX_QUANTITY + ".");
             }
-            if (item.unitPrice().compareTo(BigDecimal.ZERO) < 0) {
+            // A negative unit price is a discount line, so it is allowed. The quantity stays
+            // positive: a discount is expressed as a price, not as a negative quantity.
+            if (item.unitPrice().scale() > 2) {
                 throw new CubsException(ErrorCode.DOCUMENT_INCOMPLETE,
-                        "The unit price cannot be negative.");
+                        "The unit price shall have at most two decimal places.");
             }
         }
     }

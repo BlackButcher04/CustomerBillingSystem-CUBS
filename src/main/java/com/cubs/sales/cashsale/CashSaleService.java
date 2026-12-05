@@ -36,7 +36,13 @@ import java.util.List;
 @Service
 public class CashSaleService {
 
-    public record Form(Integer customerId, String documentNumber, LocalDate documentDate) {
+    public record Form(Integer customerId, String documentNumber, LocalDate documentDate,
+                       String customerName) {
+
+        /** The shape used where the customer name is not overridden. */
+        public Form(Integer customerId, String documentNumber, LocalDate documentDate) {
+            this(customerId, documentNumber, documentDate, null);
+        }
     }
 
     private final CashSaleRepository cashSales;
@@ -108,6 +114,7 @@ public class CashSaleService {
         sale.setCreatedBy(session.require().userId());
         sale.setCreatedAt(LocalDateTime.now(clock));
         sale.snapshotCustomer();
+        sale.applyCustomerNameOverride(form.customerName());
         DocumentValidation.applyItems(sale, items);
         // Nothing has been paid yet, so the whole total is outstanding.
         sale.setOutstandingAmount(sale.getTotalAmount());
@@ -143,6 +150,7 @@ public class CashSaleService {
         cashSales.saveAndFlush(sale);
 
         sale.snapshotCustomer();
+        sale.applyCustomerNameOverride(form.customerName());
         DocumentValidation.applyItems(sale, items);
         sale.setOutstandingAmount(sale.getTotalAmount());
         cashSales.save(sale);

@@ -51,6 +51,10 @@
                                 styleClass="button-secondary" onAction="#onAddCustomer"/>
                         <Label styleClass="hint" text="Added customers are available immediately."/>
                     </HBox>
+                    <Label text="Customer name on this document" styleClass="field-label"/>
+                    <TextField fx:id="customerNameField"
+                               promptText="Taken from the customer; you may change it for this document"/>
+                    <Label fx:id="customerDetailsLabel" styleClass="hint" wrapText="true"/>
                     <Label fx:id="customerHintLabel" styleClass="hint" wrapText="true"/>
                 </VBox>
 

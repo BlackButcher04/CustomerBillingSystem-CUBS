@@ -3,11 +3,13 @@ package com.cubs.sales.quotation.ui;
 import com.cubs.core.security.ModuleCode;
 import com.cubs.core.security.SessionContext;
 import com.cubs.core.ui.Formats;
+import com.cubs.core.ui.Modals;
 import com.cubs.core.ui.EnumLabels;
 import com.cubs.core.ui.SceneRouter;
 import com.cubs.sales.document.SalesDocumentStatus;
 import com.cubs.sales.quotation.Quotation;
 import com.cubs.sales.quotation.QuotationService;
+import com.cubs.sales.transfer.ui.TransferController;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -17,6 +19,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.stage.Window;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -38,16 +41,20 @@ public class QuotationController {
     @FXML private TableColumn<Quotation, String> colStatus;
     @FXML private Button newButton;
     @FXML private Button openButton;
+    @FXML private Button transferButton;
     @FXML private Label countLabel;
 
     private final QuotationService quotationService;
     private final SessionContext session;
     private final SceneRouter router;
+    private final Modals modals;
 
-    public QuotationController(QuotationService quotationService, SessionContext session, SceneRouter router) {
+    public QuotationController(QuotationService quotationService, SessionContext session,
+                               SceneRouter router, Modals modals) {
         this.quotationService = quotationService;
         this.session = session;
         this.router = router;
+        this.modals = modals;
     }
 
     @FXML
@@ -123,7 +130,25 @@ public class QuotationController {
         form.startEdit(full);
     }
 
+    /** CUBS_03 A-3: transfer the selected quotation, whole or by item, to a cash sale. */
+    @FXML
+    private void onTransfer() {
+        Quotation selected = table.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            return;
+        }
+        Quotation fresh = quotationService.load(selected.getDocumentId());
+        modals.open(owner(), "/fxml/transfer.fxml", "Transfer to Cash Sales",
+                (TransferController controller) -> controller.start(fresh, this::refresh));
+        refresh();
+    }
+
+    private Window owner() {
+        return table.getScene() == null ? null : table.getScene().getWindow();
+    }
     private void updateActions() {
-        openButton.setDisable(table.getSelectionModel().getSelectedItem() == null);
+        boolean hasSelection = table.getSelectionModel().getSelectedItem() != null;
+        openButton.setDisable(!hasSelection);
+        transferButton.setDisable(!hasSelection || !session.canAdd(ModuleCode.CASH_SALES));
     }
 }

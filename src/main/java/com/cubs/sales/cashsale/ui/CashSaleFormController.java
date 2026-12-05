@@ -46,6 +46,8 @@ public class CashSaleFormController {
     @FXML private DatePicker dateField;
     @FXML private ComboBox<Customer> customerField;
     @FXML private Button addCustomerButton;
+    @FXML private TextField customerNameField;
+    @FXML private Label customerDetailsLabel;
     @FXML private Label customerHintLabel;
     @FXML private TextField itemDescriptionField;
     @FXML private TextField itemUomField;
@@ -104,6 +106,7 @@ public class CashSaleFormController {
         itemTable.setItems(items);
 
         addCustomerButton.setDisable(!session.canAdd(ModuleCode.CUSTOMER));
+        customerField.valueProperty().addListener((observable, previous, next) -> showCustomer(next));
     }
 
     public void startNew() {
@@ -116,6 +119,8 @@ public class CashSaleFormController {
         numberField.setDisable(false);
         dateField.setValue(null);
         items.clear();
+        customerNameField.clear();
+        customerDetailsLabel.setText("");
         customerHintLabel.setText("");
         statusLabel.setText("");
         outstandingLabel.setText(Formats.money(BigDecimal.ZERO));
@@ -170,6 +175,36 @@ public class CashSaleFormController {
                 .ifPresentOrElse(customerField::setValue, () -> customerField.setValue(customer));
     }
 
+    /** Fills the name and the detail line from the chosen customer. */
+    private void showCustomer(Customer customer) {
+        if (customer == null) {
+            return;
+        }
+        customerNameField.setText(customer.getCustomerName());
+        updateCustomerDetails(customer);
+    }
+
+    private void updateCustomerDetails(Customer customer) {
+        if (customer == null) {
+            customerDetailsLabel.setText("");
+            return;
+        }
+        StringBuilder text = new StringBuilder();
+        appendPart(text, customer.getAddress());
+        appendPart(text, customer.getPhone());
+        appendPart(text, customer.getAttention() == null ? null : "Attn " + customer.getAttention());
+        customerDetailsLabel.setText(text.toString());
+    }
+
+    private void appendPart(StringBuilder text, String part) {
+        if (part == null || part.isBlank()) {
+            return;
+        }
+        if (text.length() > 0) {
+            text.append("  \u00b7  ");
+        }
+        text.append(part);
+    }
     @FXML
     private void onAddCustomer() {
         Customer[] created = new Customer[1];
@@ -217,7 +252,8 @@ public class CashSaleFormController {
             CashSaleService.Form form = new CashSaleService.Form(
                     customerField.getValue() == null ? null : customerField.getValue().getCustomerId(),
                     numberField.isDisabled() ? null : numberField.getText(),
-                    dateField.getValue());
+                    dateField.getValue(),
+                    customerNameField.getText());
 
             if (editing == null) {
                 cashSaleService.create(form, List.copyOf(items));

@@ -37,7 +37,13 @@ import java.util.List;
 public class QuotationService {
 
     public record Form(Integer customerId, String ref1, String ref2, LocalDate validUntil,
-                       String documentNumber, LocalDate documentDate) {
+                       String documentNumber, LocalDate documentDate, String customerName) {
+
+        /** The shape used where the customer name is not overridden. */
+        public Form(Integer customerId, String ref1, String ref2, LocalDate validUntil,
+                    String documentNumber, LocalDate documentDate) {
+            this(customerId, ref1, ref2, validUntil, documentNumber, documentDate, null);
+        }
     }
 
     private final QuotationRepository quotations;
@@ -114,6 +120,7 @@ public class QuotationService {
         quotation.setCreatedBy(session.require().userId());
         quotation.setCreatedAt(LocalDateTime.now(clock));
         quotation.snapshotCustomer();
+        quotation.applyCustomerNameOverride(form.customerName());
         DocumentValidation.applyItems(quotation, items);
         quotations.save(quotation);
 
@@ -152,6 +159,7 @@ public class QuotationService {
         quotations.saveAndFlush(quotation);
 
         quotation.snapshotCustomer();
+        quotation.applyCustomerNameOverride(form.customerName());
         DocumentValidation.applyItems(quotation, items);
         quotations.save(quotation);
 

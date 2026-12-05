@@ -142,6 +142,16 @@ public abstract class SalesDocument {
         return customerAttention != null ? customerAttention : (customer != null ? customer.getAttention() : null);
     }
 
+    /**
+     * Replaces the snapped name with what the user typed on the form (CUBS_03 step 3: "the
+     * customer name may still be changed on the form"). A blank keeps the customer's own name.
+     */
+    public void applyCustomerNameOverride(String name) {
+        if (name != null && !name.isBlank()) {
+            this.customerName = name.trim();
+        }
+    }
+
     public void applyCustomerSnapshot(String name, String address, String attention) {
         this.customerName = name;
         this.customerAddress = address;
