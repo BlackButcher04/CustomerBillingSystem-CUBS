@@ -4,6 +4,7 @@ import com.cubs.core.security.SessionContext;
 import com.cubs.core.ui.Formats;
 import com.cubs.masterdata.companyprofile.CompanyProfileService;
 import com.cubs.reporting.history.SalesHistoryRow;
+import com.cubs.reporting.history.SalesHistoryService;
 import com.cubs.reporting.template.PaperSize;
 import com.cubs.reporting.template.ReportField;
 import com.cubs.reporting.template.ReportTemplate;
@@ -54,6 +55,7 @@ public class DocumentPrintService {
     private final QuotationService quotations;
     private final CashSaleService cashSales;
     private final PaymentService payments;
+    private final SalesHistoryService history;
     private final DocumentPrintSnapshotRepository snapshots;
     private final SessionContext session;
     private final Clock clock;
@@ -61,6 +63,7 @@ public class DocumentPrintService {
     public DocumentPrintService(PdfDocumentRenderer renderer, ReportTemplateService templates,
                                 CompanyProfileService companyProfile, QuotationService quotations,
                                 CashSaleService cashSales, PaymentService payments,
+                                SalesHistoryService history,
                                 DocumentPrintSnapshotRepository snapshots,
                                 SessionContext session, Clock clock) {
         this.renderer = renderer;
@@ -69,6 +72,7 @@ public class DocumentPrintService {
         this.quotations = quotations;
         this.cashSales = cashSales;
         this.payments = payments;
+        this.history = history;
         this.snapshots = snapshots;
         this.session = session;
         this.clock = clock;
@@ -139,6 +143,10 @@ public class DocumentPrintService {
     /** The Sales History report: one table, every printed field is a column. */
     @Transactional
     public Path printHistory(List<SalesHistoryRow> rows, Path target) throws IOException {
+        return print(ReportTemplateKey.SALES_HISTORY, historyRequest(rows), null, null, target);
+    }
+
+    private PdfDocumentRenderer.PrintRequest historyRequest(List<SalesHistoryRow> rows) {
         ReportTemplate template = effective(ReportTemplateKey.SALES_HISTORY);
         List<String> printed = templates.printedFields(template);
 
@@ -171,8 +179,7 @@ public class DocumentPrintService {
                         Formats.money(rows.stream()
                                 .map(SalesHistoryRow::total)
                                 .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add)))));
-
-        return print(ReportTemplateKey.SALES_HISTORY, request, null, null, target);
+        return request;
     }
 
     // ------------------------------------------------------------------ building
@@ -347,6 +354,60 @@ public class DocumentPrintService {
         return value == null ? "" : value;
     }
 
+    /** The audit trail as a PDF. Not a CUBS_14 type, so it prints with a fixed A4 layout. */
+    @Transactional
+    public Path printAuditTrail(List<com.cubs.iam.audit.AuditTrail> rows, Path target) throws IOException {
+        List<PdfDocumentRenderer.PrintColumn> columns = List.of(
+                new PdfDocumentRenderer.PrintColumn("Date and time", 32),
+                new PdfDocumentRenderer.PrintColumn("User", 26),
+                new PdfDocumentRenderer.PrintColumn("Role", 22),
+                new PdfDocumentRenderer.PrintColumn("Module", 30),
+                new PdfDocumentRenderer.PrintColumn("Action", 40),
+                new PdfDocumentRenderer.PrintColumn("Document no.", 30),
+                new PdfDocumentRenderer.PrintColumn("Description", 62));
+
+        List<List<String>> body = new ArrayList<>();
+        for (com.cubs.iam.audit.AuditTrail row : rows) {
+            body.add(List.of(
+                    Formats.dateTime(row.getActionTimestamp()),
+                    nullToEmpty(row.getActorUsername()),
+                    com.cubs.iam.audit.AuditLabels.role(row.getRoleCode()),
+                    com.cubs.iam.audit.AuditLabels.module(row.getModuleCode()),
+                    com.cubs.iam.audit.AuditLabels.action(row.getActionType()),
+                    nullToEmpty(row.getDocumentNumber()),
+                    nullToEmpty(row.getDescription())));
+        }
+
+        PdfDocumentRenderer.PrintRequest request = new PdfDocumentRenderer.PrintRequest(
+                PaperSize.A4, "Audit trail", "Audit Trail", "Read-only. Retained for 12 months.",
+                companyProfile.get(),
+                List.of(new PdfDocumentRenderer.MetaLine("Records", Integer.toString(rows.size()))),
+                columns, body, List.of());
+
+        return renderer.render(request, target) >= 0 ? target : target;
+    }
+
+    /**
+     * CUBS_14 A-1: renders the layout in force against the most recent record of that type.
+     *
+     * <p>No snapshot is recorded — a preview is a look, not a print.</p>
+     */
+    @Transactional(readOnly = true)
+    public Path preview(ReportTemplateKey key, Path target) throws IOException {
+        PdfDocumentRenderer.PrintRequest request = switch (key) {
+            case QUOTATION -> documentRequest(
+                    quotations.search(null, null, false).stream().findFirst()
+                            .orElseThrow(() -> new IllegalStateException("No quotation to preview.")), key);
+            case CASH_SALE -> documentRequest(
+                    cashSales.search(null, null, false).stream().findFirst()
+                            .orElseThrow(() -> new IllegalStateException("No cash sale to preview.")), key);
+            case PAYMENT_RECEIPT -> { throw new IllegalStateException("Use the payment screen to preview a receipt."); }
+            case SALES_HISTORY -> historyRequest(
+                    history.search(com.cubs.reporting.history.SalesHistoryFilter.none()));
+        };
+        renderer.render(request, target);
+        return target;
+    }
     /** Exposed for the CUBS_14 preview, which renders the layout without recording a print. */
     public PdfDocumentRenderer.PrintRequest previewRequest(SalesDocument document, ReportTemplateKey key) {
         return documentRequest(document, key);

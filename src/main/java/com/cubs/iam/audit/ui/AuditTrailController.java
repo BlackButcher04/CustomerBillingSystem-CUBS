@@ -5,6 +5,7 @@ import com.cubs.core.security.ModuleCode;
 import com.cubs.core.ui.Dialogs;
 import com.cubs.core.ui.Formats;
 import com.cubs.reporting.export.ExcelExporter;
+import com.cubs.reporting.print.DocumentPrintService;
 import com.cubs.iam.audit.AuditAction;
 import com.cubs.iam.audit.AuditFilter;
 import com.cubs.iam.audit.AuditLabels;
@@ -58,11 +59,14 @@ public class AuditTrailController {
 
     private final AuditQueryService auditQuery;
     private final ExcelExporter exporter;
+    private final DocumentPrintService printService;
     private final Errors errors;
 
-    public AuditTrailController(AuditQueryService auditQuery, ExcelExporter exporter, Errors errors) {
+    public AuditTrailController(AuditQueryService auditQuery, ExcelExporter exporter,
+                                DocumentPrintService printService, Errors errors) {
         this.auditQuery = auditQuery;
         this.exporter = exporter;
+        this.printService = printService;
         this.errors = errors;
     }
 
@@ -88,6 +92,31 @@ public class AuditTrailController {
         fromField.setValue(null);
         toField.setValue(null);
         search();
+    }
+
+    /** CUBS_12 A-1, PDF half. The trail is tabular, so it prints through the same engine. */
+    @FXML
+    private void onDownloadPdf() {
+        var rows = table.getItems();
+        if (rows.isEmpty()) {
+            return;
+        }
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Save the audit trail as a PDF");
+        chooser.setInitialFileName("audit-trail.pdf");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF document", "*.pdf"));
+        File target = chooser.showSaveDialog(owner());
+        if (target == null) {
+            return;
+        }
+        try {
+            printService.printAuditTrail(rows, target.toPath());
+            Dialogs.info(owner(), "Download", "The PDF was saved to\n" + target.getAbsolutePath());
+        } catch (java.io.IOException failure) {
+            Dialogs.error(owner(), "Download", "The file could not be written: " + failure.getMessage());
+        } catch (RuntimeException failure) {
+            Dialogs.error(owner(), "Download", errors.text("error.unexpected"));
+        }
     }
 
     /** CUBS_12 A-1: download the filtered record, at most 5,000 rows. */

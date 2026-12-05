@@ -5,6 +5,7 @@ import com.cubs.core.error.Errors;
 import com.cubs.core.security.ModuleCode;
 import com.cubs.core.security.SessionContext;
 import com.cubs.core.ui.Dialogs;
+import com.cubs.reporting.print.DocumentPrintService;
 import com.cubs.core.ui.EnumLabels;
 import com.cubs.core.ui.Formats;
 import com.cubs.core.ui.Modals;
@@ -26,11 +27,13 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import javafx.util.StringConverter;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.io.File;
 import java.util.List;
 
 /** CUBS_03 Open Quotation, with the CUBS_13 transfer dialog launched from the row. */
@@ -79,6 +82,7 @@ public class QuotationController {
     private final QuotationService quotationService;
     private final CustomerService customerService;
     private final SessionContext session;
+    private final DocumentPrintService printService;
     private final Errors errors;
     private final Modals modals;
 
@@ -86,10 +90,11 @@ public class QuotationController {
     private Quotation editing;
 
     public QuotationController(QuotationService quotationService, CustomerService customerService,
-                               SessionContext session, Errors errors, Modals modals) {
+                               SessionContext session, DocumentPrintService printService, Errors errors, Modals modals) {
         this.quotationService = quotationService;
         this.customerService = customerService;
         this.session = session;
+        this.printService = printService;
         this.errors = errors;
         this.modals = modals;
     }
@@ -328,6 +333,31 @@ public class QuotationController {
         transferButton.setDisable(!hasSelection || !session.canAdd(ModuleCode.CASH_SALES));
     }
 
+
+    /** Prints this document with the layout in force (CUBS_14) and opens the PDF. */
+    @FXML
+    private void onPrintPdf() {
+        Quotation selected = table.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            return;
+        }
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Save the document as a PDF");
+        chooser.setInitialFileName("document.pdf");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF document", "*.pdf"));
+        File target = chooser.showSaveDialog(owner());
+        if (target == null) {
+            return;
+        }
+        try {
+            printService.printQuotation(selected.getDocumentId(), target.toPath());
+            Dialogs.info(owner(), "Print", "The PDF was saved to\n" + target.getAbsolutePath());
+        } catch (java.io.IOException failure) {
+            Dialogs.error(owner(), "Print", "The file could not be written: " + failure.getMessage());
+        } catch (RuntimeException failure) {
+            Dialogs.error(owner(), "Print", errors.text("error.unexpected"));
+        }
+    }
     private void showAlert(String message) {
         alertLabel.setText(message);
         alertLabel.setVisible(true);

@@ -95,6 +95,7 @@
 
                 <HBox spacing="8" styleClass="form-actions">
                     <Button fx:id="saveButton" text="Knockoff" styleClass="button-primary" onAction="#onSave"/>
+                    <Button fx:id="printButton" text="Print PDF" styleClass="button-secondary" onAction="#onPrintPdf"/>
                     <Button text="Cancel" styleClass="button-secondary" onAction="#onNew"/>
                 </HBox>
             </VBox>

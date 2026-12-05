@@ -31,7 +31,8 @@
         <Region HBox.hgrow="ALWAYS"/>
         <Button text="Clear" styleClass="button-secondary" onAction="#onClear"/>
         <Button text="Search" styleClass="button-primary" onAction="#onSearch"/>
-        <Button text="Download" styleClass="button-secondary" onAction="#onDownload">
+        <Button fx:id="downloadPdfButton" text="PDF" styleClass="button-secondary" onAction="#onDownloadPdf"/>
+        <Button text="Excel" styleClass="button-secondary" onAction="#onDownload">
             <tooltip>
                 <Tooltip text="Excel and PDF export arrive with the M5 reporting slice."/>
             </tooltip>

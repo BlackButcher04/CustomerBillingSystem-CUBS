@@ -67,6 +67,7 @@
 
             <HBox spacing="8" styleClass="form-actions">
                 <Button fx:id="saveAsNewButton" text="Save as new template" styleClass="button-primary" onAction="#onSaveAsNew"/>
+                <Button fx:id="previewButton" text="Preview" styleClass="button-secondary" onAction="#onPreview"/>
                 <Button fx:id="saveButton" text="Save" styleClass="button-secondary" onAction="#onSave"/>
             </HBox>
         </VBox>

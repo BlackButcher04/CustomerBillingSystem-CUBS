@@ -5,6 +5,7 @@ import com.cubs.core.error.Errors;
 import com.cubs.core.security.ModuleCode;
 import com.cubs.core.security.SessionContext;
 import com.cubs.core.ui.Dialogs;
+import com.cubs.reporting.print.DocumentPrintService;
 import com.cubs.core.ui.EnumLabels;
 import com.cubs.reporting.template.PaperSize;
 import com.cubs.reporting.template.ReportField;
@@ -54,6 +55,7 @@ public class CustomizeReportController {
     @FXML private Button saveButton;
 
     private final ReportTemplateService templateService;
+    private final DocumentPrintService printService;
     private final SessionContext session;
     private final Errors errors;
 
@@ -61,8 +63,10 @@ public class CustomizeReportController {
     private final Map<String, CheckBox> columnChecks = new LinkedHashMap<>();
 
     public CustomizeReportController(ReportTemplateService templateService,
+                                     DocumentPrintService printService,
                                      SessionContext session, Errors errors) {
         this.templateService = templateService;
+        this.printService = printService;
         this.session = session;
         this.errors = errors;
     }
@@ -155,6 +159,39 @@ public class CustomizeReportController {
 
     // ------------------------------------------------------------------ actions
 
+
+    /**
+     * CUBS_14 A-1: previews the layout against the most recent record of that type.
+     *
+     * <p>Rendered through the same engine that prints, so what is previewed is what is printed.</p>
+     */
+    @FXML
+    private void onPreview() {
+        hideAlert();
+        ReportTemplateKey key = typeField.getValue();
+        if (key == null) {
+            return;
+        }
+        if (key == ReportTemplateKey.PAYMENT_RECEIPT) {
+            showAlert("Preview a receipt from the Payments screen, where a payment is selected.");
+            return;
+        }
+        try {
+            java.nio.file.Path preview = java.nio.file.Files.createTempFile("cubs-preview-", ".pdf");
+            printService.preview(key, preview);
+
+            if (java.awt.Desktop.isDesktopSupported()
+                    && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.OPEN)) {
+                java.awt.Desktop.getDesktop().open(preview.toFile());
+            } else {
+                Dialogs.info(owner(), "Preview", "The preview was saved to\n" + preview.toAbsolutePath());
+            }
+        } catch (IllegalStateException noRecord) {
+            showAlert("There is no " + key.label() + " record to preview yet.");
+        } catch (Exception failure) {
+            showAlert("The preview could not be generated.");
+        }
+    }
     @FXML
     private void onSaveAsNew() {
         hideAlert();
