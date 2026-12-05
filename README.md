@@ -65,21 +65,31 @@ From NetBeans: **File → Open Project**, select this folder, set the project JD
 ## Packaging
 
 ```powershell
-.\mvnw.cmd package -DskipTests
-New-Item -ItemType Directory -Force build\jpackage-input, dist | Out-Null
-Copy-Item target\cubs.jar build\jpackage-input\
-& "$env:JAVA_HOME\bin\jpackage.exe" --type app-image --name CUBS `
-    --input build\jpackage-input --dest dist --main-jar cubs.jar
+.\package.ps1              # dist/CUBS-0.1.0.exe  — WiX installer, per-user, no admin
+.\package.ps1 -ImageOnly   # dist/CUBS/CUBS.exe    — plain folder, no WiX needed
 ```
 
-Produces `dist/CUBS/CUBS.exe`. Notes:
+WiX Toolset 3.x is needed only for the installer, and it does **not** have to be installed.
+One-time download of the portable binaries (no admin, no UAC):
 
-- **Build into `dist/`, not `target/`.** jpackage marks its launchers read-only, and
-  `mvn clean` then fails with "Failed to delete … CUBS.exe". `dist/` is gitignored.
-- `--dest` must **already exist**, or jpackage reports a misleading "not writable".
-- The image is ~204 MB untrimmed. M6 will add a `jlink` runtime to bring it down.
-- A real `setup.exe` needs **WiX Toolset**, which is not installed yet — see
-  `docs/adr/0002-packaging.md`.
+```powershell
+Invoke-WebRequest 'https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip' -OutFile "$env:TEMP\wix314-binaries.zip"
+Expand-Archive "$env:TEMP\wix314-binaries.zip" -DestinationPath "$env:LOCALAPPDATA\cubs-tools\wix314"
+```
+
+`package.ps1` prepends that folder to `PATH` for its own process only, so nothing on the
+machine is changed permanently.
+
+Notes:
+
+- JDK 21 supports **WiX 3.x only** — v4/v5 need JDK 24+.
+- **Build into `dist/`, not `target/`.** jpackage marks its launchers read-only, so building
+  under `target/` makes `mvn clean` fail with "Failed to delete … CUBS.exe". `dist/` and
+  `build/` are gitignored.
+- Sizes: app-image 204 MB, compressed installer 104 MB. M6 reduces both with a `jlink` runtime.
+- ⛔ **Installing currently hangs on this machine** — Windows has a pending servicing reboot and
+  MSI installs queue behind TrustedInstaller. Restart, then run the installer. Details and
+  evidence in `docs/adr/0002-packaging.md`.
 
 ## Project layout
 
