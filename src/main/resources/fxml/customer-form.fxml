@@ -38,7 +38,7 @@
                         <TextField fx:id="nameField" promptText="At most 100 characters"/>
                     </VBox>
                     <VBox spacing="2" HBox.hgrow="ALWAYS">
-                        <Label text="Phone  *" styleClass="field-label"/>
+                        <Label text="Phone" styleClass="field-label"/>
                         <TextField fx:id="phoneField" promptText="8 to 15 digits"/>
                     </VBox>
                 </HBox>
@@ -78,7 +78,7 @@
                 <Button text="Cancel" styleClass="button-secondary" onAction="#onCancel" maxWidth="9999"/>
                 <Region VBox.vgrow="ALWAYS"/>
                 <Label styleClass="hint" wrapText="true"
-                       text="Name and phone are required. A customer is deactivated rather than deleted, so documents that refer to it keep reading correctly."/>
+                       text="Only the customer name is required. A customer is deactivated rather than deleted, so documents that refer to it keep reading correctly."/>
             </VBox>
         </HBox>
     </VBox>

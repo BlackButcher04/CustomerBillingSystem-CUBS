@@ -7,6 +7,7 @@ import com.cubs.core.security.ModuleCode;
 import com.cubs.core.security.SessionContext;
 import com.cubs.core.security.SignedInUser;
 import com.cubs.masterdata.companyprofile.CompanyProfileService;
+import com.cubs.masterdata.customer.Customer;
 import com.cubs.masterdata.customer.CustomerService;
 import com.cubs.masterdata.documentnumber.DocumentNumberService;
 import com.cubs.masterdata.documentnumber.DocumentType;
@@ -57,6 +58,23 @@ class MasterDataServiceTest {
     // ------------------------------------------------------------------ CUBS_08
 
     @Test
+    @DisplayName("Only the customer name is compulsory; a customer without a phone is accepted")
+    void customerNameIsTheOnlyRequiredField() {
+        Customer created = customers.create(
+                new CustomerService.Form("No phone customer", null, null, null, null, null, null));
+
+        assertThat(created.getCustomerName()).isEqualTo("No phone customer");
+        assertThat(created.getPhone()).isNull();
+    }
+
+    @Test
+    @DisplayName("A supplied phone must still be 8 to 15 digits")
+    void suppliedPhoneIsStillValidated() {
+        assertThatThrownBy(() -> customers.create(
+                new CustomerService.Form("Bad phone", null, "12ab", null, null, null, null)))
+                .isInstanceOf(CubsException.class);
+    }
+    @Test
     @DisplayName("E-1: a payment type needs every field")
     void paymentTypeRequiresEveryField() {
         assertThatThrownBy(() -> paymentTypes.create(new PaymentTypeService.Form("CASHX", "", "Note")))
@@ -90,13 +108,18 @@ class MasterDataServiceTest {
     // ------------------------------------------------------------------ CUBS_02
 
     @Test
-    @DisplayName("E-1: a customer needs a name and a phone")
-    void customerRequiresNameAndPhone() {
+    @DisplayName("A customer needs a name; the phone is optional")
+    void customerRequiresOnlyAName() {
         assertThatThrownBy(() -> customers.create(
-                new CustomerService.Form("Only Name", null, "", null, null, null, null)))
+                new CustomerService.Form("   ", null, "0123456789", null, null, null, null)))
                 .isInstanceOf(CubsException.class)
                 .extracting(failure -> ((CubsException) failure).code())
                 .isEqualTo(ErrorCode.CUSTOMER_INCOMPLETE);
+
+        // The same customer with a name and no phone is accepted.
+        Customer created = customers.create(
+                new CustomerService.Form("Name only", null, null, null, null, null, null));
+        assertThat(created.getPhone()).isNull();
     }
 
     @Test

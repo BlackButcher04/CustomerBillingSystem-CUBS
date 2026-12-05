@@ -91,3 +91,14 @@ CUBS_01 A-1 and CUBS_07 A-2 require credentials to be sent by e-mail. No SMTP ac
 supplied, so `CredentialDelivery` has a logging implementation that records the message instead
 of sending it, and the reset dialog displays the temporary password for the administrator to
 pass on. Adding a real mailer later is one class plus `spring.mail.*` settings.
+## V5 - the customer phone is optional
+
+**Spec:** CUBS_02 E-1 reads "Customer name and customer phone are required", and the handover schema
+enforced it with `phone VARCHAR(20) NOT NULL`.
+
+**Change:** the owner asked for the customer name to be the only compulsory field. V5 drops the
+NOT NULL constraint and `CustomerService` no longer rejects a missing phone. The format rule still
+applies when a phone is supplied: eight to fifteen digits.
+
+**Why it is recorded here:** this is a deliberate change to an accepted requirement, not a defect.
+The message in `messages.properties` was changed with it so the screen and the rule agree.

@@ -35,7 +35,7 @@ public class Customer {
     private String registrationNo;
 
     /** CUBS_02 constraint: eight to fifteen digits. */
-    @Column(name = "phone", nullable = false, length = 20)
+    @Column(name = "phone", length = 20)
     private String phone;
 
     @Column(name = "email", length = 100)

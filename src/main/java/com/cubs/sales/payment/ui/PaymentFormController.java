@@ -7,11 +7,9 @@ import com.cubs.core.security.ModuleCode;
 import com.cubs.core.security.SessionContext;
 import com.cubs.core.ui.Dialogs;
 import com.cubs.core.ui.Formats;
-import com.cubs.core.ui.Modals;
 import com.cubs.core.ui.SceneRouter;
 import com.cubs.masterdata.customer.Customer;
 import com.cubs.masterdata.customer.CustomerService;
-import com.cubs.masterdata.customer.ui.CustomerFormController;
 import com.cubs.masterdata.paymenttype.PaymentType;
 import com.cubs.masterdata.paymenttype.PaymentTypeService;
 import com.cubs.reporting.print.DocumentPrintService;
@@ -73,7 +71,6 @@ public class PaymentFormController {
     @FXML private Label subtitleLabel;
     @FXML private Label alertLabel;
     @FXML private ComboBox<Customer> customerField;
-    @FXML private Button addCustomerButton;
     @FXML private ComboBox<PaymentType> typeField;
     @FXML private DatePicker dateField;
     @FXML private TextField descriptionField;
@@ -95,7 +92,6 @@ public class PaymentFormController {
     private final PaymentTypeService paymentTypeService;
     private final SessionContext session;
     private final SceneRouter router;
-    private final Modals modals;
     private final DocumentPrintService printService;
     private final Errors errors;
 
@@ -103,7 +99,7 @@ public class PaymentFormController {
 
     public PaymentFormController(PaymentService paymentService, CashSaleService cashSaleService,
                                  CustomerService customerService, PaymentTypeService paymentTypeService,
-                                 SessionContext session, SceneRouter router, Modals modals,
+                                 SessionContext session, SceneRouter router,
                                  DocumentPrintService printService, Errors errors) {
         this.paymentService = paymentService;
         this.cashSaleService = cashSaleService;
@@ -111,7 +107,6 @@ public class PaymentFormController {
         this.paymentTypeService = paymentTypeService;
         this.session = session;
         this.router = router;
-        this.modals = modals;
         this.printService = printService;
         this.errors = errors;
     }
@@ -123,7 +118,6 @@ public class PaymentFormController {
         customerField.valueProperty().addListener((observable, previous, next) -> loadBills());
         typeField.setConverter(typeConverter());
         typeField.setItems(FXCollections.observableArrayList(paymentTypeService.active()));
-        addCustomerButton.setDisable(!session.canAdd(ModuleCode.CUSTOMER));
     }
 
     // ------------------------------------------------------------------ loading
@@ -203,20 +197,6 @@ public class PaymentFormController {
     }
 
     // ------------------------------------------------------------------ actions
-
-    @FXML
-    private void onAddCustomer() {
-        Customer[] created = new Customer[1];
-        modals.open(owner(), "/fxml/customer-form.fxml", "New customer", (CustomerFormController form) -> {
-            form.onSaved(saved -> created[0] = saved);
-            form.startNew();
-        });
-        if (created[0] != null) {
-            reloadCustomers();
-            customerField.setValue(created[0]);
-            hideAlert();
-        }
-    }
 
     @FXML
     private void onSave() {

@@ -22,7 +22,7 @@ import java.util.List;
 /**
  * The customer register — use case CUBS_02.
  *
- * <p>CUBS_02 rules: the name and the phone are mandatory while address, billing address,
+ * <p>CUBS_02 rules: the name is mandatory while the phone, address, billing address,
  * registration number, e-mail and attention are optional; a customer name is unique; and a
  * customer is never deleted while a document refers to it. The in-use check needs the document
  * tables, so for now every removal is a deactivation, which is always safe.</p>
@@ -157,15 +157,16 @@ public class CustomerService {
     }
 
     private void validate(Form form, Integer editingId) {
-        // E-1: "Customer name and customer phone are required".
-        if (isBlank(form.customerName()) || isBlank(form.phone())) {
+        // CUBS_02 E-1 originally required both. The owner made the name the only compulsory
+        // field, so the phone is optional while its format still applies when it is given.
+        if (isBlank(form.customerName())) {
             throw new CubsException(ErrorCode.CUSTOMER_INCOMPLETE);
         }
         if (form.customerName().length() > 100) {
             throw new CubsException(ErrorCode.CUSTOMER_INCOMPLETE,
                     "The customer name shall not exceed 100 characters.");
         }
-        if (!form.phone().matches("\\d{8,15}")) {
+        if (!isBlank(form.phone()) && !form.phone().matches("\\d{8,15}")) {
             throw new CubsException(ErrorCode.CUSTOMER_INCOMPLETE,
                     "The customer phone shall accept between 8 and 15 digits.");
         }

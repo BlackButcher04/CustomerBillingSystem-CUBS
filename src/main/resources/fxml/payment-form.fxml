@@ -34,11 +34,7 @@
                     <HBox spacing="12">
                         <VBox spacing="2" HBox.hgrow="ALWAYS">
                             <Label text="Customer" styleClass="field-label"/>
-                            <HBox spacing="8" alignment="CENTER_LEFT">
-                                <ComboBox fx:id="customerField" prefWidth="420" HBox.hgrow="ALWAYS"/>
-                                <Button fx:id="addCustomerButton" text="+ New"
-                                        styleClass="button-secondary" onAction="#onAddCustomer"/>
-                            </HBox>
+                            <ComboBox fx:id="customerField" prefWidth="420"/>
                         </VBox>
                         <VBox spacing="2">
                             <Label text="Payment type" styleClass="field-label"/>

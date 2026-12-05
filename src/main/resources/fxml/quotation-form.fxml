@@ -77,24 +77,25 @@
                 <!-- Lines -->
                 <VBox styleClass="card" spacing="4">
                     <Label text="Line items" styleClass="card-title"/>
-                    <HBox spacing="6" alignment="CENTER_LEFT">
-                        <TextField fx:id="itemDescriptionField" promptText="Description" prefWidth="300"/>
-                        <TextField fx:id="itemUomField" promptText="UOM" prefWidth="80"/>
-                        <TextField fx:id="itemQuantityField" promptText="Qty" prefWidth="80"/>
-                        <TextField fx:id="itemPriceField" promptText="Unit price" prefWidth="110"/>
-                        <Button text="Add line" styleClass="button-secondary" onAction="#onAddItem"/>
-                        <Button text="Remove" styleClass="button-ghost" onAction="#onRemoveItem"/>
-                    </HBox>
-                    <TableView fx:id="itemTable" prefHeight="240">
+                    <TableView fx:id="itemTable" prefHeight="300">
                         <columns>
                             <TableColumn fx:id="colLineNo" text="#" prefWidth="40"/>
                             <TableColumn fx:id="colItemDescription" text="Description" prefWidth="300"/>
-                            <TableColumn fx:id="colItemUom" text="UOM" prefWidth="70"/>
                             <TableColumn fx:id="colItemQty" text="Qty" prefWidth="70"/>
+                            <TableColumn fx:id="colItemUom" text="UOM" prefWidth="70"/>
                             <TableColumn fx:id="colItemPrice" text="Unit price" prefWidth="110"/>
                             <TableColumn fx:id="colItemTotal" text="Total" prefWidth="110"/>
                         </columns>
                     </TableView>
+                    <Label text="New line" styleClass="field-label"/>
+                    <HBox spacing="6" alignment="CENTER_LEFT">
+                        <TextField fx:id="itemDescriptionField" promptText="Description" prefWidth="300"/>
+                        <TextField fx:id="itemQuantityField" promptText="Qty" prefWidth="80"/>
+                        <TextField fx:id="itemUomField" promptText="UOM" prefWidth="80"/>
+                        <TextField fx:id="itemPriceField" promptText="Unit price" prefWidth="110"/>
+                        <Button text="Add line" styleClass="button-secondary" onAction="#onAddItem"/>
+                        <Button text="Remove" styleClass="button-ghost" onAction="#onRemoveItem"/>
+                    </HBox>
                 </VBox>
             </VBox>
 
