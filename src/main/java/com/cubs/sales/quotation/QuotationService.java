@@ -113,6 +113,7 @@ public class QuotationService {
         quotation.setStatus(SalesDocumentStatus.QUOTATION);
         quotation.setCreatedBy(session.require().userId());
         quotation.setCreatedAt(LocalDateTime.now(clock));
+        quotation.snapshotCustomer();
         DocumentValidation.applyItems(quotation, items);
         quotations.save(quotation);
 
@@ -150,6 +151,7 @@ public class QuotationService {
         quotation.clearItems();
         quotations.saveAndFlush(quotation);
 
+        quotation.snapshotCustomer();
         DocumentValidation.applyItems(quotation, items);
         quotations.save(quotation);
 

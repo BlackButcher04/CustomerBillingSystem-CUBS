@@ -91,6 +91,9 @@ public class TransferService {
         sale.setDocumentNumber(number);
         sale.setDocumentDate(today);
         sale.setCustomer(quotation.getCustomer());
+        // Carry the quotation snapshot so the bill prints exactly as the quotation did.
+        sale.applyCustomerSnapshot(quotation.getCustomerName(), quotation.getCustomerAddress(),
+                quotation.getCustomerAttention());
         sale.setSourceQuotationId(quotation.getDocumentId());
         sale.setStatus(SalesDocumentStatus.CASH_SALES);
         sale.setCreatedBy(actorId);

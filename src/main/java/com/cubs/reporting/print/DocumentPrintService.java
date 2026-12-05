@@ -240,8 +240,8 @@ public class DocumentPrintService {
         return switch (fieldKey) {
             case "documentNumber" -> document.getDocumentNumber();
             case "date" -> Formats.date(document.getDocumentDate());
-            case "customer" -> document.getCustomer().getCustomerName();
-            case "attention" -> nullToEmpty(document.getCustomer().getAttention());
+            case "customer" -> document.displayCustomerName();
+            case "attention" -> nullToEmpty(document.displayCustomerAttention());
             case "ref1" -> document instanceof Quotation quotation ? nullToEmpty(quotation.getRef1()) : "";
             case "ref2" -> document instanceof Quotation quotation ? nullToEmpty(quotation.getRef2()) : "";
             case "validUntil" -> document instanceof Quotation quotation && quotation.getValidUntil() != null

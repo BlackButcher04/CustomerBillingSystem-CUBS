@@ -125,7 +125,7 @@ public class SalesHistoryService {
         return new SalesHistoryRow(
                 quotation.getDocumentNumber(),
                 quotation.getDocumentDate(),
-                customerName(quotation.getCustomer()),
+                quotation.displayCustomerName(),
                 "Quotation",
                 description(quotation.getRef1(), quotation.getRef2()),
                 quotation.getTotalAmount(),
@@ -136,7 +136,7 @@ public class SalesHistoryService {
         return new SalesHistoryRow(
                 sale.getDocumentNumber(),
                 sale.getDocumentDate(),
-                customerName(sale.getCustomer()),
+                sale.displayCustomerName(),
                 "Cash sale",
                 sale.getSourceQuotationId() == null ? "" : "From quotation #" + sale.getSourceQuotationId(),
                 sale.getTotalAmount(),

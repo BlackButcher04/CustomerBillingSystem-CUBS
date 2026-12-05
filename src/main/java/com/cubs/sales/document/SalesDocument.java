@@ -61,6 +61,20 @@ public abstract class SalesDocument {
     @JoinColumn(name = "customer_id", nullable = false)
     private Customer customer;
 
+    /**
+     * The customer as they stood when this document was saved. CUBS_03 step 3 allows the name
+     * to be changed on the form, and a later rename of the customer must not rewrite the
+     * printout of a document that has already been issued.
+     */
+    @Column(name = "customer_name", length = 100)
+    private String customerName;
+
+    @Column(name = "customer_address", length = 250)
+    private String customerAddress;
+
+    @Column(name = "customer_attention", length = 100)
+    private String customerAttention;
+
     @Column(name = "created_by", nullable = false)
     private Integer createdBy;
 
@@ -104,6 +118,46 @@ public abstract class SalesDocument {
         item.setDocument(this);
         item.setLineNo(items.size() + 1);
         items.add(item);
+    }
+
+    /** Takes a copy of the customer details as they are now. Called on every save. */
+    public void snapshotCustomer() {
+        if (customer != null) {
+            this.customerName = customer.getCustomerName();
+            this.customerAddress = customer.getAddress();
+            this.customerAttention = customer.getAttention();
+        }
+    }
+
+    /** The name to print: the snapshot when there is one, otherwise the linked customer. */
+    public String displayCustomerName() {
+        return customerName != null ? customerName : (customer != null ? customer.getCustomerName() : "");
+    }
+
+    public String displayCustomerAddress() {
+        return customerAddress != null ? customerAddress : (customer != null ? customer.getAddress() : null);
+    }
+
+    public String displayCustomerAttention() {
+        return customerAttention != null ? customerAttention : (customer != null ? customer.getAttention() : null);
+    }
+
+    public void applyCustomerSnapshot(String name, String address, String attention) {
+        this.customerName = name;
+        this.customerAddress = address;
+        this.customerAttention = attention;
+    }
+
+    public String getCustomerName() {
+        return customerName;
+    }
+
+    public String getCustomerAddress() {
+        return customerAddress;
+    }
+
+    public String getCustomerAttention() {
+        return customerAttention;
     }
 
     /** Recomputes subtotal and total from the line items (CUBS_03/04 rule). */

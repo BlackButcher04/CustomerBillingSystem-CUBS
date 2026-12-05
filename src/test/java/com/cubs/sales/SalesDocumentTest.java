@@ -338,6 +338,41 @@ class SalesDocumentTest {
         assertThat(outstanding.get(1).getDocumentId()).isEqualTo(later.getDocumentId());
     }
 
+
+    @Test
+    @DisplayName("Renaming a customer does not rewrite a document that was already issued")
+    void snapshotSurvivesACustomerRename() {
+        String original = customer.getCustomerName();
+        Quotation quotation = quotationService.create(form(null), List.of(item("Widget", 1, "10.00")));
+
+        assertThat(quotation.getCustomerName()).isEqualTo(original);
+
+        // Rename the customer afterwards.
+        customer.setCustomerName("Renamed " + UUID.randomUUID().toString().substring(0, 8));
+        customers.saveAndFlush(customer);
+
+        Quotation reloaded = quotationService.load(quotation.getDocumentId());
+        assertThat(reloaded.getCustomerName())
+                .as("the document keeps the name it was issued under")
+                .isEqualTo(original);
+        assertThat(reloaded.displayCustomerName()).isEqualTo(original);
+    }
+
+    @Test
+    @DisplayName("A transfer carries the quotation snapshot onto the new cash sale")
+    void transferCopiesTheSnapshot() {
+        Quotation quotation = quotationService.create(form(null), List.of(item("Widget", 2, "10.00")));
+        String original = quotation.getCustomerName();
+
+        customer.setCustomerName("Renamed after issue " + UUID.randomUUID().toString().substring(0, 6));
+        customers.saveAndFlush(customer);
+
+        var sale = transferService.transfer(quotation.getDocumentId(), TransferMode.WHOLE, List.of());
+
+        assertThat(sale.getCustomerName())
+                .as("the bill prints as the quotation did")
+                .isEqualTo(original);
+    }
     // ------------------------------------------------------------------ helpers
 
     private QuotationService.Form form(String number) {

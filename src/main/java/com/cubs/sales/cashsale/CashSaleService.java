@@ -107,6 +107,7 @@ public class CashSaleService {
         sale.setStatus(SalesDocumentStatus.CASH_SALES);
         sale.setCreatedBy(session.require().userId());
         sale.setCreatedAt(LocalDateTime.now(clock));
+        sale.snapshotCustomer();
         DocumentValidation.applyItems(sale, items);
         // Nothing has been paid yet, so the whole total is outstanding.
         sale.setOutstandingAmount(sale.getTotalAmount());
@@ -141,6 +142,7 @@ public class CashSaleService {
         sale.clearItems();
         cashSales.saveAndFlush(sale);
 
+        sale.snapshotCustomer();
         DocumentValidation.applyItems(sale, items);
         sale.setOutstandingAmount(sale.getTotalAmount());
         cashSales.save(sale);
