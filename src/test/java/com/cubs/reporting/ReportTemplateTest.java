@@ -185,6 +185,25 @@ class ReportTemplateTest {
         assertThat(templates.effective(ReportTemplateKey.QUOTATION, 1).getTemplateName()).isEqualTo("Mine");
     }
 
+@Test
+    @DisplayName("Grouping and sorting are stored and read back; an unset layout has none")
+    void storesGroupingAndSorting() {
+        ReportTemplate ordered = templates.saveAsNew(ReportTemplateKey.QUOTATION,
+                new ReportTemplateService.Form("Ordered layout", PaperSize.A4, null, null,
+                        QUOTATION_FIELDS, "customer", "date", false));
+
+        ReportTemplateService.Order order = templates.orderOf(ordered);
+        assertThat(order.groupField()).isEqualTo("customer");
+        assertThat(order.sortField()).isEqualTo("date");
+        assertThat(order.sortAscending()).isFalse();
+
+        // A layout that never set them reads back as "no group, ascending".
+        ReportTemplateService.Order untouched =
+                templates.orderOf(templates.effective(ReportTemplateKey.CASH_SALE, 1));
+        assertThat(untouched.groupField()).isNull();
+        assertThat(untouched.sortField()).isNull();
+        assertThat(untouched.sortAscending()).isTrue();
+    }
     private SignedInUser signedIn(int userId) {
         Map<ModuleCode, AccessRight> rights = new EnumMap<>(ModuleCode.class);
         for (ModuleCode module : ModuleCode.values()) {

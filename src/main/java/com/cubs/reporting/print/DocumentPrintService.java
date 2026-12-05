@@ -157,8 +157,11 @@ public class DocumentPrintService {
                     ReportField.find(ReportTemplateKey.SALES_HISTORY, key).widthMm()));
         }
 
+        // Grouping orders by that field first; sorting then orders within each group.
+        List<SalesHistoryRow> ordered = orderRows(rows, templates.orderOf(template));
+
         List<List<String>> body = new ArrayList<>();
-        for (SalesHistoryRow row : rows) {
+        for (SalesHistoryRow row : ordered) {
             List<String> cells = new ArrayList<>();
             for (String key : printed) {
                 cells.add(historyValue(key, row));
@@ -350,6 +353,45 @@ public class DocumentPrintService {
         }
     }
 
+    /** Applies the layout's grouping and sorting. Grouping wins, sorting decides within it. */
+    private List<SalesHistoryRow> orderRows(List<SalesHistoryRow> rows,
+                                            ReportTemplateService.Order order) {
+        List<SalesHistoryRow> ordered = new ArrayList<>(rows);
+
+        java.util.Comparator<SalesHistoryRow> sort = comparatorFor(order.sortField());
+        if (sort != null) {
+            ordered.sort(order.sortAscending() ? sort : sort.reversed());
+        }
+
+        java.util.Comparator<SalesHistoryRow> group = comparatorFor(order.groupField());
+        if (group != null) {
+            // List.sort is stable, so the order chosen above survives inside each group.
+            ordered.sort(group);
+        }
+        return ordered;
+    }
+
+    private java.util.Comparator<SalesHistoryRow> comparatorFor(String fieldKey) {
+        if (fieldKey == null) {
+            return null;
+        }
+        java.util.Comparator<String> text = java.util.Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
+        java.util.Comparator<java.time.LocalDate> date =
+                java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder());
+        java.util.Comparator<java.math.BigDecimal> amount =
+                java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder());
+
+        return switch (fieldKey) {
+            case "documentNumber" -> java.util.Comparator.comparing(SalesHistoryRow::documentNumber, text);
+            case "date" -> java.util.Comparator.comparing(SalesHistoryRow::date, date);
+            case "customer" -> java.util.Comparator.comparing(SalesHistoryRow::customer, text);
+            case "type" -> java.util.Comparator.comparing(SalesHistoryRow::type, text);
+            case "description" -> java.util.Comparator.comparing(SalesHistoryRow::description, text);
+            case "total" -> java.util.Comparator.comparing(SalesHistoryRow::total, amount);
+            case "status" -> java.util.Comparator.comparing(SalesHistoryRow::status, text);
+            default -> null;
+        };
+    }
     private static String nullToEmpty(String value) {
         return value == null ? "" : value;
     }

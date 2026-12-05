@@ -34,17 +34,31 @@ import java.util.List;
 public class ReportTemplateService {
 
     public record Form(String templateName, PaperSize paperSize, String headerText, String footerText,
-                       List<String> fieldKeys) {
+                       List<String> fieldKeys, String groupFieldKey, String sortFieldKey,
+                       boolean sortAscending) {
+
+        /** The shape used before grouping and sorting were exposed: no group, no explicit sort. */
+        public Form(String templateName, PaperSize paperSize, String headerText, String footerText,
+                    List<String> fieldKeys) {
+            this(templateName, paperSize, headerText, footerText, fieldKeys, null, null, true);
+        }
+    }
+
+    /** What a layout says about order, read back from {@code report_template_setting}. */
+    public record Order(String groupField, String sortField, boolean sortAscending) {
     }
 
     private final ReportTemplateRepository templates;
+    private final ReportTemplateSettingRepository settings;
     private final AuditService audit;
     private final SessionContext session;
     private final Clock clock;
 
-    public ReportTemplateService(ReportTemplateRepository templates, AuditService audit,
-                                 SessionContext session, Clock clock) {
+    public ReportTemplateService(ReportTemplateRepository templates,
+                                 ReportTemplateSettingRepository settings,
+                                 AuditService audit, SessionContext session, Clock clock) {
         this.templates = templates;
+        this.settings = settings;
         this.audit = audit;
         this.session = session;
         this.clock = clock;
@@ -146,7 +160,14 @@ public class ReportTemplateService {
         if (own.isEmpty()) {
             return;
         }
+        // The settings reference the template and are only cascaded at the database level, so
+        // Hibernate would still hold them and fail on flush. Remove them first.
+        for (ReportTemplate template : own) {
+            settings.deleteByTemplateTemplateId(template.getTemplateId());
+        }
+        settings.flush();
         templates.deleteAll(own);
+        templates.flush();
 
         audit.record(AuditEvent.of(ModuleCode.REPORT_TEMPLATE, AuditAction.TEMPLATE_SAVED)
                 .description("Reset the layout of " + key.label() + " to the system default")
@@ -175,7 +196,7 @@ public class ReportTemplateService {
         template.setDefaultTemplate(true);
         template.setUpdatedAt(LocalDateTime.now(clock));
         template.setUpdatedBy(session.require().userId());
-        templates.save(template);
+        templates.saveAndFlush(template);
     }
 
     private boolean isSameDefaultsGroup(ReportTemplate a, ReportTemplate b) {
@@ -243,6 +264,51 @@ public class ReportTemplateService {
             template.addColumn(column);
         }
 
-        templates.save(template);
+        templates.saveAndFlush(template);
+        saveOrder(template, form);
+    }
+
+    /** Stores grouping and sorting as key/value rows; the ERD gives them no columns of their own. */
+    private void saveOrder(ReportTemplate template, Form form) {
+        settings.deleteByTemplateTemplateId(template.getTemplateId());
+        settings.flush();
+
+        saveSetting(template, ReportTemplateSetting.SORT_FIELD, form.sortFieldKey());
+        saveSetting(template, ReportTemplateSetting.SORT_DIRECTION, form.sortAscending() ? "ASC" : "DESC");
+        saveSetting(template, ReportTemplateSetting.GROUP_FIELD, form.groupFieldKey());
+    }
+
+    private void saveSetting(ReportTemplate template, String key, String value) {
+        if (value == null || value.isBlank()) {
+            return;
+        }
+        ReportTemplateSetting setting = new ReportTemplateSetting();
+        setting.setTemplate(template);
+        setting.setSettingKey(key);
+        setting.setSettingValue(value);
+        settings.save(setting);
+    }
+
+    /** The order a layout asks for, defaulting to no group and document order. */
+    @Transactional(readOnly = true)
+    public Order orderOf(ReportTemplate template) {
+        if (template == null || template.getTemplateId() == null) {
+            return new Order(null, null, true);
+        }
+        java.util.Map<String, String> values = settings
+                .findByTemplateTemplateId(template.getTemplateId()).stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        ReportTemplateSetting::getSettingKey,
+                        setting -> setting.getSettingValue() == null ? "" : setting.getSettingValue(),
+                        (first, second) -> first));
+
+        return new Order(
+                blankToNull(values.get(ReportTemplateSetting.GROUP_FIELD)),
+                blankToNull(values.get(ReportTemplateSetting.SORT_FIELD)),
+                !"DESC".equalsIgnoreCase(values.get(ReportTemplateSetting.SORT_DIRECTION)));
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
     }
 }

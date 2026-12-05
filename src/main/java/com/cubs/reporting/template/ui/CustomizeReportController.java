@@ -51,6 +51,9 @@ public class CustomizeReportController {
     @FXML private ComboBox<PaperSize> paperField;
     @FXML private TextField headerField;
     @FXML private TextField footerField;
+    @FXML private ComboBox<String> groupField;
+    @FXML private ComboBox<String> sortField;
+    @FXML private ComboBox<String> directionField;
     @FXML private Button saveAsNewButton;
     @FXML private Button saveButton;
 
@@ -91,6 +94,9 @@ public class CustomizeReportController {
             }
         });
 
+        directionField.setItems(FXCollections.observableArrayList("Ascending", "Descending"));
+        directionField.setValue("Ascending");
+
         typeField.setValue(ReportTemplateKey.QUOTATION);
     }
 
@@ -110,6 +116,7 @@ public class CustomizeReportController {
             columnChecks.put(field.key(), box);
             columnBox.getChildren().add(box);
         }
+        buildOrderChoices(type);
         updateCount();
     }
 
@@ -146,6 +153,11 @@ public class CustomizeReportController {
         setDefaultButton.setDisable(!session.isAdmin());
         resetButton.setDisable(!session.canEdit(ModuleCode.REPORT_TEMPLATE));
 
+        ReportTemplateService.Order order = templateService.orderOf(template);
+        groupField.setValue(labelOf(template.getTemplateKey(), order.groupField()));
+        sortField.setValue(labelOf(template.getTemplateKey(), order.sortField()));
+        directionField.setValue(order.sortAscending() ? "Ascending" : "Descending");
+
         updateCount();
     }
 
@@ -157,6 +169,36 @@ public class CustomizeReportController {
                 : selected + " of " + paper.maxColumns() + " allowed on " + paper.label());
     }
 
+    private static final String NONE = "(none)";
+
+    private void buildOrderChoices(ReportTemplateKey type) {
+        java.util.List<String> choices = new java.util.ArrayList<>();
+        choices.add(NONE);
+        for (ReportField field : ReportField.catalogue(type)) {
+            choices.add(field.label());
+        }
+        groupField.setItems(FXCollections.observableArrayList(choices));
+        sortField.setItems(FXCollections.observableArrayList(choices));
+        groupField.setValue(NONE);
+        sortField.setValue(NONE);
+    }
+
+    /** Maps a field key to the label shown in the order controls. */
+    private String labelOf(ReportTemplateKey type, String fieldKey) {
+        return fieldKey == null ? NONE : ReportField.find(type, fieldKey).label();
+    }
+
+    /** Maps a label back to its field key, treating "(none)" as no ordering. */
+    private String keyOf(ReportTemplateKey type, String label) {
+        if (type == null || label == null || NONE.equals(label)) {
+            return null;
+        }
+        return ReportField.catalogue(type).stream()
+                .filter(field -> field.label().equals(label))
+                .map(ReportField::key)
+                .findFirst()
+                .orElse(null);
+    }
     // ------------------------------------------------------------------ actions
 
 
@@ -264,7 +306,10 @@ public class CustomizeReportController {
     private ReportTemplateService.Form form() {
         return new ReportTemplateService.Form(
                 nameField.getText(), paperField.getValue(), headerField.getText(),
-                footerField.getText(), selectedKeys());
+                footerField.getText(), selectedKeys(),
+                keyOf(typeField.getValue(), groupField.getValue()),
+                keyOf(typeField.getValue(), sortField.getValue()),
+                !"Descending".equals(directionField.getValue()));
     }
 
     private List<String> selectedKeys() {
