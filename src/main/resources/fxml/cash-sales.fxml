@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- CUBS_04 Open Cash Sales. -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.cubs.sales.cashsale.ui.CashSaleController"
+      styleClass="page">
+
+    <Label text="SALES" styleClass="page-eyebrow"/>
+    <Label text="Cash Sales" styleClass="page-h1"/>
+    <Label styleClass="page-lede" wrapText="true" prefWidth="1000"
+           text="Bills raised for a customer, directly or by transferring a quotation. A cash sale may be edited only while no payment has knocked it off."/>
+
+    <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">
+        <TextField fx:id="searchField" promptText="Search number or customer"
+                   prefWidth="320" onAction="#onRefresh"/>
+        <ComboBox fx:id="statusFilter" prefWidth="190"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Refresh" styleClass="button-secondary" onAction="#onRefresh"/>
+        <Button fx:id="newButton" text="New cash sale" styleClass="button-primary" onAction="#onNew"/>
+    </HBox>
+
+    <HBox spacing="16" VBox.vgrow="ALWAYS">
+        <VBox styleClass="card" HBox.hgrow="ALWAYS">
+            <TableView fx:id="table" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="colNumber" text="Number" prefWidth="170"/>
+                    <TableColumn fx:id="colDate" text="Date" prefWidth="110"/>
+                    <TableColumn fx:id="colCustomer" text="Customer" prefWidth="230"/>
+                    <TableColumn fx:id="colTotal" text="Total" prefWidth="120"/>
+                    <TableColumn fx:id="colOutstanding" text="Outstanding" prefWidth="130"/>
+                    <TableColumn fx:id="colStatus" text="Status" prefWidth="150"/>
+                </columns>
+            </TableView>
+            <HBox spacing="8" alignment="CENTER_LEFT" styleClass="row-actions">
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="countLabel" styleClass="hint"/>
+            </HBox>
+        </VBox>
+
+        <ScrollPane fitToWidth="true" prefWidth="490" minWidth="490" styleClass="page-scroll">
+            <VBox styleClass="card" spacing="4">
+                <Label fx:id="formTitle" styleClass="card-title" text="New cash sale"/>
+                <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
+                       managed="false" visible="false"/>
+
+                <Label text="Customer" styleClass="field-label"/>
+                <ComboBox fx:id="customerField" prefWidth="400"/>
+
+                <Label text="Document number" styleClass="field-label"/>
+                <TextField fx:id="numberField" promptText="Generated if left empty"/>
+                <Label text="Date" styleClass="field-label"/>
+                <DatePicker fx:id="dateField" maxWidth="9999"/>
+
+                <Label text="Items" styleClass="field-label"/>
+                <TextField fx:id="itemDescriptionField" promptText="Description"/>
+                <HBox spacing="6" alignment="CENTER_LEFT">
+                    <TextField fx:id="itemUomField" promptText="UOM" prefWidth="80"/>
+                    <TextField fx:id="itemQuantityField" promptText="Qty" prefWidth="80"/>
+                    <TextField fx:id="itemPriceField" promptText="Price" prefWidth="110"/>
+                    <Button text="Add item" styleClass="button-secondary" onAction="#onAddItem"/>
+                </HBox>
+
+                <TableView fx:id="itemTable" prefHeight="190">
+                    <columns>
+                        <TableColumn fx:id="colItemDescription" text="Description" prefWidth="150"/>
+                        <TableColumn fx:id="colItemUom" text="UOM" prefWidth="60"/>
+                        <TableColumn fx:id="colItemQty" text="Qty" prefWidth="60"/>
+                        <TableColumn fx:id="colItemPrice" text="Price" prefWidth="80"/>
+                        <TableColumn fx:id="colItemTotal" text="Total" prefWidth="90"/>
+                    </columns>
+                </TableView>
+
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <Button text="Remove item" styleClass="button-ghost" onAction="#onRemoveItem"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="Total" styleClass="field-label"/>
+                    <Label fx:id="totalLabel" styleClass="preview-number-ok" text="RM 0.00"/>
+                </HBox>
+
+                <HBox spacing="8" styleClass="form-actions">
+                    <Button fx:id="saveButton" text="Save" styleClass="button-primary" onAction="#onSave"/>
+                    <Button fx:id="deleteButton" text="Delete" styleClass="button-secondary" onAction="#onDelete"/>
+                    <Button text="Cancel" styleClass="button-secondary" onAction="#onNew"/>
+                </HBox>
+            </VBox>
+        </ScrollPane>
+    </HBox>
+</VBox>

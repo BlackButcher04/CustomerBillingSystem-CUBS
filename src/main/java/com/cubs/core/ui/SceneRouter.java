@@ -96,6 +96,8 @@ public class SceneRouter {
         return switch (module) {
             case DASHBOARD -> loader.load("/fxml/dashboard.fxml").root();
             case CUSTOMER -> loader.load("/fxml/customers.fxml").root();
+            case QUOTATION -> loader.load("/fxml/quotations.fxml").root();
+            case CASH_SALES -> loader.load("/fxml/cash-sales.fxml").root();
             case PAYMENT_TYPE -> loader.load("/fxml/payment-types.fxml").root();
             case COMPANY_PROFILE -> loader.load("/fxml/company-profile.fxml").root();
             case DOCUMENT_NUMBER -> loader.load("/fxml/document-numbers.fxml").root();

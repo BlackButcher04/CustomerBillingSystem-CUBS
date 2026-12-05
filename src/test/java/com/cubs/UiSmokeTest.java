@@ -180,6 +180,38 @@ class UiSmokeTest {
         });
     }
 
+    @Test
+    @DisplayName("CUBS_03 Quotations screen loads")
+    void rendersQuotations() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/quotations.fxml");
+            assertThat(screen.root()).isNotNull();
+            UiHarness.render(screen.root(), "quotations");
+        });
+    }
+
+    @Test
+    @DisplayName("CUBS_04 Cash Sales screen loads")
+    void rendersCashSales() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/cash-sales.fxml");
+            assertThat(screen.root()).isNotNull();
+            UiHarness.render(screen.root(), "cash-sales");
+        });
+    }
+
+    @Test
+    @DisplayName("CUBS_13 Transfer dialog loads")
+    void rendersTransfer() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/transfer.fxml");
+            assertThat(screen.root()).isNotNull();
+            UiHarness.render(screen.root(), "transfer", 820, 640);
+        });
+    }
     private void signInAsAdmin() {
         Map<ModuleCode, AccessRight> rights = new EnumMap<>(ModuleCode.class);
         for (ModuleCode module : ModuleCode.values()) {

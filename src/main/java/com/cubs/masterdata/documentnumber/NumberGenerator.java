@@ -84,6 +84,28 @@ public class NumberGenerator {
                 setting.getNumberFormat(), setting.getDocPrefix(), today, sequence);
     }
 
+    /**
+     * Reserves a number the user typed instead of generating one.
+     *
+     * <p>CUBS_03/04 rule: the number is filled in automatically "but remains changeable by the
+     * user before the document is saved". A supplied number still has to be unique across every
+     * document, so it goes through the same registry.</p>
+     */
+    @Transactional
+    public String reserve(DocumentType type, String requested) {
+        if (requested == null || requested.isBlank()) {
+            return next(type);
+        }
+        String clean = requested.trim();
+
+        // E-2: "This document number is already used".
+        if (registry.existsByDocumentNumber(clean)) {
+            throw new CubsException(ErrorCode.DOCUMENT_NUMBER_DUPLICATE);
+        }
+        registry.save(new DocumentNumberRegistry(clean, type, LocalDateTime.now(clock)));
+        return clean;
+    }
+
     /** Renders a candidate format without saving it, for the form's preview. */
     public String preview(String format, String prefix, int sequence) {
         return DocumentNumberFormat.render(format, prefix, LocalDate.now(clock), sequence);
