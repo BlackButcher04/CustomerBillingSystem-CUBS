@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!--
+    First-run setup. Shown instead of the sign-in screen while the database has no accounts,
+    so no installation ever starts with a published default password.
+-->
+<HBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.cubs.iam.auth.ui.FirstRunController"
+      styleClass="login-root">
+
+    <VBox styleClass="login-brand" HBox.hgrow="ALWAYS">
+
+        <HBox styleClass="login-brand-mark" alignment="CENTER_LEFT" spacing="10">
+            <Label text="C" styleClass="brand-mark"/>
+            <VBox spacing="1">
+                <Label text="CUBS" styleClass="brand-name"/>
+                <Label text="Customer Billing System" styleClass="brand-sub"/>
+            </VBox>
+        </HBox>
+
+        <Region VBox.vgrow="ALWAYS"/>
+
+        <Label styleClass="login-hero" text="Set up&#10;the system."/>
+        <Label styleClass="login-sub" wrapText="true" prefWidth="420"
+               text="This database has no accounts yet. Create the first administrator, who will then add the rest of the users."/>
+
+        <VBox spacing="10" styleClass="login-values">
+            <Label styleClass="login-value" text="•  This account holds the Administrator role."/>
+            <Label styleClass="login-value" text="•  Choose a password only you know: there is no default."/>
+            <Label styleClass="login-value" text="•  Every step is recorded in the audit trail."/>
+        </VBox>
+
+        <Region VBox.vgrow="ALWAYS"/>
+
+        <Label styleClass="login-foot" text="Customer Billing System — desktop edition"/>
+    </VBox>
+
+    <VBox styleClass="login-form-wrap" alignment="CENTER" prefWidth="620" minWidth="620">
+        <VBox styleClass="login-card">
+
+            <Label text="FIRST RUN" styleClass="page-eyebrow"/>
+            <Label text="Create the administrator" styleClass="login-title"/>
+            <Label text="This is shown once, because no account exists yet." styleClass="page-subtitle"/>
+
+            <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
+                   managed="false" visible="false"/>
+
+            <Label text="Full name" styleClass="field-label"/>
+            <TextField fx:id="fullNameField" promptText="As printed on documents"/>
+
+            <Label text="Username" styleClass="field-label"/>
+            <TextField fx:id="usernameField" promptText="Used to sign in"/>
+
+            <Label text="E-mail" styleClass="field-label"/>
+            <TextField fx:id="emailField" promptText="Used for password resets"/>
+
+            <Label text="Password" styleClass="field-label"/>
+            <PasswordField fx:id="passwordField" promptText="At least 8 characters"/>
+
+            <Label text="Confirm password" styleClass="field-label"/>
+            <PasswordField fx:id="confirmField" promptText="Type it again" onAction="#onCreate"/>
+
+            <Button fx:id="createButton" text="Create administrator" styleClass="button-primary"
+                    onAction="#onCreate"/>
+
+            <Label styleClass="hint" wrapText="true"
+                   text="At least 8 characters, with one uppercase letter, one lowercase letter and one digit."/>
+        </VBox>
+    </VBox>
+</HBox>

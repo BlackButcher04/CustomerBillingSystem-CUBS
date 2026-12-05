@@ -49,12 +49,13 @@ and its reversal, and the record caps.
 
 `docs/traceability.md` records every use case against its package, design frame and test.
 
-The first administrator is created automatically on an empty database:
+The first administrator is created **interactively**, on the first start against an empty
+database: the application opens a setup screen instead of sign-in and asks for a full name,
+username, e-mail and a password you choose. There is no default account and no published
+password anywhere in this repository.
 
-```
-username: admin
-password: Admin@123      (must be changed at first sign-in)
-```
+An existing database that already holds accounts is unaffected: it opens on the normal sign-in
+screen, and further administrators are created through Manage User.
 ## Requirements
 
 | Tool | Version used |

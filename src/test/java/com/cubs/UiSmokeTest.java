@@ -48,6 +48,15 @@ class UiSmokeTest {
     }
 
     @Test
+    @DisplayName("First-run setup screen loads")
+    void rendersFirstRun() throws Exception {
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/first-run.fxml");
+            assertThat(screen.root()).isNotNull();
+            UiHarness.render(screen.root(), "first-run");
+        });
+    }
+    @Test
     @DisplayName("Sign-in screen loads")
     void rendersLogin() throws Exception {
         UiHarness.onFxThread(() -> {

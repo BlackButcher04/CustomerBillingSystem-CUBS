@@ -35,7 +35,8 @@ public class CubsApplication extends Application {
     @Override
     public void start(Stage primaryStage) {
         SceneRouter router = context.getBean(SceneRouter.class);
-        router.start(primaryStage);
+        // A database with no accounts opens on first-run setup instead of sign-in.
+        router.start(primaryStage, context.getBean(com.cubs.iam.auth.FirstRunService.class).isSetupRequired());
         primaryStage.show();
     }
 

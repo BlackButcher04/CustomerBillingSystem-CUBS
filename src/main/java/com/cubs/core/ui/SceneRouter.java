@@ -49,7 +49,10 @@ public class SceneRouter {
         this.loader = loader;
     }
 
-    public void start(Stage primaryStage) {
+    /**
+     * @param setupRequired true when the database has no accounts and first-run setup must run
+     */
+    public void start(Stage primaryStage, boolean setupRequired) {
         this.stage = primaryStage;
         primaryStage.setMinWidth(1180);
         primaryStage.setMinHeight(760);
@@ -58,7 +61,17 @@ public class SceneRouter {
         STYLESHEETS.forEach(path -> scene.getStylesheets().add(stylesheet(path)));
         primaryStage.setScene(scene);
 
-        showLogin();
+        if (setupRequired) {
+            showFirstRun();
+        } else {
+            showLogin();
+        }
+    }
+
+    /** Shown once, while the database has no accounts: creates the first administrator. */
+    public void showFirstRun() {
+        this.shell = null;
+        setRoot(loader.load("/fxml/first-run.fxml").root(), "Set up the system");
     }
 
     /** CUBS_01: the screen the application opens on. */
