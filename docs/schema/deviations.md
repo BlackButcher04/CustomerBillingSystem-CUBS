@@ -115,3 +115,13 @@ constraints and `DocumentValidation` no longer rejects a negative unit price.
 more, so a discount cannot push a document below zero. The quantity must still be positive; a
 discount is expressed as a price, not as a negative quantity. This system does not model credit
 notes, and this migration does not create the possibility of one by accident.
+## V7 - a transfer records the cash sale it produced
+
+**Gap:** `quotation_transfer` recorded that a quotation was transferred, when, how and for how
+much, but never which cash sale the transfer created. Nothing in the schema connected the two, so
+neither document could say where it came from or where it went.
+
+**Change:** V7 adds `cash_sale_id` with a foreign key to `sales_document`, and `TransferService`
+sets it. A quotation can now list the bills it produced and a bill can name its quotation.
+
+Transfers made before this migration keep a null link; the screens say so rather than guessing.

@@ -15,6 +15,7 @@ import com.cubs.reporting.print.DocumentPrintService;
 import com.cubs.sales.document.ItemInput;
 import com.cubs.sales.quotation.Quotation;
 import com.cubs.sales.quotation.QuotationService;
+import com.cubs.sales.transfer.TransferService;
 import com.cubs.sales.transfer.ui.TransferController;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -48,6 +49,7 @@ public class QuotationFormController {
 
     @FXML private Label titleLabel;
     @FXML private Label subtitleLabel;
+    @FXML private Label transferLabel;
     @FXML private Label alertLabel;
     @FXML private TextField numberField;
     @FXML private DatePicker dateField;
@@ -85,6 +87,7 @@ public class QuotationFormController {
     private final SessionContext session;
     private final SceneRouter router;
     private final Modals modals;
+    private final TransferService transferService;
     private final DocumentPrintService printService;
     private final Errors errors;
 
@@ -93,12 +96,14 @@ public class QuotationFormController {
 
     public QuotationFormController(QuotationService quotationService, CustomerService customerService,
                                    SessionContext session, SceneRouter router, Modals modals,
+                                   TransferService transferService,
                                    DocumentPrintService printService, Errors errors) {
         this.quotationService = quotationService;
         this.customerService = customerService;
         this.session = session;
         this.router = router;
         this.modals = modals;
+        this.transferService = transferService;
         this.printService = printService;
         this.errors = errors;
     }
@@ -139,6 +144,9 @@ public class QuotationFormController {
         items.clear();
         customerNameField.clear();
         customerDetailsLabel.setText("");
+        if (transferLabel != null) {
+            transferLabel.setText("");
+        }
         customerHintLabel.setText("");
         updateTotals();
         hideAlert();
@@ -213,6 +221,29 @@ public class QuotationFormController {
             text.append("  \u00b7  ");
         }
         text.append(part);
+    }
+    /** Names the bills this quotation produced, so the reader can follow the trail. */
+    private void showTransfers(Quotation quotation) {
+        java.util.List<TransferService.Link> links = transferService.transfersOf(quotation.getDocumentId());
+        if (links.isEmpty()) {
+            transferLabel.setText("Not transferred to a cash sale.");
+            return;
+        }
+        StringBuilder text = new StringBuilder();
+        for (TransferService.Link link : links) {
+            if (text.length() > 0) {
+                text.append("  \u00b7  ");
+            }
+            if (link.cashSaleNumber() == null) {
+                text.append("Transferred on ").append(Formats.date(link.transferDate()))
+                        .append(" (the bill was created before transfers were numbered)");
+            } else {
+                text.append("Transferred to ").append(link.cashSaleNumber())
+                        .append(" on ").append(Formats.date(link.transferDate()))
+                        .append(" for ").append(Formats.money(link.amount()));
+            }
+        }
+        transferLabel.setText(text.toString());
     }
     // ------------------------------------------------------------------ customer shortcut
 

@@ -80,6 +80,22 @@ class SalesDocumentTest {
     // ------------------------------------------------------------------ CUBS_03
 
     @Test
+    @DisplayName("A transfer links the quotation and the bill it produced, both ways")
+    void transferRecordsTheLinkBothWays() {
+        Quotation quotation = quotationService.create(form(null), List.of(item("Widget", 2, "10.00")));
+        var sale = transferService.transfer(quotation.getDocumentId(),
+                com.cubs.sales.transfer.TransferMode.WHOLE, List.of());
+
+        var links = transferService.transfersOf(quotation.getDocumentId());
+        assertThat(links).hasSize(1);
+        assertThat(links.get(0).cashSaleNumber()).isEqualTo(sale.getDocumentNumber());
+        assertThat(links.get(0).quotationNumber()).isEqualTo(quotation.getDocumentNumber());
+
+        var origin = transferService.originOf(sale.getDocumentId());
+        assertThat(origin).isNotNull();
+        assertThat(origin.quotationNumber()).isEqualTo(quotation.getDocumentNumber());
+    }
+    @Test
     @DisplayName("Loading a document initialises its lines, so a screen can show them")
     void loadInitialisesTheLines() {
         Quotation created = quotationService.create(form(null),

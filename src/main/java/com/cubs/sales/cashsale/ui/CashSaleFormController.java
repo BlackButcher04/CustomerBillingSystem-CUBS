@@ -15,6 +15,7 @@ import com.cubs.reporting.print.DocumentPrintService;
 import com.cubs.sales.cashsale.CashSale;
 import com.cubs.sales.cashsale.CashSaleService;
 import com.cubs.sales.document.ItemInput;
+import com.cubs.sales.transfer.TransferService;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -41,6 +42,7 @@ public class CashSaleFormController {
 
     @FXML private Label titleLabel;
     @FXML private Label subtitleLabel;
+    @FXML private Label transferLabel;
     @FXML private Label alertLabel;
     @FXML private TextField numberField;
     @FXML private DatePicker dateField;
@@ -72,6 +74,7 @@ public class CashSaleFormController {
     private final SessionContext session;
     private final SceneRouter router;
     private final Modals modals;
+    private final TransferService transferService;
     private final DocumentPrintService printService;
     private final Errors errors;
 
@@ -80,12 +83,14 @@ public class CashSaleFormController {
 
     public CashSaleFormController(CashSaleService cashSaleService, CustomerService customerService,
                                   SessionContext session, SceneRouter router, Modals modals,
+                                  TransferService transferService,
                                   DocumentPrintService printService, Errors errors) {
         this.cashSaleService = cashSaleService;
         this.customerService = customerService;
         this.session = session;
         this.router = router;
         this.modals = modals;
+        this.transferService = transferService;
         this.printService = printService;
         this.errors = errors;
     }
@@ -119,6 +124,9 @@ public class CashSaleFormController {
         numberField.setDisable(false);
         dateField.setValue(null);
         items.clear();
+        if (transferLabel != null) {
+            transferLabel.setText("");
+        }
         customerNameField.clear();
         customerDetailsLabel.setText("");
         customerHintLabel.setText("");
@@ -204,6 +212,17 @@ public class CashSaleFormController {
             text.append("  \u00b7  ");
         }
         text.append(part);
+    }
+    /** Names the quotation this bill came from, when it was not entered by hand. */
+    private void showOrigin(CashSale sale) {
+        TransferService.Link origin = transferService.originOf(sale.getDocumentId());
+        if (origin == null || origin.quotationNumber() == null) {
+            transferLabel.setText("Entered directly as a cash sale.");
+            return;
+        }
+        transferLabel.setText("From quotation " + origin.quotationNumber()
+                + ", transferred on " + Formats.date(origin.transferDate())
+                + " for " + Formats.money(origin.amount()) + ".");
     }
     @FXML
     private void onAddCustomer() {

@@ -36,6 +36,10 @@ public class QuotationTransfer {
     @Column(name = "quotation_id", nullable = false)
     private Integer quotationId;
 
+    /** The bill this transfer produced, so both documents can name each other. */
+    @Column(name = "cash_sale_id")
+    private Integer cashSaleId;
+
     @Column(name = "transfer_date", nullable = false)
     private LocalDate transferDate;
 
@@ -71,6 +75,14 @@ public class QuotationTransfer {
 
     public void setQuotationId(Integer quotationId) {
         this.quotationId = quotationId;
+    }
+
+    public Integer getCashSaleId() {
+        return cashSaleId;
+    }
+
+    public void setCashSaleId(Integer cashSaleId) {
+        this.cashSaleId = cashSaleId;
     }
 
     public LocalDate getTransferDate() {

@@ -127,6 +127,7 @@ public class TransferService {
 
         QuotationTransfer record = new QuotationTransfer();
         record.setQuotationId(quotation.getDocumentId());
+        record.setCashSaleId(sale.getDocumentId());
         record.setTransferDate(today);
         record.setTransferMode(mode);
         record.setTotalAmount(resolved.total());
@@ -250,4 +251,45 @@ public class TransferService {
         return quotations.findById(quotationId)
                 .orElseThrow(() -> new CubsException(ErrorCode.UNEXPECTED, "The quotation no longer exists."));
     }
-}
+
+    /** One line of provenance: a transfer, and the two documents it connects. */
+    public record Link(String quotationNumber, String cashSaleNumber, LocalDate transferDate,
+                       BigDecimal amount) {
+    }
+
+    /** The bills a quotation produced, newest first. */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public java.util.List<Link> transfersOf(Integer quotationId) {
+        Quotation quotation = quotations.findById(quotationId).orElse(null);
+        if (quotation == null) {
+            return java.util.List.of();
+        }
+        java.util.List<Link> links = new java.util.ArrayList<>();
+        for (QuotationTransfer transfer : transfers.findByQuotationIdOrderByCreatedAtDesc(quotationId)) {
+            String saleNumber = transfer.getCashSaleId() == null
+                    ? null
+                    : cashSales.findById(transfer.getCashSaleId())
+                            .map(sale -> sale.getDocumentNumber())
+                            .orElse(null);
+            links.add(new Link(quotation.getDocumentNumber(), saleNumber,
+                    transfer.getTransferDate(), transfer.getTotalAmount()));
+        }
+        return links;
+    }
+
+    /** Where a cash sale came from, or null when it was entered by hand. */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public Link originOf(Integer cashSaleId) {
+        return transfers.findFirstByCashSaleIdOrderByCreatedAtDesc(cashSaleId)
+                .map(transfer -> {
+                    String quotationNumber = quotations.findById(transfer.getQuotationId())
+                            .map(document -> document.getDocumentNumber())
+                            .orElse(null);
+                    String saleNumber = cashSales.findById(cashSaleId)
+                            .map(sale -> sale.getDocumentNumber())
+                            .orElse(null);
+                    return new Link(quotationNumber, saleNumber,
+                            transfer.getTransferDate(), transfer.getTotalAmount());
+                })
+                .orElse(null);
+    }}

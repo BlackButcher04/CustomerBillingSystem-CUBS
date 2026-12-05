@@ -22,6 +22,7 @@
         <Label text="CASH SALE" styleClass="page-eyebrow"/>
         <Label fx:id="titleLabel" styleClass="page-h1" text="New cash sale"/>
         <Label fx:id="subtitleLabel" styleClass="page-lede" wrapText="true" prefWidth="900"/>
+        <Label fx:id="transferLabel" styleClass="hint" wrapText="true" prefWidth="900"/>
         <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
                managed="false" visible="false"/>
 
