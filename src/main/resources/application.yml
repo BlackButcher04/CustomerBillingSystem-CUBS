@@ -44,6 +44,25 @@ spring:
     baseline-on-migrate: false
     validate-on-migrate: true  # fails the build if a migration was edited after it ran
 
+# =====================================================================
+# Credential e-mail (CUBS_01 A-1, CUBS_07 A-2).
+#
+# Leave commented to run without a mail server: the temporary password is then written to
+# the log and shown on screen. Uncomment and fill in to send it for real.
+# =====================================================================
+#  mail:
+#    host: smtp.example.com
+#    port: 587
+#    username: ${CUBS_MAIL_USER:}
+#    password: ${CUBS_MAIL_PASSWORD:}
+#    properties:
+#      mail.smtp.auth: true
+#      mail.smtp.starttls.enable: true
+
+cubs:
+  mail:
+    from: ${CUBS_MAIL_FROM:no-reply@cubs.local}
+
 logging:
   level:
     root: INFO
