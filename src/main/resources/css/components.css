@@ -349,3 +349,110 @@
     -fx-font-size: 12px;
     -fx-font-weight: bold;
 }
+
+/* ============================ Page header and bars ============================ */
+
+.page-header {
+    -fx-spacing: 2;
+    -fx-padding: 0 0 14 0;
+}
+
+.toolbar {
+    -fx-padding: 10 0 0 0;
+}
+
+.row-actions {
+    -fx-padding: 12 2 2 2;
+}
+
+.form-actions {
+    -fx-padding: 14 0 6 0;
+}
+
+/* ============================ Tables ============================ */
+
+.table-view {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-table-cell-border-color: -cubs-border;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: -cubs-canvas;
+    -fx-background-radius: 8 8 0 0;
+}
+
+.table-view .column-header,
+.table-view .filler {
+    -fx-background-color: transparent;
+    -fx-size: 34;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: -cubs-muted;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.table-row-cell {
+    -fx-background-color: -cubs-surface;
+    -fx-border-color: transparent transparent -cubs-border transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-cell-size: 34;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: -cubs-primary-soft;
+}
+
+.table-row-cell:selected .text {
+    -fx-fill: -cubs-ink;
+}
+
+.table-cell {
+    -fx-text-fill: -cubs-ink;
+    -fx-font-size: 12px;
+    -fx-padding: 4 8 4 8;
+    -fx-alignment: CENTER_LEFT;
+}
+
+/* ============================ Access control matrix ============================ */
+
+.access-tabs {
+    -fx-padding: 8 0 0 0;
+}
+
+.access-tabs .tab {
+    -fx-background-color: transparent;
+    -fx-padding: 6 14 6 14;
+}
+
+.access-tabs .tab:selected .tab-label {
+    -fx-text-fill: -cubs-primary;
+    -fx-font-weight: bold;
+}
+
+.access-tabs .tab-label {
+    -fx-text-fill: -cubs-muted;
+    -fx-font-size: 12.5px;
+}
+
+.matrix-header {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -cubs-muted;
+}
+
+.matrix-row-label {
+    -fx-font-size: 12.5px;
+}
+
+/* ============================ Empty state ============================ */
+
+.empty-state {
+    -fx-font-size: 13px;
+    -fx-text-fill: -cubs-muted;
+    -fx-alignment: CENTER;
+    -fx-padding: 40 0 40 0;
+}

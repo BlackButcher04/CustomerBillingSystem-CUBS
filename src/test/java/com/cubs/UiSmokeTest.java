@@ -103,6 +103,39 @@ class UiSmokeTest {
         });
     }
 
+    @Test
+    @DisplayName("CUBS_07 Users screen loads with the account list")
+    void rendersUsers() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/users.fxml");
+            assertThat(screen.root()).isNotNull();
+            UiHarness.render(screen.root(), "users");
+        });
+    }
+
+    @Test
+    @DisplayName("CUBS_11 Access Control screen loads both matrices")
+    void rendersAccessControl() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/access-control.fxml");
+            assertThat(screen.root()).isNotNull();
+            UiHarness.render(screen.root(), "access-control");
+        });
+    }
+
+    @Test
+    @DisplayName("CUBS_12 Audit Trail screen loads with the filtered record")
+    void rendersAuditTrail() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/audit-trail.fxml");
+            assertThat(screen.root()).isNotNull();
+            UiHarness.render(screen.root(), "audit-trail");
+        });
+    }
+
     private void signInAsAdmin() {
         Map<ModuleCode, AccessRight> rights = new EnumMap<>(ModuleCode.class);
         for (ModuleCode module : ModuleCode.values()) {

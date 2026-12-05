@@ -93,9 +93,16 @@ public class SceneRouter {
     }
 
     private Node viewFor(ModuleCode module) {
-        if (module == ModuleCode.DASHBOARD) {
-            return loader.load("/fxml/dashboard.fxml").root();
-        }
+        return switch (module) {
+            case DASHBOARD -> loader.load("/fxml/dashboard.fxml").root();
+            case USER_MANAGEMENT -> loader.load("/fxml/users.fxml").root();
+            case ACCESS_CONTROL -> loader.load("/fxml/access-control.fxml").root();
+            case AUDIT_TRAIL -> loader.load("/fxml/audit-trail.fxml").root();
+            default -> placeholder(module);
+        };
+    }
+
+    private Node placeholder(ModuleCode module) {
         FxmlLoader.Loaded<PlaceholderController> loaded = loader.load("/fxml/placeholder.fxml");
         loaded.controller().show(module);
         return loaded.root();

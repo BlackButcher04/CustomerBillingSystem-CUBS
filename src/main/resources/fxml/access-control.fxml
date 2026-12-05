@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- CUBS_11 Manage User Access Control: role defaults and per-user overrides. -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.cubs.iam.access.ui.AccessControlController"
+      styleClass="page">
+
+    <Label text="ADMINISTRATION" styleClass="page-eyebrow"/>
+    <Label text="Access Control" styleClass="page-h1"/>
+    <Label styleClass="page-lede" wrapText="true" prefWidth="900"
+           text="Grant View, Add, Edit and Delete per module. A user's own override can only narrow the role, never widen it. The administrator always keeps Access Control and Audit Trail."/>
+
+    <TabPane fx:id="tabs" VBox.vgrow="ALWAYS" styleClass="access-tabs">
+
+        <Tab text="Role defaults" closable="false">
+            <VBox styleClass="card" spacing="10">
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label text="Role" styleClass="field-label"/>
+                    <ComboBox fx:id="roleField" prefWidth="180"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button text="Save role rights" styleClass="button-primary" onAction="#onSaveRole"/>
+                </HBox>
+                <Label fx:id="roleAlert" styleClass="alert-error" wrapText="true"
+                       managed="false" visible="false"/>
+                <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS">
+                    <GridPane fx:id="roleGrid"/>
+                </ScrollPane>
+            </VBox>
+        </Tab>
+
+        <Tab text="Per user" closable="false">
+            <VBox styleClass="card" spacing="10">
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label text="User" styleClass="field-label"/>
+                    <ComboBox fx:id="userField" prefWidth="280"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button text="Reset to role" styleClass="button-secondary" onAction="#onResetUser"/>
+                    <Button text="Save override" styleClass="button-primary" onAction="#onSaveUser"/>
+                </HBox>
+                <Label fx:id="inheritHint" styleClass="hint" wrapText="true"/>
+                <Label fx:id="userAlert" styleClass="alert-error" wrapText="true"
+                       managed="false" visible="false"/>
+                <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS">
+                    <GridPane fx:id="userGrid"/>
+                </ScrollPane>
+            </VBox>
+        </Tab>
+    </TabPane>
+</VBox>
