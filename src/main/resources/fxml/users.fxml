@@ -3,91 +3,50 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
-<?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- CUBS_07 Manage User: list on the left, the account form on the right. -->
-<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="com.cubs.iam.user.ui.UserListController"
-            styleClass="page">
+<!-- CUBS_07 Manage User: the list. -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.cubs.iam.user.ui.UserListController"
+      styleClass="page">
 
-    <top>
-        <VBox styleClass="page-header">
-            <Label text="ADMINISTRATION" styleClass="page-eyebrow"/>
-            <Label text="Users" styleClass="page-h1"/>
-            <Label styleClass="page-lede" wrapText="true" prefWidth="900"
-                   text="Create accounts, change roles and reset forgotten passwords. An account that is referenced by a document is deactivated rather than deleted."/>
+    <Label text="ADMINISTRATION" styleClass="page-eyebrow"/>
+    <Label text="Users" styleClass="page-h1"/>
+    <Label styleClass="page-lede" wrapText="true" prefWidth="1000"
+           text="Accounts are deactivated, never deleted, because documents and audit records point at them forever. A forgotten password is reset here."/>
 
-            <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">
-                <TextField fx:id="searchField" promptText="Search username, name or e-mail"
-                           prefWidth="300" onAction="#onRefresh"/>
-                <ComboBox fx:id="roleFilter" prefWidth="170"/>
-                <ComboBox fx:id="statusFilter" prefWidth="150"/>
-                <Region HBox.hgrow="ALWAYS"/>
-                <Button text="Refresh" styleClass="button-secondary" onAction="#onRefresh"/>
-                <Button fx:id="addButton" text="Add user" styleClass="button-primary" onAction="#onAdd"/>
-            </HBox>
-        </VBox>
-    </top>
+    <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">
+        <TextField fx:id="searchField" promptText="Search name or username"
+                   prefWidth="280" onAction="#onRefresh"/>
+        <ComboBox fx:id="roleFilter" prefWidth="140"/>
+        <ComboBox fx:id="statusFilter" prefWidth="150"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Refresh" styleClass="button-secondary" onAction="#onRefresh"/>
+        <Button fx:id="addButton" text="New user" styleClass="button-primary" onAction="#onNew"/>
+    </HBox>
 
-    <center>
-        <HBox spacing="16">
-            <VBox styleClass="card" HBox.hgrow="ALWAYS">
-                <TableView fx:id="table" VBox.vgrow="ALWAYS">
-                    <columns>
-                        <TableColumn fx:id="colUsername" text="Username" prefWidth="150"/>
-                        <TableColumn fx:id="colFullName" text="Full name" prefWidth="170"/>
-                        <TableColumn fx:id="colEmail" text="E-mail" prefWidth="200"/>
-                        <TableColumn fx:id="colRole" text="Role" prefWidth="110"/>
-                        <TableColumn fx:id="colStatus" text="Status" prefWidth="90"/>
-                        <TableColumn fx:id="colLastLogin" text="Last sign-in" prefWidth="150"/>
-                    </columns>
-                </TableView>
-                <HBox spacing="8" alignment="CENTER_LEFT" styleClass="row-actions">
-                    <Button fx:id="editButton" text="Edit" styleClass="button-secondary" onAction="#onEdit"/>
-                    <Button fx:id="resetButton" text="Reset password" styleClass="button-secondary" onAction="#onReset"/>
-                    <Button fx:id="deactivateButton" text="Deactivate" styleClass="button-secondary" onAction="#onDeactivate"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <Label fx:id="countLabel" styleClass="hint"/>
-                </HBox>
-            </VBox>
-
-            <VBox styleClass="card" prefWidth="380" minWidth="380" spacing="4">
-                <Label fx:id="formTitle" styleClass="card-title" text="New account"/>
-                <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
-                       managed="false" visible="false"/>
-
-                <Label text="Full name" styleClass="field-label"/>
-                <TextField fx:id="fullNameField" promptText="As printed on documents"/>
-
-                <Label text="Username" styleClass="field-label"/>
-                <TextField fx:id="usernameField" promptText="Used to sign in"/>
-
-                <Label text="E-mail" styleClass="field-label"/>
-                <TextField fx:id="emailField" promptText="Credentials are sent here"/>
-
-                <Label text="Contact number" styleClass="field-label"/>
-                <TextField fx:id="contactField" promptText="8 to 15 digits, optional"/>
-
-                <Label text="Role" styleClass="field-label"/>
-                <ComboBox fx:id="roleField" prefWidth="180"/>
-
-                <Label fx:id="passwordLabel" text="Initial password" styleClass="field-label"/>
-                <PasswordField fx:id="passwordField" promptText="At least 8 characters"/>
-
-                <HBox spacing="8" styleClass="form-actions">
-                    <Button fx:id="saveButton" text="Save" styleClass="button-primary" onAction="#onSave"/>
-                    <Button text="Cancel" styleClass="button-secondary" onAction="#onCancel"/>
-                </HBox>
-
-                <Label fx:id="metaLabel" styleClass="hint" wrapText="true"/>
-            </VBox>
+    <VBox styleClass="card" VBox.vgrow="ALWAYS">
+        <TableView fx:id="table" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colUsername" text="Username" prefWidth="160"/>
+                <TableColumn fx:id="colFullName" text="Full name" prefWidth="240"/>
+                <TableColumn fx:id="colEmail" text="E-mail" prefWidth="230"/>
+                <TableColumn fx:id="colRole" text="Role" prefWidth="110"/>
+                <TableColumn fx:id="colStatus" text="Status" prefWidth="110"/>
+                <TableColumn fx:id="colLastLogin" text="Last sign-in" prefWidth="170"/>
+            </columns>
+        </TableView>
+        <HBox spacing="8" alignment="CENTER_LEFT" styleClass="row-actions">
+            <Button fx:id="openButton" text="Open" styleClass="button-secondary" onAction="#onOpen"/>
+            <Button fx:id="resetButton" text="Reset password" styleClass="button-secondary" onAction="#onResetPassword"/>
+            <Button fx:id="deactivateButton" text="Deactivate" styleClass="button-secondary" onAction="#onDeactivate"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="countLabel" styleClass="hint"/>
         </HBox>
-    </center>
-</BorderPane>
+    </VBox>
+</VBox>

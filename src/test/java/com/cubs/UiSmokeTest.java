@@ -313,6 +313,16 @@ class UiSmokeTest {
             UiHarness.render(screen.root(), "document-number-form");
         });
     }
+    @Test
+    @DisplayName("CUBS_07 user form loads as a dedicated page")
+    void rendersUserForm() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/user-form.fxml");
+            assertThat(screen.root()).isNotNull();
+            UiHarness.render(screen.root(), "user-form");
+        });
+    }
     private void signInAsAdmin() {
         Map<ModuleCode, AccessRight> rights = new EnumMap<>(ModuleCode.class);
         for (ModuleCode module : ModuleCode.values()) {

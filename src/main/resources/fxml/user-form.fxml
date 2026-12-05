@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- CUBS_07 Manage User, dedicated form page. -->
+<ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.cubs.iam.user.ui.UserFormController"
+            fitToWidth="true" styleClass="page-scroll">
+
+    <VBox styleClass="page">
+
+        <Label text="USER" styleClass="page-eyebrow"/>
+        <Label fx:id="titleLabel" styleClass="page-h1" text="New user"/>
+        <Label fx:id="subtitleLabel" styleClass="page-lede" wrapText="true" prefWidth="900"/>
+        <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
+               managed="false" visible="false"/>
+
+        <HBox spacing="16" alignment="TOP_LEFT">
+
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="4">
+                <Label text="Account" styleClass="card-title"/>
+
+                <HBox spacing="12">
+                    <VBox spacing="2" HBox.hgrow="ALWAYS">
+                        <Label text="Full name  *" styleClass="field-label"/>
+                        <TextField fx:id="fullNameField" promptText="At most 100 characters"/>
+                    </VBox>
+                    <VBox spacing="2" HBox.hgrow="ALWAYS">
+                        <Label text="Username  *" styleClass="field-label"/>
+                        <TextField fx:id="usernameField" promptText="Signed in with this"/>
+                    </VBox>
+                </HBox>
+
+                <HBox spacing="12">
+                    <VBox spacing="2" HBox.hgrow="ALWAYS">
+                        <Label text="E-mail  *" styleClass="field-label"/>
+                        <TextField fx:id="emailField" promptText="Where the temporary password is sent"/>
+                    </VBox>
+                    <VBox spacing="2" HBox.hgrow="ALWAYS">
+                        <Label text="Contact number" styleClass="field-label"/>
+                        <TextField fx:id="contactField" promptText="Optional"/>
+                    </VBox>
+                </HBox>
+
+                <HBox spacing="12" alignment="BOTTOM_LEFT">
+                    <VBox spacing="2">
+                        <Label text="Role  *" styleClass="field-label"/>
+                        <ComboBox fx:id="roleField" prefWidth="200"/>
+                    </VBox>
+                    <VBox spacing="2" HBox.hgrow="ALWAYS">
+                        <Label fx:id="passwordLabel" text="Temporary password  *" styleClass="field-label"/>
+                        <PasswordField fx:id="passwordField" promptText="The holder changes it at first sign-in"/>
+                    </VBox>
+                </HBox>
+
+                <Label fx:id="metaLabel" styleClass="hint" wrapText="true"/>
+            </VBox>
+
+            <VBox styleClass="card" prefWidth="270" minWidth="270" spacing="8">
+                <Label text="Actions" styleClass="card-title"/>
+                <Button fx:id="saveButton" text="Save user" styleClass="button-primary"
+                        onAction="#onSave" maxWidth="9999"/>
+                <Button text="Back to list" styleClass="button-ghost" onAction="#onBack" maxWidth="9999"/>
+                <Region VBox.vgrow="ALWAYS"/>
+                <Label styleClass="hint" wrapText="true"
+                       text="An account is deactivated, never deleted: documents and audit records point at it forever. A forgotten password is reset from the list, which issues a new temporary one."/>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>

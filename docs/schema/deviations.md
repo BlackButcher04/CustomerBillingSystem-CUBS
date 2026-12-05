@@ -125,3 +125,22 @@ neither document could say where it came from or where it went.
 sets it. A quotation can now list the bills it produced and a bill can name its quotation.
 
 Transfers made before this migration keep a null link; the screens say so rather than guessing.
+## Backup and Restore placed before sign-in
+
+**Not in the specification.** CUBS_01 to CUBS_14 contain no backup or restore use case, so this is
+a new capability rather than a missing one.
+
+**Decision:** the owner asked for both operations to be available on the page in front of sign-in,
+where anyone who can reach the screen may use them without credentials.
+
+**Risk accepted:** restore replaces the entire database. Unauthenticated, it lets anyone overwrite
+the data with an older or foreign file, with no credentials and no record of who did it. This was
+put to the owner and the placement was confirmed.
+
+**Mitigations to be built with it:**
+- a typed confirmation phrase before a restore, not a single click
+- an automatic safety backup of the current database, taken before any restore
+- validation that the chosen file is a Firebird backup before anything is replaced
+- a line in the application log naming the action, since the audit trail lives in the database
+  being replaced
+- a restart after a restore, so no screen keeps a stale connection

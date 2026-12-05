@@ -7,10 +7,10 @@ import com.cubs.core.security.SessionContext;
 import com.cubs.core.ui.Dialogs;
 import com.cubs.core.ui.EnumLabels;
 import com.cubs.core.ui.Formats;
+import com.cubs.core.ui.SceneRouter;
 import com.cubs.iam.domain.AppUser;
 import com.cubs.iam.domain.Role;
 import com.cubs.iam.domain.UserStatus;
-import com.cubs.iam.user.UserForm;
 import com.cubs.iam.user.UserService;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -18,7 +18,6 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.PasswordField;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -27,18 +26,11 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/**
- * CUBS_07 Manage User.
- *
- * <p>Master and detail on one screen: selecting a row loads the account form, and "Add user"
- * clears it. Validation failures show the specification's wording inline rather than in a
- * dialog, so the offending form stays visible while it is corrected.</p>
- */
+/** CUBS_07 Manage User: the list page. */
 @Component
 public class UserListController {
 
-    private static final String ALL_ROLES = "All roles";
-    private static final String ALL_STATUSES = "All statuses";
+    private static final String ANY = "Any";
 
     @FXML private TextField searchField;
     @FXML private ComboBox<String> roleFilter;
@@ -50,60 +42,64 @@ public class UserListController {
     @FXML private TableColumn<AppUser, String> colRole;
     @FXML private TableColumn<AppUser, String> colStatus;
     @FXML private TableColumn<AppUser, String> colLastLogin;
-
     @FXML private Button addButton;
-    @FXML private Button editButton;
+    @FXML private Button openButton;
     @FXML private Button resetButton;
     @FXML private Button deactivateButton;
     @FXML private Label countLabel;
 
-    @FXML private Label formTitle;
-    @FXML private Label alertLabel;
-    @FXML private Label metaLabel;
-    @FXML private TextField fullNameField;
-    @FXML private TextField usernameField;
-    @FXML private TextField emailField;
-    @FXML private TextField contactField;
-    @FXML private ComboBox<Role> roleField;
-    @FXML private Label passwordLabel;
-    @FXML private PasswordField passwordField;
-    @FXML private Button saveButton;
-
     private final UserService userService;
     private final SessionContext session;
+    private final SceneRouter router;
     private final Errors errors;
 
-    /** The row being edited, or null when the form is creating a new account. */
-    private AppUser editing;
-
-    public UserListController(UserService userService, SessionContext session, Errors errors) {
+    public UserListController(UserService userService, SessionContext session,
+                              SceneRouter router, Errors errors) {
         this.userService = userService;
         this.session = session;
+        this.router = router;
         this.errors = errors;
     }
 
     @FXML
     private void initialize() {
-        bindColumns();
-        bindFilters();
+        colUsername.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getUsername()));
+        colFullName.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getFullName()));
+        colEmail.setCellValueFactory(cell -> new SimpleStringProperty(
+                cell.getValue().getEmail() == null ? "" : cell.getValue().getEmail()));
+        colRole.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getRole().label()));
+        colStatus.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getStatus().label()));
+        colLastLogin.setCellValueFactory(cell -> new SimpleStringProperty(
+                cell.getValue().getLastLoginAt() == null ? "never" : Formats.dateTime(cell.getValue().getLastLoginAt())));
 
-        roleField.setItems(FXCollections.observableArrayList(Role.values()));
-        roleField.setConverter(EnumLabels.of(Role::label));
+        roleFilter.setItems(FXCollections.observableArrayList(
+                ANY, Role.USER.name(), Role.ADMIN.name()));
+        roleFilter.setValue(ANY);
+        roleFilter.setConverter(EnumLabels.forName(name -> ANY.equals(name) ? ANY : Role.valueOf(name).label()));
+        roleFilter.valueProperty().addListener((observable, previous, next) -> refresh());
 
-        table.getSelectionModel().selectedItemProperty().addListener(
-                (observable, previous, selected) -> {
-                    if (selected != null) {
-                        loadIntoForm(selected);
-                    }
-                    updateActionState();
-                });
+        statusFilter.setItems(FXCollections.observableArrayList(
+                ANY, UserStatus.ACTIVE.name(), UserStatus.INACTIVE.name()));
+        statusFilter.setValue(ANY);
+        statusFilter.setConverter(EnumLabels.forName(
+                name -> ANY.equals(name) ? ANY : UserStatus.valueOf(name).label()));
+        statusFilter.valueProperty().addListener((observable, previous, next) -> refresh());
+
+        table.getSelectionModel().selectedItemProperty()
+                .addListener((observable, previous, next) -> updateActions());
+        table.setRowFactory(view -> {
+            var row = new javafx.scene.control.TableRow<AppUser>();
+            row.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2 && !row.isEmpty()) {
+                    onOpen();
+                }
+            });
+            return row;
+        });
 
         addButton.setDisable(!session.canAdd(ModuleCode.USER_MANAGEMENT));
-        clearForm();
         refresh();
     }
-
-    // ------------------------------------------------------------------ list
 
     @FXML
     private void onRefresh() {
@@ -111,128 +107,52 @@ public class UserListController {
     }
 
     private void refresh() {
-        List<AppUser> found = userService.search(
-                searchField.getText(),
-                selectedRole(),
-                selectedStatus());
+        Role role = ANY.equals(roleFilter.getValue()) || roleFilter.getValue() == null
+                ? null : Role.valueOf(roleFilter.getValue());
+        UserStatus status = ANY.equals(statusFilter.getValue()) || statusFilter.getValue() == null
+                ? null : UserStatus.valueOf(statusFilter.getValue());
 
+        List<AppUser> found = userService.search(searchField.getText(), role, status);
         table.setItems(FXCollections.observableArrayList(found));
-        countLabel.setText(found.size() + (found.size() == 1 ? " account" : " accounts"));
-        updateActionState();
-    }
-
-    private Role selectedRole() {
-        String chosen = roleFilter.getValue();
-        if (chosen == null || ALL_ROLES.equals(chosen)) {
-            return null;
-        }
-        return Role.valueOf(chosen);
-    }
-
-    private UserStatus selectedStatus() {
-        String chosen = statusFilter.getValue();
-        if (chosen == null || ALL_STATUSES.equals(chosen)) {
-            return null;
-        }
-        return UserStatus.valueOf(chosen);
-    }
-
-    private void bindFilters() {
-        roleFilter.setItems(FXCollections.observableArrayList(
-                ALL_ROLES, Role.USER.name(), Role.ADMIN.name()));
-        roleFilter.setValue(ALL_ROLES);
-
-        statusFilter.setItems(FXCollections.observableArrayList(
-                ALL_STATUSES, UserStatus.ACTIVE.name(), UserStatus.INACTIVE.name()));
-        statusFilter.setValue(ALL_STATUSES);
-
-        roleFilter.valueProperty().addListener((observable, previous, next) -> refresh());
-        statusFilter.valueProperty().addListener((observable, previous, next) -> refresh());
-    }
-
-    private void bindColumns() {
-        colUsername.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getUsername()));
-        colFullName.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getFullName()));
-        colEmail.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getEmail()));
-        colRole.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getRole().label()));
-        colStatus.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getStatus().label()));
-        colLastLogin.setCellValueFactory(cell -> new SimpleStringProperty(
-                Formats.dateTime(cell.getValue().getLastLoginAt())));
-    }
-
-    // ------------------------------------------------------------------ form
-
-    @FXML
-    private void onAdd() {
-        table.getSelectionModel().clearSelection();
-        clearForm();
-        fullNameField.requestFocus();
+        countLabel.setText(found.size() + (found.size() == 1 ? " user" : " users"));
+        updateActions();
     }
 
     @FXML
-    private void onEdit() {
+    private void onNew() {
+        UserFormController form = router.showView("/fxml/user-form.fxml",
+                "New user", "Create an account");
+        form.startNew();
+    }
+
+    @FXML
+    private void onOpen() {
         AppUser selected = table.getSelectionModel().getSelectedItem();
-        if (selected != null) {
-            loadIntoForm(selected);
-            fullNameField.requestFocus();
+        if (selected == null) {
+            return;
         }
+        UserFormController form = router.showView("/fxml/user-form.fxml",
+                "User " + selected.getUsername(), selected.getFullName());
+        form.startEdit(selected);
     }
 
     @FXML
-    private void onCancel() {
-        table.getSelectionModel().clearSelection();
-        clearForm();
-    }
-
-    @FXML
-    private void onSave() {
-        hideAlert();
-        try {
-            UserForm form = new UserForm(
-                    fullNameField.getText(),
-                    usernameField.getText(),
-                    emailField.getText(),
-                    contactField.getText(),
-                    roleField.getValue(),
-                    passwordField.getText());
-
-            if (editing == null) {
-                AppUser created = userService.create(form);
-                Dialogs.info(owner(), "Account created",
-                        "The account '" + created.getUsername() + "' has been created. "
-                                + "The holder must choose a new password at first sign-in.");
-            } else {
-                userService.update(editing.getUserId(), form);
-            }
-
-            clearForm();
-            refresh();
-        } catch (CubsException failure) {
-            showAlert(errors.describe(failure));
-        } catch (RuntimeException unexpected) {
-            showAlert(errors.text("error.unexpected"));
-        }
-    }
-
-    // ------------------------------------------------------------------ row actions
-
-    @FXML
-    private void onReset() {
+    private void onResetPassword() {
         AppUser selected = table.getSelectionModel().getSelectedItem();
         if (selected == null) {
             return;
         }
         if (!Dialogs.confirm(owner(), "Reset password",
-                "Generate a temporary password for '" + selected.getUsername() + "'?\n\n"
-                        + "The holder must choose a new password at the next sign-in.")) {
+                "Issue a new temporary password for '" + selected.getUsername() + "'?\n\n"
+                        + "The holder must choose a new password the next time they sign in.")) {
             return;
         }
         try {
             String temporary = userService.resetPassword(selected.getUserId());
             Dialogs.info(owner(), "Temporary password",
-                    "The temporary password for '" + selected.getUsername() + "' is:\n\n"
-                            + temporary
-                            + "\n\nPass it on securely. It must be changed at the next sign-in.");
+                    "A temporary password has been issued for '" + selected.getUsername() + "'.\n\n"
+                            + temporary + "\n\n"
+                            + "It is also written to the log, because no mail server is configured.");
             refresh();
         } catch (CubsException failure) {
             Dialogs.error(owner(), "Reset password", errors.describe(failure));
@@ -245,88 +165,28 @@ public class UserListController {
         if (selected == null) {
             return;
         }
-        if (!Dialogs.confirm(owner(), "Deactivate account",
+        if (!Dialogs.confirm(owner(), "Deactivate user",
                 "Deactivate '" + selected.getUsername() + "'?\n\n"
-                        + "The account is kept for the documents and audit records that refer to it, "
-                        + "but it can no longer sign in.")) {
+                        + "The account stops signing in, but its documents and audit records keep pointing at it.")) {
             return;
         }
         try {
             userService.deactivate(selected.getUserId());
-            table.getSelectionModel().clearSelection();
-            clearForm();
             refresh();
         } catch (CubsException failure) {
-            Dialogs.error(owner(), "Deactivate account", errors.describe(failure));
+            Dialogs.error(owner(), "Deactivate user", errors.describe(failure));
         }
     }
 
-    // ------------------------------------------------------------------ state
-
-    private void loadIntoForm(AppUser user) {
-        editing = user;
-        formTitle.setText("Account: " + user.getUsername());
-        fullNameField.setText(user.getFullName());
-        usernameField.setText(user.getUsername());
-        emailField.setText(user.getEmail());
-        contactField.setText(user.getContactNumber());
-        roleField.setValue(user.getRole());
-
-        passwordLabel.setVisible(false);
-        passwordLabel.setManaged(false);
-        passwordField.setVisible(false);
-        passwordField.setManaged(false);
-
-        metaLabel.setText("Status " + user.getStatus().label()
-                + " · failed sign-ins " + user.getFailedLoginCount()
-                + (user.getLockedUntil() == null ? "" : " · locked until " + Formats.dateTime(user.getLockedUntil())));
-        hideAlert();
-        updateActionState();
-    }
-
-    private void clearForm() {
-        editing = null;
-        formTitle.setText("New account");
-        fullNameField.clear();
-        usernameField.clear();
-        emailField.clear();
-        contactField.clear();
-        roleField.setValue(Role.USER);
-
-        passwordLabel.setVisible(true);
-        passwordLabel.setManaged(true);
-        passwordField.setVisible(true);
-        passwordField.setManaged(true);
-        passwordField.clear();
-
-        metaLabel.setText("The holder must choose a new password at the first sign-in.");
-        hideAlert();
-        updateActionState();
-    }
-
-    private void updateActionState() {
-        boolean hasSelection = table.getSelectionModel().getSelectedItem() != null;
-        boolean mayEdit = session.canEdit(ModuleCode.USER_MANAGEMENT);
-        boolean mayReset = session.canEdit(ModuleCode.USER_MANAGEMENT);
-
-        editButton.setDisable(!hasSelection || !mayEdit);
-        resetButton.setDisable(!hasSelection || !mayReset);
-        deactivateButton.setDisable(!hasSelection || !mayEdit);
-        saveButton.setDisable(editing == null
-                ? !session.canAdd(ModuleCode.USER_MANAGEMENT)
-                : !session.canEdit(ModuleCode.USER_MANAGEMENT));
-    }
-
-    private void showAlert(String message) {
-        alertLabel.setText(message);
-        alertLabel.setVisible(true);
-        alertLabel.setManaged(true);
-    }
-
-    private void hideAlert() {
-        alertLabel.setVisible(false);
-        alertLabel.setManaged(false);
-        alertLabel.setText("");
+    private void updateActions() {
+        AppUser selected = table.getSelectionModel().getSelectedItem();
+        boolean hasSelection = selected != null;
+        openButton.setDisable(!hasSelection);
+        resetButton.setDisable(!hasSelection || !session.canEdit(ModuleCode.USER_MANAGEMENT));
+        // An account cannot deactivate itself out of existence.
+        deactivateButton.setDisable(!hasSelection
+                || !session.canEdit(ModuleCode.USER_MANAGEMENT)
+                || selected.getUserId().equals(session.current().map(user -> user.userId()).orElse(null)));
     }
 
     private Window owner() {
