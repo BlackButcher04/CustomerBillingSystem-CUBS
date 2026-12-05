@@ -94,6 +94,22 @@ public class SceneRouter {
         showModule(ModuleCode.DASHBOARD);
     }
 
+
+    /**
+     * Shows a dedicated screen in the shell's content area and hands back its controller, so the
+     * caller can load the record it edits. The sidebar keeps the module highlighted, which is why
+     * a form opened from a list still reads as being inside that module.
+     */
+    public <T> T showView(String fxml, String title, String subtitle) {
+        FxmlLoader.Loaded<T> loaded = loader.load(fxml);
+        if (shell != null) {
+            shell.setPageHeader(title, subtitle);
+            shell.setContent(loaded.root());
+        }
+        stage.setTitle(AppInfo.NAME + " · " + title);
+        return loaded.controller();
+    }
+
     public void showModule(ModuleCode module) {
         Objects.requireNonNull(module, "module");
         if (shell == null) {

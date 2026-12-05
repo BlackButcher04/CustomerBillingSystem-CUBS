@@ -251,6 +251,26 @@ class UiSmokeTest {
             UiHarness.render(screen.root(), "customize-report");
         });
     }
+    @Test
+    @DisplayName("CUBS_02 customer form loads as a dedicated page")
+    void rendersCustomerForm() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/customer-form.fxml");
+            assertThat(screen.root()).isNotNull();
+            UiHarness.render(screen.root(), "customer-form");
+        });
+    }
+    @Test
+    @DisplayName("CUBS_03 quotation form loads as a dedicated page")
+    void rendersQuotationForm() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/quotation-form.fxml");
+            assertThat(screen.root()).isNotNull();
+            UiHarness.render(screen.root(), "quotation-form");
+        });
+    }
     private void signInAsAdmin() {
         Map<ModuleCode, AccessRight> rights = new EnumMap<>(ModuleCode.class);
         for (ModuleCode module : ModuleCode.values()) {

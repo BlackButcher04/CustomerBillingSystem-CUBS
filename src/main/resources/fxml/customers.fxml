@@ -5,79 +5,45 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
-<?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- CUBS_02 Manage Customer: list on the left, form on the right. -->
+<!-- CUBS_02 Manage Customer: the list. Creating and editing happen on their own page. -->
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.cubs.masterdata.customer.ui.CustomerListController"
       styleClass="page">
 
     <Label text="SALES" styleClass="page-eyebrow"/>
     <Label text="Customers" styleClass="page-h1"/>
-    <Label styleClass="page-lede" wrapText="true" prefWidth="900"
+    <Label styleClass="page-lede" wrapText="true" prefWidth="1000"
            text="Name and phone are required; the rest is optional. Customers are deactivated, never deleted, so documents that refer to them keep reading correctly."/>
 
     <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">
         <TextField fx:id="searchField" promptText="Search name, phone or attention"
-                   prefWidth="300" onAction="#onRefresh"/>
+                   prefWidth="320" onAction="#onRefresh"/>
         <ComboBox fx:id="statusFilter" prefWidth="150"/>
         <Region HBox.hgrow="ALWAYS"/>
         <Button text="Refresh" styleClass="button-secondary" onAction="#onRefresh"/>
-        <Button fx:id="addButton" text="Add customer" styleClass="button-primary" onAction="#onAdd"/>
+        <Button fx:id="addButton" text="New customer" styleClass="button-primary" onAction="#onNew"/>
     </HBox>
 
-    <HBox spacing="16" VBox.vgrow="ALWAYS">
-        <VBox styleClass="card" HBox.hgrow="ALWAYS">
-            <TableView fx:id="table" VBox.vgrow="ALWAYS">
-                <columns>
-                    <TableColumn fx:id="colName" text="Customer" prefWidth="220"/>
-                    <TableColumn fx:id="colPhone" text="Phone" prefWidth="130"/>
-                    <TableColumn fx:id="colAttention" text="Attention" prefWidth="150"/>
-                    <TableColumn fx:id="colEmail" text="E-mail" prefWidth="190"/>
-                    <TableColumn fx:id="colStatus" text="Status" prefWidth="90"/>
-                </columns>
-            </TableView>
-            <HBox spacing="8" alignment="CENTER_LEFT" styleClass="row-actions">
-                <Button fx:id="deactivateButton" text="Deactivate" styleClass="button-secondary" onAction="#onDeactivate"/>
-                <Region HBox.hgrow="ALWAYS"/>
-                <Label fx:id="countLabel" styleClass="hint"/>
-            </HBox>
-        </VBox>
-
-        <VBox styleClass="card" prefWidth="380" minWidth="380" spacing="4">
-            <Label fx:id="formTitle" styleClass="card-title" text="New customer"/>
-            <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
-                   managed="false" visible="false"/>
-
-            <Label text="Customer name" styleClass="field-label"/>
-            <TextField fx:id="nameField" promptText="Required"/>
-
-            <Label text="Phone" styleClass="field-label"/>
-            <TextField fx:id="phoneField" promptText="8 to 15 digits"/>
-
-            <Label text="Attention" styleClass="field-label"/>
-            <TextField fx:id="attentionField" promptText="Optional contact person"/>
-
-            <Label text="E-mail" styleClass="field-label"/>
-            <TextField fx:id="emailField" promptText="Optional"/>
-
-            <Label text="Registration no." styleClass="field-label"/>
-            <TextField fx:id="registrationField" promptText="Optional"/>
-
-            <Label text="Address" styleClass="field-label"/>
-            <TextArea fx:id="addressField" prefRowCount="2" promptText="Optional"/>
-
-            <Label text="Billing address" styleClass="field-label"/>
-            <TextArea fx:id="billingAddressField" prefRowCount="2" promptText="Optional"/>
-
-            <HBox spacing="8" styleClass="form-actions">
-                <Button fx:id="saveButton" text="Save" styleClass="button-primary" onAction="#onSave"/>
-                <Button text="Cancel" styleClass="button-secondary" onAction="#onCancel"/>
-            </HBox>
-        </VBox>
-    </HBox>
+    <VBox styleClass="card" VBox.vgrow="ALWAYS">
+        <TableView fx:id="table" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colName" text="Customer" prefWidth="260"/>
+                <TableColumn fx:id="colPhone" text="Phone" prefWidth="140"/>
+                <TableColumn fx:id="colAttention" text="Attention" prefWidth="170"/>
+                <TableColumn fx:id="colEmail" text="E-mail" prefWidth="220"/>
+                <TableColumn fx:id="colStatus" text="Status" prefWidth="100"/>
+            </columns>
+        </TableView>
+        <HBox spacing="8" alignment="CENTER_LEFT" styleClass="row-actions">
+            <Button fx:id="editButton" text="Edit" styleClass="button-secondary" onAction="#onEdit"/>
+            <Button fx:id="deactivateButton" text="Deactivate" styleClass="button-secondary" onAction="#onDeactivate"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="countLabel" styleClass="hint"/>
+        </HBox>
+    </VBox>
 </VBox>

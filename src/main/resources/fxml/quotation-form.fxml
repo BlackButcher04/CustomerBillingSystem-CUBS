@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!--
+    CUBS_03 Open Quotation, dedicated form page.
+    Header panel, customer block, line grid, totals card and an action rail, following the
+    furniture of the legacy layout while keeping only fields this schema can store.
+-->
+<ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.cubs.sales.quotation.ui.QuotationFormController"
+            fitToWidth="true" styleClass="page-scroll">
+
+    <VBox styleClass="page">
+
+        <Label text="QUOTATION" styleClass="page-eyebrow"/>
+        <Label fx:id="titleLabel" styleClass="page-h1" text="New quotation"/>
+        <Label fx:id="subtitleLabel" styleClass="page-lede" wrapText="true" prefWidth="900"/>
+        <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
+               managed="false" visible="false"/>
+
+        <HBox spacing="16" alignment="TOP_LEFT">
+
+            <VBox spacing="16" HBox.hgrow="ALWAYS">
+
+                <!-- Header panel -->
+                <VBox styleClass="card" spacing="4">
+                    <Label text="Document" styleClass="card-title"/>
+                    <HBox spacing="12">
+                        <VBox spacing="2" HBox.hgrow="ALWAYS">
+                            <Label text="Document number" styleClass="field-label"/>
+                            <TextField fx:id="numberField" promptText="Generated if left empty"/>
+                        </VBox>
+                        <VBox spacing="2">
+                            <Label text="Date" styleClass="field-label"/>
+                            <DatePicker fx:id="dateField"/>
+                        </VBox>
+                        <VBox spacing="2">
+                            <Label text="Valid until" styleClass="field-label"/>
+                            <DatePicker fx:id="validUntilField"/>
+                        </VBox>
+                    </HBox>
+                    <HBox spacing="12">
+                        <VBox spacing="2" HBox.hgrow="ALWAYS">
+                            <Label text="Reference 1" styleClass="field-label"/>
+                            <TextField fx:id="ref1Field" promptText="Optional"/>
+                        </VBox>
+                        <VBox spacing="2" HBox.hgrow="ALWAYS">
+                            <Label text="Reference 2" styleClass="field-label"/>
+                            <TextField fx:id="ref2Field" promptText="Optional"/>
+                        </VBox>
+                    </HBox>
+                </VBox>
+
+                <!-- Customer -->
+                <VBox styleClass="card" spacing="4">
+                    <Label text="Customer" styleClass="card-title"/>
+                    <HBox spacing="8" alignment="CENTER_LEFT">
+                        <ComboBox fx:id="customerField" prefWidth="520"/>
+                        <Button fx:id="addCustomerButton" text="+ New customer"
+                                styleClass="button-secondary" onAction="#onAddCustomer"/>
+                        <Label styleClass="hint" text="A customer added here is available immediately."/>
+                    </HBox>
+                    <Label fx:id="customerHintLabel" styleClass="hint" wrapText="true"/>
+                </VBox>
+
+                <!-- Lines -->
+                <VBox styleClass="card" spacing="4">
+                    <Label text="Line items" styleClass="card-title"/>
+                    <HBox spacing="6" alignment="CENTER_LEFT">
+                        <TextField fx:id="itemDescriptionField" promptText="Description" prefWidth="300"/>
+                        <TextField fx:id="itemUomField" promptText="UOM" prefWidth="80"/>
+                        <TextField fx:id="itemQuantityField" promptText="Qty" prefWidth="80"/>
+                        <TextField fx:id="itemPriceField" promptText="Unit price" prefWidth="110"/>
+                        <Button text="Add line" styleClass="button-secondary" onAction="#onAddItem"/>
+                        <Button text="Remove" styleClass="button-ghost" onAction="#onRemoveItem"/>
+                    </HBox>
+                    <TableView fx:id="itemTable" prefHeight="240">
+                        <columns>
+                            <TableColumn fx:id="colLineNo" text="#" prefWidth="40"/>
+                            <TableColumn fx:id="colItemDescription" text="Description" prefWidth="300"/>
+                            <TableColumn fx:id="colItemUom" text="UOM" prefWidth="70"/>
+                            <TableColumn fx:id="colItemQty" text="Qty" prefWidth="70"/>
+                            <TableColumn fx:id="colItemPrice" text="Unit price" prefWidth="110"/>
+                            <TableColumn fx:id="colItemTotal" text="Total" prefWidth="110"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </VBox>
+
+            <!-- Action rail -->
+            <VBox spacing="16" prefWidth="280" minWidth="280">
+
+                <VBox styleClass="card" spacing="6">
+                    <Label text="Totals" styleClass="card-title"/>
+                    <HBox spacing="8">
+                        <Label text="Subtotal" styleClass="kv-label"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="subtotalLabel" styleClass="kv-value" text="RM 0.00"/>
+                    </HBox>
+                    <HBox spacing="8">
+                        <Label text="Tax" styleClass="kv-label"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="taxLabel" styleClass="kv-value" text="RM 0.00"/>
+                    </HBox>
+                    <HBox spacing="8">
+                        <Label text="Total" styleClass="field-label"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="totalLabel" styleClass="preview-number-ok" text="RM 0.00"/>
+                    </HBox>
+                </VBox>
+
+                <VBox styleClass="card" spacing="8">
+                    <Label text="Actions" styleClass="card-title"/>
+                    <Button fx:id="saveButton" text="Save quotation" styleClass="button-primary"
+                            onAction="#onSave" maxWidth="9999"/>
+                    <Button fx:id="printButton" text="Print PDF" styleClass="button-secondary"
+                            onAction="#onPrintPdf" maxWidth="9999"/>
+                    <Button fx:id="transferButton" text="Transfer to cash sales" styleClass="button-secondary"
+                            onAction="#onTransfer" maxWidth="9999"/>
+                    <Button fx:id="deleteButton" text="Delete" styleClass="button-secondary"
+                            onAction="#onDelete" maxWidth="9999"/>
+                    <Button text="Back to list" styleClass="button-ghost" onAction="#onBack" maxWidth="9999"/>
+                </VBox>
+
+                <VBox styleClass="card" spacing="6">
+                    <Label text="Applicable rules" styleClass="card-title"/>
+                    <Label styleClass="hint" wrapText="true"
+                           text="Editable only while the status is Quotation. A transfer creates a cash sale and reduces the remaining quantity. Tax is fixed at RM 0.00 because the specification defines no tax rule."/>
+                </VBox>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>
