@@ -1,0 +1,19 @@
+spring:
+  datasource:
+    url: jdbc:firebirdsql://localhost:3050/C:/Data/CUBS/CUBS_TEST.FDB?charSet=UTF-8
+    username: ${CUBS_DB_USER:SYSDBA}
+    password: ${CUBS_DB_PASSWORD:masterkey}
+    driver-class-name: org.firebirdsql.jdbc.FBDriver
+    hikari:
+      pool-name: cubs-test-pool
+      maximum-pool-size: 3
+      minimum-idle: 1
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+
+logging:
+  level:
+    root: WARN
+    com.cubs: INFO

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.cubs.ui.DashboardController"
+            fitToWidth="true" hbarPolicy="NEVER"
+            styleClass="page-scroll">
+
+    <VBox styleClass="page" spacing="20">
+        <padding>
+            <Insets top="24" right="28" bottom="28" left="28"/>
+        </padding>
+
+        <HBox alignment="CENTER_LEFT" spacing="12">
+            <VBox spacing="4">
+                <Label fx:id="welcomeLabel" text="Welcome." styleClass="page-title" wrapText="true"/>
+                <Label fx:id="roleLabel" text="User" styleClass="page-subtitle"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="refreshButton" text="Refresh" onAction="#onRefresh"
+                    styleClass="btn-secondary btn-small"/>
+        </HBox>
+
+        <HBox spacing="14">
+            <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+                <Label text="ACTIVE CUSTOMERS" styleClass="stat-label"/>
+                <Label fx:id="customerCountLabel" text="—" styleClass="stat-value"/>
+            </VBox>
+            <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+                <Label text="OPEN QUOTATIONS" styleClass="stat-label"/>
+                <Label fx:id="quotationCountLabel" text="—" styleClass="stat-value"/>
+            </VBox>
+            <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+                <Label text="CASH SALES" styleClass="stat-label"/>
+                <Label fx:id="cashSaleCountLabel" text="—" styleClass="stat-value"/>
+            </VBox>
+            <VBox styleClass="stat-card" HBox.hgrow="ALWAYS" spacing="6">
+                <Label text="OUTSTANDING" styleClass="stat-label"/>
+                <Label fx:id="outstandingLabel" text="—" styleClass="stat-value"/>
+            </VBox>
+        </HBox>
+
+        <HBox spacing="16" alignment="TOP_LEFT">
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="10">
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <Label text="Recent documents" styleClass="card-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="Latest six" styleClass="caption"/>
+                </HBox>
+                <VBox fx:id="recentBox" spacing="0"/>
+            </VBox>
+
+            <VBox styleClass="card side-card" prefWidth="300" minWidth="260" spacing="14">
+                <Label text="Needs attention" styleClass="card-title"/>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Label fx:id="attentionLabel" text="—" styleClass="attention-number"/>
+                    <Label text="documents partially transferred or partially paid"
+                           styleClass="caption" wrapText="true"/>
+                </HBox>
+
+                <Region styleClass="hairline"/>
+
+                <Label text="Quick actions" styleClass="card-title"/>
+                <Button text="New quotation" onAction="#onNewQuotation"
+                        styleClass="btn-primary" maxWidth="Infinity"/>
+                <Button text="New cash sale" onAction="#onNewCashSale"
+                        styleClass="btn-secondary" maxWidth="Infinity"/>
+                <Button text="New payment" onAction="#onNewPayment"
+                        styleClass="btn-secondary" maxWidth="Infinity"/>
+            </VBox>
+        </HBox>
+
+        <Label text="Phase 1 · sign-in, permissions and audit are live. Customer management is next."
+               styleClass="footnote" wrapText="true"/>
+    </VBox>
+</ScrollPane>

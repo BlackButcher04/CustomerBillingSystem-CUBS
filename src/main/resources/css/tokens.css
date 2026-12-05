@@ -1,0 +1,25 @@
+/*
+ * CUBS design tokens. The colour values mirror Direction A - Cobalt Ledger
+ * from the Figma design so the desktop UI and the approved screens use the
+ * same palette.
+ */
+.root {
+    -cubs-primary: #1E46B3;
+    -cubs-primary-deep: #1E3C8F;
+    -cubs-primary-soft: #E8EDF9;
+    -cubs-ink: #0F172A;
+    -cubs-muted: #64748B;
+    -cubs-canvas: #F8FAFC;
+    -cubs-surface: #FFFFFF;
+    -cubs-border: #E2E8F0;
+    -cubs-success: #147B4B;
+    -cubs-success-soft: #E7F8F0;
+    -cubs-warning: #B45309;
+    -cubs-danger: #B42318;
+    -cubs-danger-soft: #FEF3F2;
+    -cubs-purple: #681EA9;
+
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 13px;
+    -fx-text-fill: -cubs-ink;
+}

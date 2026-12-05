@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.cubs.ui.ShellController"
+            styleClass="shell-root">
+
+    <left>
+        <VBox styleClass="sidebar" prefWidth="248">
+            <padding>
+                <Insets top="20" right="16" bottom="18" left="16"/>
+            </padding>
+
+            <HBox spacing="10" alignment="CENTER_LEFT">
+                <StackPane styleClass="brand-mark-small">
+                    <Label text="C" styleClass="brand-mark-letter-small"/>
+                </StackPane>
+                <VBox spacing="1">
+                    <Label text="CUBS" styleClass="sidebar-wordmark"/>
+                    <Label text="Billing System" styleClass="sidebar-sub"/>
+                </VBox>
+            </HBox>
+
+            <Region minHeight="22"/>
+
+            <VBox spacing="6">
+                <Label text="WORKSPACE" styleClass="nav-section"/>
+                <VBox fx:id="workspaceNav" spacing="2"/>
+            </VBox>
+
+            <Region minHeight="18"/>
+
+            <VBox fx:id="adminSection" spacing="6">
+                <Label text="ADMINISTRATION" styleClass="nav-section"/>
+                <VBox fx:id="adminNav" spacing="2"/>
+            </VBox>
+
+            <Region VBox.vgrow="ALWAYS"/>
+
+            <Label text="Foundation build · 0.1.0" styleClass="sidebar-footer"/>
+        </VBox>
+    </left>
+
+    <center>
+        <BorderPane>
+            <top>
+                <HBox styleClass="topbar" alignment="CENTER_LEFT" spacing="12">
+                    <padding>
+                        <Insets top="14" right="24" bottom="14" left="24"/>
+                    </padding>
+                    <Label fx:id="pageTitleLabel" text="Dashboard" styleClass="topbar-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="userNameLabel" styleClass="topbar-user"/>
+                    <Label fx:id="roleBadge" text="ADMIN" styleClass="role-badge"/>
+                    <Button text="Sign out" onAction="#onLogout" styleClass="btn-ghost btn-small"/>
+                </HBox>
+            </top>
+            <center>
+                <StackPane fx:id="contentArea" styleClass="content-area"/>
+            </center>
+        </BorderPane>
+    </center>
+</BorderPane>
