@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- CUBS_08 Manage Payment Type, dedicated form page. -->
+<ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.cubs.masterdata.paymenttype.ui.PaymentTypeFormController"
+            fitToWidth="true" styleClass="page-scroll">
+
+    <VBox styleClass="page">
+
+        <Label text="PAYMENT TYPE" styleClass="page-eyebrow"/>
+        <Label fx:id="titleLabel" styleClass="page-h1" text="New payment type"/>
+        <Label fx:id="subtitleLabel" styleClass="page-lede" wrapText="true" prefWidth="900"/>
+        <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
+               managed="false" visible="false"/>
+
+        <HBox spacing="16" alignment="TOP_LEFT">
+
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="4">
+                <Label text="Payment type" styleClass="card-title"/>
+
+                <HBox spacing="12">
+                    <VBox spacing="2">
+                        <Label text="Code  *" styleClass="field-label"/>
+                        <TextField fx:id="codeField" promptText="CASH" prefWidth="160"/>
+                    </VBox>
+                    <VBox spacing="2" HBox.hgrow="ALWAYS">
+                        <Label text="Name  *" styleClass="field-label"/>
+                        <TextField fx:id="nameField" promptText="Cash"/>
+                    </VBox>
+                </HBox>
+
+                <Label text="Description" styleClass="field-label"/>
+                <TextArea fx:id="descriptionField" prefRowCount="3" promptText="Optional"/>
+
+                <Label fx:id="metaLabel" styleClass="hint" wrapText="true"/>
+            </VBox>
+
+            <VBox styleClass="card" prefWidth="260" minWidth="260" spacing="8">
+                <Label text="Actions" styleClass="card-title"/>
+                <Button fx:id="saveButton" text="Save payment type" styleClass="button-primary"
+                        onAction="#onSave" maxWidth="9999"/>
+                <Button text="Back to list" styleClass="button-ghost" onAction="#onBack" maxWidth="9999"/>
+                <Region VBox.vgrow="ALWAYS"/>
+                <Label styleClass="hint" wrapText="true"
+                       text="The code is stored in capitals and cannot be reused. A payment type used by a payment is deactivated, never deleted."/>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>

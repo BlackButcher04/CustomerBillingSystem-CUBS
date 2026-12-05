@@ -1,73 +1,45 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.Button?>
-<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
-<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- CUBS_09 Manage Document Number: format builder with a live next-number preview. -->
+<!-- CUBS_09 Manage Document Number: the list. -->
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.cubs.masterdata.documentnumber.ui.DocumentNumberController"
+      fx:controller="com.cubs.masterdata.documentnumber.ui.DocumentNumberListController"
       styleClass="page">
 
     <Label text="ADMINISTRATION" styleClass="page-eyebrow"/>
     <Label text="Document Numbers" styleClass="page-h1"/>
-    <Label styleClass="page-lede" wrapText="true" prefWidth="900"
-           text="The prefix, format and running number of every document type. Tokens: {PREFIX} {YYYY} {YY} {MM} {DD} {SEQ:n}. A format must contain a running number of at least four digits."/>
+    <Label styleClass="page-lede" wrapText="true" prefWidth="1000"
+           text="How each document type is numbered. A running counter is never reused, so a number already issued cannot come back."/>
 
     <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">
-        <Button fx:id="addButton" text="Add document number" styleClass="button-primary" onAction="#onAdd"/>
         <Region HBox.hgrow="ALWAYS"/>
-        <Label fx:id="countLabel" styleClass="hint"/>
+        <Button text="Refresh" styleClass="button-secondary" onAction="#onRefresh"/>
+        <Button fx:id="addButton" text="New format" styleClass="button-primary" onAction="#onNew"/>
     </HBox>
 
-    <HBox spacing="16" VBox.vgrow="ALWAYS">
-        <VBox styleClass="card" HBox.hgrow="ALWAYS">
-            <TableView fx:id="table" VBox.vgrow="ALWAYS">
-                <columns>
-                    <TableColumn fx:id="colType" text="Document type" prefWidth="180"/>
-                    <TableColumn fx:id="colPrefix" text="Prefix" prefWidth="100"/>
-                    <TableColumn fx:id="colFormat" text="Format" prefWidth="240"/>
-                    <TableColumn fx:id="colRunning" text="Running" prefWidth="90"/>
-                    <TableColumn fx:id="colReset" text="Reset" prefWidth="110"/>
-                    <TableColumn fx:id="colStatus" text="Status" prefWidth="90"/>
-                </columns>
-            </TableView>
-            <HBox spacing="8" alignment="CENTER_LEFT" styleClass="row-actions">
-                <Button fx:id="deactivateButton" text="Deactivate" styleClass="button-secondary" onAction="#onDeactivate"/>
-                <Region HBox.hgrow="ALWAYS"/>
-            </HBox>
-        </VBox>
-
-        <VBox styleClass="card" prefWidth="380" minWidth="380" spacing="4">
-            <Label fx:id="formTitle" styleClass="card-title" text="New document number"/>
-            <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
-                   managed="false" visible="false"/>
-
-            <Label text="Document type" styleClass="field-label"/>
-            <ComboBox fx:id="typeField" prefWidth="220"/>
-
-            <Label text="Prefix" styleClass="field-label"/>
-            <TextField fx:id="prefixField" promptText="Up to 10 characters"/>
-
-            <Label text="Format" styleClass="field-label"/>
-            <TextField fx:id="formatField" promptText="e.g. QT-{YYYY}{MM}-{SEQ:4}"/>
-
-            <Label text="Reset period" styleClass="field-label"/>
-            <ComboBox fx:id="resetField" prefWidth="180"/>
-
-            <Label text="Next number" styleClass="field-label"/>
-            <Label fx:id="previewLabel" styleClass="preview-number" text="—"/>
-
-            <HBox spacing="8" styleClass="form-actions">
-                <Button fx:id="saveButton" text="Save" styleClass="button-primary" onAction="#onSave"/>
-                <Button text="Cancel" styleClass="button-secondary" onAction="#onCancel"/>
-            </HBox>
-        </VBox>
-    </HBox>
+    <VBox styleClass="card" VBox.vgrow="ALWAYS">
+        <TableView fx:id="table" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colType" text="Document type" prefWidth="200"/>
+                <TableColumn fx:id="colPrefix" text="Prefix" prefWidth="120"/>
+                <TableColumn fx:id="colFormat" text="Format" prefWidth="320"/>
+                <TableColumn fx:id="colRunning" text="Next no." prefWidth="110"/>
+                <TableColumn fx:id="colReset" text="Reset" prefWidth="130"/>
+                <TableColumn fx:id="colStatus" text="Status" prefWidth="110"/>
+            </columns>
+        </TableView>
+        <HBox spacing="8" alignment="CENTER_LEFT" styleClass="row-actions">
+            <Button fx:id="openButton" text="Open" styleClass="button-secondary" onAction="#onOpen"/>
+            <Button fx:id="deactivateButton" text="Deactivate" styleClass="button-secondary" onAction="#onDeactivate"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="countLabel" styleClass="hint"/>
+        </HBox>
+    </VBox>
 </VBox>

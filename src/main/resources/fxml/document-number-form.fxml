@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- CUBS_09 Manage Document Number, dedicated form page. -->
+<ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.cubs.masterdata.documentnumber.ui.DocumentNumberFormController"
+            fitToWidth="true" styleClass="page-scroll">
+
+    <VBox styleClass="page">
+
+        <Label text="DOCUMENT NUMBER" styleClass="page-eyebrow"/>
+        <Label fx:id="titleLabel" styleClass="page-h1" text="New number format"/>
+        <Label fx:id="subtitleLabel" styleClass="page-lede" wrapText="true" prefWidth="900"/>
+        <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
+               managed="false" visible="false"/>
+
+        <HBox spacing="16" alignment="TOP_LEFT">
+
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="4">
+                <Label text="Format" styleClass="card-title"/>
+
+                <HBox spacing="12">
+                    <VBox spacing="2">
+                        <Label text="Document type  *" styleClass="field-label"/>
+                        <ComboBox fx:id="typeField" prefWidth="200"/>
+                    </VBox>
+                    <VBox spacing="2">
+                        <Label text="Prefix  *" styleClass="field-label"/>
+                        <TextField fx:id="prefixField" promptText="QT" prefWidth="120"/>
+                    </VBox>
+                    <VBox spacing="2">
+                        <Label text="Reset period  *" styleClass="field-label"/>
+                        <ComboBox fx:id="resetField" prefWidth="170"/>
+                    </VBox>
+                </HBox>
+
+                <Label text="Format  *" styleClass="field-label"/>
+                <TextField fx:id="formatField"
+                           promptText="{PREFIX}-{YYYY}{MM}-{SEQ:4}"/>
+
+                <Label text="Preview" styleClass="field-label"/>
+                <Label fx:id="previewLabel" styleClass="preview-number-ok" text="—"/>
+
+                <Label fx:id="metaLabel" styleClass="hint" wrapText="true"/>
+            </VBox>
+
+            <VBox styleClass="card" prefWidth="280" minWidth="280" spacing="8">
+                <Label text="Actions" styleClass="card-title"/>
+                <Button fx:id="saveButton" text="Save format" styleClass="button-primary"
+                        onAction="#onSave" maxWidth="9999"/>
+                <Button text="Back to list" styleClass="button-ghost" onAction="#onBack" maxWidth="9999"/>
+                <Region VBox.vgrow="ALWAYS"/>
+                <Label styleClass="hint" wrapText="true"
+                       text="Tokens: {PREFIX} {YYYY} {YY} {MM} {DD} {SEQ} or {SEQ:n}. The running counter for a type is never reused, so a number already issued cannot come back."/>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>
