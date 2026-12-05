@@ -94,8 +94,13 @@ public class CashSaleService {
 
     @Transactional(readOnly = true)
     public CashSale load(Integer documentId) {
-        return cashSales.findById(documentId)
+        CashSale sale = cashSales.findById(documentId)
                 .orElseThrow(() -> new CubsException(ErrorCode.UNEXPECTED, "The cash sale no longer exists."));
+
+        // The lines are a lazy collection. A desktop screen reads them after this method
+        // returns, with no session open, so they must be loaded here or the form shows none.
+        sale.getItems().size();
+        return sale;
     }
 
     @Transactional

@@ -20,6 +20,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import jakarta.persistence.EntityManager;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,6 +52,7 @@ class SalesDocumentTest {
     @Autowired private TransferService transferService;
     @Autowired private CustomerRepository customers;
     @Autowired private SessionContext session;
+    @Autowired private EntityManager entityManager;
     @Autowired private Clock clock;
 
     private Customer customer;
@@ -77,6 +79,23 @@ class SalesDocumentTest {
 
     // ------------------------------------------------------------------ CUBS_03
 
+    @Test
+    @DisplayName("Loading a document initialises its lines, so a screen can show them")
+    void loadInitialisesTheLines() {
+        Quotation created = quotationService.create(form(null),
+                List.of(item("Widget", 1, "10.00"), item("Gadget", 2, "5.00")));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        Quotation loaded = quotationService.load(created.getDocumentId());
+        // The screen holds a detached document: with an uninitialised lazy collection this
+        // throws, which is exactly the bug that emptied the line grid.
+        entityManager.detach(loaded);
+
+        assertThat(loaded.getItems()).hasSize(2);
+        assertThat(loaded.getItems().get(0).getDescription()).isEqualTo("Widget");
+    }
     @Test
     @DisplayName("The customer name can be overridden on the form and is what the document keeps")
     void customerNameCanBeOverridden() {

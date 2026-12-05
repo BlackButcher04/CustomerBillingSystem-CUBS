@@ -86,11 +86,15 @@ public class ReportTemplateService {
                 return own.get();
             }
         }
-        return templates.findFirstByTemplateKeyAndTemplateScopeAndDefaultTemplateTrue(
-                        key, ReportTemplate.SCOPE_SYSTEM)
+        ReportTemplate template = templates
+                .findFirstByTemplateKeyAndTemplateScopeAndDefaultTemplateTrue(key, ReportTemplate.SCOPE_SYSTEM)
                 .orElseGet(() -> forType(key, userId).stream().findFirst()
                         .orElseThrow(() -> new CubsException(ErrorCode.TEMPLATE_INCOMPLETE,
                                 "No layout exists for " + key.label() + ". Reset it to the system default.")));
+
+        // The columns are lazy and the screen reads them after this method returns.
+        template.getColumns().size();
+        return template;
     }
 
     @Transactional(readOnly = true)

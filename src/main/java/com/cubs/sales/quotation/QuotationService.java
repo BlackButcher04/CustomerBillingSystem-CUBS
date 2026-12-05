@@ -97,8 +97,13 @@ public class QuotationService {
 
     @Transactional(readOnly = true)
     public Quotation load(Integer documentId) {
-        return quotations.findById(documentId)
+        Quotation quotation = quotations.findById(documentId)
                 .orElseThrow(() -> new CubsException(ErrorCode.UNEXPECTED, "The quotation no longer exists."));
+
+        // The lines are a lazy collection. A desktop screen reads them after this method
+        // returns, with no session open, so they must be loaded here or the form shows none.
+        quotation.getItems().size();
+        return quotation;
     }
 
     @Transactional
