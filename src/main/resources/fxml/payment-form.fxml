@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- CUBS_05 Knockoff Payment, dedicated form page: the knock-off grid gets the room it needs. -->
+<ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.cubs.sales.payment.ui.PaymentFormController"
+            fitToWidth="true" styleClass="page-scroll">
+
+    <VBox styleClass="page">
+
+        <Label text="PAYMENT" styleClass="page-eyebrow"/>
+        <Label fx:id="titleLabel" styleClass="page-h1" text="New payment"/>
+        <Label fx:id="subtitleLabel" styleClass="page-lede" wrapText="true" prefWidth="900"/>
+        <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
+               managed="false" visible="false"/>
+
+        <HBox spacing="16" alignment="TOP_LEFT">
+
+            <VBox spacing="16" HBox.hgrow="ALWAYS">
+
+                <VBox styleClass="card" spacing="4">
+                    <Label text="Receipt" styleClass="card-title"/>
+                    <HBox spacing="12">
+                        <VBox spacing="2" HBox.hgrow="ALWAYS">
+                            <Label text="Customer" styleClass="field-label"/>
+                            <HBox spacing="8" alignment="CENTER_LEFT">
+                                <ComboBox fx:id="customerField" prefWidth="420" HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="addCustomerButton" text="+ New"
+                                        styleClass="button-secondary" onAction="#onAddCustomer"/>
+                            </HBox>
+                        </VBox>
+                        <VBox spacing="2">
+                            <Label text="Payment type" styleClass="field-label"/>
+                            <ComboBox fx:id="typeField" prefWidth="200"/>
+                        </VBox>
+                        <VBox spacing="2">
+                            <Label text="Date" styleClass="field-label"/>
+                            <DatePicker fx:id="dateField"/>
+                        </VBox>
+                    </HBox>
+                    <Label text="Description" styleClass="field-label"/>
+                    <TextField fx:id="descriptionField" promptText="Payments"/>
+                </VBox>
+
+                <VBox styleClass="card" spacing="4">
+                    <Label text="Knock off bills" styleClass="card-title"/>
+                    <Label styleClass="hint" wrapText="true"
+                           text="Bills that still owe money, oldest first. Tick the ones this payment settles; the specification requires an exact match, so an amount above the ticked outstanding is refused rather than carried forward."/>
+                    <TableView fx:id="billTable" prefHeight="300">
+                        <columns>
+                            <TableColumn fx:id="colPick" text="" prefWidth="40"/>
+                            <TableColumn fx:id="colBillNumber" text="Bill no." prefWidth="180"/>
+                            <TableColumn fx:id="colBillDate" text="Date" prefWidth="110"/>
+                            <TableColumn fx:id="colBillTotal" text="Bill total" prefWidth="130"/>
+                            <TableColumn fx:id="colBillOutstanding" text="Outstanding" prefWidth="130"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </VBox>
+
+            <VBox spacing="16" prefWidth="300" minWidth="300">
+
+                <VBox styleClass="card" spacing="6">
+                    <Label text="Amount" styleClass="card-title"/>
+                    <Label text="Selected outstanding" styleClass="field-label"/>
+                    <Label fx:id="selectedOutstandingLabel" styleClass="kv-value" text="RM 0.00"/>
+                    <Label text="Amount received" styleClass="field-label"/>
+                    <TextField fx:id="amountField" promptText="0.00"/>
+                    <Label styleClass="hint" wrapText="true"
+                           text="E-3: an amount larger than the ticked outstanding is rejected with a message, and nothing is applied."/>
+                </VBox>
+
+                <VBox styleClass="card" spacing="8">
+                    <Label text="Actions" styleClass="card-title"/>
+                    <Button fx:id="saveButton" text="Save payment" styleClass="button-primary"
+                            onAction="#onSave" maxWidth="9999"/>
+                    <Button fx:id="printButton" text="Print receipt" styleClass="button-secondary"
+                            onAction="#onPrintPdf" maxWidth="9999"/>
+                    <Button fx:id="deleteButton" text="Delete" styleClass="button-secondary"
+                            onAction="#onDelete" maxWidth="9999"/>
+                    <Button text="Back to list" styleClass="button-ghost" onAction="#onBack" maxWidth="9999"/>
+                </VBox>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>
