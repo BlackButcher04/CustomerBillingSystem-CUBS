@@ -1,0 +1,93 @@
+# Schema — ERD deviations and Firebird implementation notes
+
+The ERD (`docs/ERD-CUBS-Page-3.jpg`) is the field-level contract. The approved decision is to
+**keep the schema as built** and record every difference here rather than change the database.
+Each row states what the ERD says, what `V1__schema.sql` actually does, and the consequence.
+
+Migration files `V1__schema.sql` and `V2__seed.sql` are byte-identical to the ones already
+applied (`flyway_schema_history` version 2), so their checksums still validate.
+
+## Deviations from the ERD
+
+| # | ERD | Schema as built | Consequence |
+|---|---|---|---|
+| 1 | `QuotationTransfer.cash_sale_id INT` (FK → CashSale, UNIQUE) | **absent**; the link exists only in reverse, as `cash_sale.source_quotation_id` | A transfer cannot be traced to the cash sale it produced. Reporting "which transfer created this bill" requires joining through customer + date. |
+| 2 | `ReportTemplateSorting(template_id, field_key, sort_direction ASC/DESC, sort_order)` | **no such table**; sorting is folded into `report_template_column.sort_order` and `report_template_setting` | Sorting is per column rather than an ordered list, and `ASC`/`DESC` has no typed home. CUBS_14 needs a decision on how direction is stored. |
+| 3 | `Module(module_id, module_code, module_name, description)` | **no such table**; `module_code VARCHAR(40)` is free text in all three access tables | No referential integrity on module codes and no module list to drive the CUBS_11 matrix. Mitigated in code by the `ModuleCode` enum, which a test pins to the V2 seed. |
+| 4 | `User.password_changed_at DATETIME` | **absent** | Password-age policy or expiry cannot be implemented without a migration. |
+| 5 | `DocumentNumberSetting.padding_length INT` | **absent**; padding is implied by the format string | The spec constraint "running number segment shall contain at least four (4) digits" cannot be validated structurally — only by parsing the format. |
+| 6 | `PaymentKnockoff.applied_amount DECIMAL(12,2)` | named `knocked_off_amount`, plus an extra `remaining_balance DECIMAL(12,2)` | Naming drift only. The extra column is a useful denormalisation for receipts. |
+| 7 | `SalesDocument.remarks TEXT` | `remarks` exists on `payment` only | Quotation and cash-sale remarks cannot be recorded without a migration. |
+| 8 | — | extra table `report_template_setting(template_id, setting_key, setting_value)` | Not in the ERD. Harmless key/value extension used by CUBS_14. |
+
+Deliberate additions beyond the ERD that make the model work:
+
+- `document_line_item.line_no` — needed for stable row ordering in a printed document.
+- `company_profile.logo_data / logo_filename / logo_content_type` — the ERD only names
+  `logo_file VARCHAR(255)`; the bytes have to be stored somewhere, and CUBS_10 requires upload.
+- `audit_trail.old_values / new_values` — supports the old/new value note the design shows.
+
+## ERD versus use case spec — decisions in force
+
+These are contradictions between the two source documents, already resolved:
+
+| Topic | ERD | Use case spec | Decision in force |
+|---|---|---|---|
+| Tax | `SalesDocument.tax_amount` exists | never mentioned; no tax field, no tax rule | Column kept, always `0.00`, tax row hidden. No tax feature. |
+| Overpayment | `Payment.unapplied_amount` implies overpayment is allowed | E-3 forbids payment > outstanding | **Spec wins**: overpayment is rejected, `unapplied_amount` stays `0.00`. |
+| Report types | `template_key` has 3 values (Quotation / CashSale / Receipt) | CUBS_14 customises 4 types (adds Sales History) | Schema already allows 4 via its `CHECK` constraint. |
+
+## Firebird implementation notes
+
+Two behaviours cost real debugging time at M0 and are recorded so they are not rediscovered.
+
+### 1. Unquoted identifiers fold to UPPERCASE
+
+Every identifier in `V1__schema.sql` is unquoted and therefore uppercase in the catalogue. The
+Java mappings and every SQL statement in this codebase use the same unquoted names.
+
+### 2. Flyway's history table is the exception — lowercase *and* quoted
+
+Flyway creates `"flyway_schema_history"` with quoted lowercase identifiers. Its columns are
+`"installed_rank"`, `"version"`, `"description"`, `"type"`, `"script"`, `"checksum"`,
+`"installed_by"`, `"installed_on"`, `"execution_time"`, `"success"`.
+
+Consequences, both of which produced "unknown name" errors before being fixed:
+
+- The table **and** every column it uses must be quoted in SQL:
+  `SELECT "version" FROM "flyway_schema_history"`.
+- `"success"` is declared **`SMALLINT` holding 0/1**, not `BOOLEAN`. Comparing it to `TRUE`
+  raises `conversion error from string "1"`. Either compare to `1`, or read the column and let
+  the driver convert (which is what `SchemaHealthService` does).
+
+### 3. `COUNT(*)` is BIGINT
+
+Read it as `Long` and narrow in Java. Asking Jaybird for an `Integer` is not reliable.
+
+## Known gap: `List of Requirements.doc` is empty
+
+The handed-over requirements document contains only its section headings (A. Functional
+Requirements, B. Non-Functional Requirements) and no requirement rows. The use case
+specification is therefore the sole functional source of truth, and the traceability matrix in
+`docs/traceability.md` is built from it.
+
+## Added during M1 — two interpretation decisions
+
+### CUBS_11 E-1 contradicts itself
+
+The basic flow says "the system validates that every **selected** module keeps at least the
+View right", while E-1 words the same failure as "when a module is left **without any right**".
+Read literally, the second sentence makes it impossible to revoke a module, which is the purpose
+of an access-control screen.
+
+**Implemented:** Add, Edit or Delete can never be granted without View (you cannot change what
+you cannot see), and a module with no rights at all means "no access" and is allowed.
+`AccessControlServiceTest` proves both. **The owner should confirm** this is the intended
+reading; if not, it is a one-line change in `AccessControlService.validate`.
+
+### E-mail delivery is not configured
+
+CUBS_01 A-1 and CUBS_07 A-2 require credentials to be sent by e-mail. No SMTP account has been
+supplied, so `CredentialDelivery` has a logging implementation that records the message instead
+of sending it, and the reset dialog displays the temporary password for the administrator to
+pass on. Adding a real mailer later is one class plus `spring.mail.*` settings.
