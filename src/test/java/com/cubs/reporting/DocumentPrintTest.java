@@ -1,0 +1,184 @@
+package com.cubs.reporting;
+
+import com.cubs.core.security.AccessRight;
+import com.cubs.core.security.ModuleCode;
+import com.cubs.core.security.SessionContext;
+import com.cubs.core.security.SignedInUser;
+import com.cubs.masterdata.customer.Customer;
+import com.cubs.masterdata.customer.CustomerRepository;
+import com.cubs.reporting.history.SalesHistoryFilter;
+import com.cubs.reporting.history.SalesHistoryService;
+import com.cubs.reporting.print.DocumentPrintService;
+import com.cubs.reporting.print.DocumentPrintSnapshotRepository;
+import com.cubs.reporting.template.PaperSize;
+import com.cubs.reporting.template.ReportTemplateKey;
+import com.cubs.reporting.template.ReportTemplateService;
+import com.cubs.sales.cashsale.CashSaleService;
+import com.cubs.sales.document.ItemInput;
+import com.cubs.sales.quotation.Quotation;
+import com.cubs.sales.quotation.QuotationService;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.io.InputStream;
+import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * The OpenPDF layout engine.
+ *
+ * <p>Asserts on the artefact itself — a real PDF file is written and read back — rather than on
+ * the code paths, because a layout engine that produces a plausible but broken file is worse than
+ * one that throws.</p>
+ */
+@SpringBootTest
+@Transactional
+class DocumentPrintTest {
+
+    @Autowired private DocumentPrintService printService;
+    @Autowired private DocumentPrintSnapshotRepository snapshots;
+    @Autowired private ReportTemplateService templates;
+    @Autowired private QuotationService quotations;
+    @Autowired private CashSaleService cashSales;
+    @Autowired private SalesHistoryService history;
+    @Autowired private CustomerRepository customers;
+    @Autowired private SessionContext session;
+    @Autowired private Clock clock;
+
+    private Customer customer;
+
+    @BeforeEach
+    void setUp() {
+        Map<ModuleCode, AccessRight> rights = new EnumMap<>(ModuleCode.class);
+        for (ModuleCode module : ModuleCode.values()) {
+            rights.put(module, AccessRight.ALL);
+        }
+        session.signIn(SignedInUser.of(1, "admin", "System Administrator", "ADMIN", rights));
+
+        customer = new Customer();
+        customer.setCustomerName("Print " + UUID.randomUUID().toString().substring(0, 8));
+        customer.setPhone("0123456789");
+        customer.setAttention("Encik Print");
+        customer.setAddress("1 Jalan Cetak, Kuala Lumpur");
+        customer.setCreatedAt(LocalDateTime.now(clock));
+        customer = customers.saveAndFlush(customer);
+    }
+
+    @AfterEach
+    void tearDown() {
+        session.clear();
+    }
+
+    @Test
+    @DisplayName("A quotation renders to a real PDF file")
+    void rendersQuotationPdf(@TempDir Path folder) throws Exception {
+        Quotation quotation = quotationService();
+
+        Path target = folder.resolve("quotation.pdf");
+        printService.printQuotation(quotation.getDocumentId(), target);
+
+        assertThat(Files.exists(target)).isTrue();
+        assertThat(Files.size(target)).isGreaterThan(800);
+        assertThat(startsWithPdfMarker(target)).isTrue();
+
+        // A copy left in the build output so the layout can be inspected without a printer.
+        Path sample = Path.of("target", "print-sample");
+        Files.createDirectories(sample);
+        Files.copy(target, sample.resolve("quotation.pdf"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    @Test
+    @DisplayName("Rendering records a print snapshot carrying the layout used")
+    void recordsSnapshot(@TempDir Path folder) throws Exception {
+        Quotation quotation = quotationService();
+
+        printService.printQuotation(quotation.getDocumentId(), folder.resolve("q.pdf"));
+
+        var recorded = snapshots.findByDocumentIdOrderByPrintedAtDesc(quotation.getDocumentId());
+        assertThat(recorded).hasSize(1);
+        assertThat(recorded.get(0).getDocType()).isEqualTo(ReportTemplateKey.QUOTATION.name());
+        assertThat(recorded.get(0).getPaperSize()).isEqualTo(PaperSize.A4.name());
+        assertThat(recorded.get(0).getLayoutSnapshot()).contains("paper=").contains("columns=");
+        assertThat(recorded.get(0).getSnapshotHash()).isNotBlank();
+        assertThat(recorded.get(0).getPrintedBy()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A cash sale renders on its A5 layout")
+    void rendersCashSalePdf(@TempDir Path folder) throws Exception {
+        var sale = cashSales.create(
+                new CashSaleService.Form(customer.getCustomerId(), null, null),
+                List.of(new ItemInput("Service", "PCS", 1, new BigDecimal("99.00"))));
+
+        Path target = folder.resolve("cash-sale.pdf");
+        printService.printCashSale(sale.getDocumentId(), target);
+
+        assertThat(startsWithPdfMarker(target)).isTrue();
+        assertThat(snapshots.findByDocumentIdOrderByPrintedAtDesc(sale.getDocumentId()).get(0).getPaperSize())
+                .isEqualTo(PaperSize.A5.name());
+    }
+
+    @Test
+    @DisplayName("The sales history report renders with its own columns")
+    void rendersHistoryPdf(@TempDir Path folder) throws Exception {
+        quotationService();
+        var rows = history.search(new SalesHistoryFilter(null, null, customer.getCustomerId(),
+                SalesHistoryFilter.DocumentKind.ALL, null));
+
+        Path target = folder.resolve("history.pdf");
+        printService.printHistory(rows, target);
+
+        assertThat(Files.size(target)).isGreaterThan(800);
+        assertThat(startsWithPdfMarker(target)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A layout that prints no line columns still renders the document header")
+    void rendersWithoutLineColumns(@TempDir Path folder) throws Exception {
+        // Keep only document-level fields, which is allowed because the required three remain.
+        templates.saveAsNew(ReportTemplateKey.QUOTATION,
+                new ReportTemplateService.Form("Header only", PaperSize.A4, "No lines", "End",
+                        List.of("documentNumber", "customer", "total")));
+
+        Quotation quotation = quotationService();
+        Path target = folder.resolve("header-only.pdf");
+        printService.printQuotation(quotation.getDocumentId(), target);
+
+        assertThat(Files.size(target)).isGreaterThan(500);
+        assertThat(startsWithPdfMarker(target)).isTrue();
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private Quotation quotationService() {
+        return quotations.create(
+                new QuotationService.Form(customer.getCustomerId(), "REF-1", null, null, null, null),
+                List.of(new ItemInput("Widget", "PCS", 3, new BigDecimal("12.50")),
+                        new ItemInput("Gadget", "PCS", 2, new BigDecimal("100.00"))));
+    }
+
+    private boolean startsWithPdfMarker(Path file) throws Exception {
+        byte[] header = new byte[4];
+        try (InputStream in = Files.newInputStream(file)) {
+            if (in.read(header) != 4) {
+                return false;
+            }
+        }
+        return header[0] == '%' && header[1] == 'P' && header[2] == 'D' && header[3] == 'F';
+    }
+}

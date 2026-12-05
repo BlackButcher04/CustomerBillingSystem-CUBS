@@ -30,7 +30,8 @@
         <Region HBox.hgrow="ALWAYS"/>
         <Button text="Clear" styleClass="button-secondary" onAction="#onClear"/>
         <Button text="Search" styleClass="button-primary" onAction="#onSearch"/>
-        <Button fx:id="downloadButton" text="Download" styleClass="button-secondary" onAction="#onDownload"/>
+        <Button fx:id="downloadButton" text="Excel" styleClass="button-secondary" onAction="#onDownload"/>
+        <Button fx:id="downloadPdfButton" text="PDF" styleClass="button-secondary" onAction="#onDownloadPdf"/>
     </HBox>
 
     <VBox styleClass="card" VBox.vgrow="ALWAYS">

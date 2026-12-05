@@ -1,0 +1,359 @@
+package com.cubs.reporting.print;
+
+import com.cubs.core.security.SessionContext;
+import com.cubs.core.ui.Formats;
+import com.cubs.masterdata.companyprofile.CompanyProfileService;
+import com.cubs.reporting.history.SalesHistoryRow;
+import com.cubs.reporting.template.PaperSize;
+import com.cubs.reporting.template.ReportField;
+import com.cubs.reporting.template.ReportTemplate;
+import com.cubs.reporting.template.ReportTemplateKey;
+import com.cubs.reporting.template.ReportTemplateService;
+import com.cubs.sales.cashsale.CashSale;
+import com.cubs.sales.cashsale.CashSaleService;
+import com.cubs.sales.document.DocumentLineItem;
+import com.cubs.sales.document.SalesDocument;
+import com.cubs.sales.payment.Payment;
+import com.cubs.sales.payment.PaymentKnockoff;
+import com.cubs.sales.payment.PaymentService;
+import com.cubs.sales.quotation.Quotation;
+import com.cubs.sales.quotation.QuotationService;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Turns a document, receipt or report into a PDF using the layout in force.
+ *
+ * <p>Every render records a {@link DocumentPrintSnapshot}, which is what makes CUBS_14's rule
+ * true: a document printed earlier keeps the layout it was printed with, even after the template
+ * is edited or reset.</p>
+ */
+@Service
+public class DocumentPrintService {
+
+    /** Fields that describe one line rather than the document as a whole. */
+    private static final Set<String> LINE_FIELDS = Set.of(
+            "description", "uom", "quantity", "unitPrice", "totalPrice",
+            "billNumber", "knockedOff", "remaining");
+
+    private final PdfDocumentRenderer renderer;
+    private final ReportTemplateService templates;
+    private final CompanyProfileService companyProfile;
+    private final QuotationService quotations;
+    private final CashSaleService cashSales;
+    private final PaymentService payments;
+    private final DocumentPrintSnapshotRepository snapshots;
+    private final SessionContext session;
+    private final Clock clock;
+
+    public DocumentPrintService(PdfDocumentRenderer renderer, ReportTemplateService templates,
+                                CompanyProfileService companyProfile, QuotationService quotations,
+                                CashSaleService cashSales, PaymentService payments,
+                                DocumentPrintSnapshotRepository snapshots,
+                                SessionContext session, Clock clock) {
+        this.renderer = renderer;
+        this.templates = templates;
+        this.companyProfile = companyProfile;
+        this.quotations = quotations;
+        this.cashSales = cashSales;
+        this.payments = payments;
+        this.snapshots = snapshots;
+        this.session = session;
+        this.clock = clock;
+    }
+
+    @Transactional
+    public Path printQuotation(Integer documentId, Path target) throws IOException {
+        Quotation quotation = quotations.load(documentId);
+        return print(ReportTemplateKey.QUOTATION, documentRequest(quotation, ReportTemplateKey.QUOTATION),
+                documentId, null, target);
+    }
+
+    @Transactional
+    public Path printCashSale(Integer documentId, Path target) throws IOException {
+        CashSale sale = cashSales.load(documentId);
+        return print(ReportTemplateKey.CASH_SALE, documentRequest(sale, ReportTemplateKey.CASH_SALE),
+                documentId, null, target);
+    }
+
+    @Transactional
+    public Path printReceipt(Integer paymentId, Path target) throws IOException {
+        Payment payment = payments.load(paymentId);
+        ReportTemplate template = effective(ReportTemplateKey.PAYMENT_RECEIPT);
+        List<String> printed = templates.printedFields(template);
+
+        List<PdfDocumentRenderer.MetaLine> meta = new ArrayList<>();
+        for (String key : printed) {
+            if (!LINE_FIELDS.contains(key)) {
+                meta.add(new PdfDocumentRenderer.MetaLine(labelOf(ReportTemplateKey.PAYMENT_RECEIPT, key),
+                        paymentValue(key, payment)));
+            }
+        }
+
+        List<PdfDocumentRenderer.PrintColumn> columns = new ArrayList<>();
+        for (String key : printed) {
+            if (LINE_FIELDS.contains(key)) {
+                columns.add(new PdfDocumentRenderer.PrintColumn(
+                        labelOf(ReportTemplateKey.PAYMENT_RECEIPT, key),
+                        ReportField.find(ReportTemplateKey.PAYMENT_RECEIPT, key).widthMm()));
+            }
+        }
+
+        List<List<String>> rows = new ArrayList<>();
+        for (PaymentKnockoff knockoff : payments.knockoffsOf(paymentId)) {
+            List<String> row = new ArrayList<>();
+            for (String key : printed) {
+                if (LINE_FIELDS.contains(key)) {
+                    row.add(knockoffValue(key, knockoff));
+                }
+            }
+            rows.add(row);
+        }
+
+        PdfDocumentRenderer.PrintRequest request = new PdfDocumentRenderer.PrintRequest(
+                template.getPaperSize(),
+                "Payment receipt " + payment.getDocumentNumber(),
+                template.getHeaderText(),
+                template.getFooterText(),
+                companyProfile.get(),
+                meta,
+                columns,
+                rows,
+                List.of(new PdfDocumentRenderer.MetaLine("Amount paid", Formats.money(payment.getAmount()))));
+
+        return print(ReportTemplateKey.PAYMENT_RECEIPT, request, null, paymentId, target);
+    }
+
+    /** The Sales History report: one table, every printed field is a column. */
+    @Transactional
+    public Path printHistory(List<SalesHistoryRow> rows, Path target) throws IOException {
+        ReportTemplate template = effective(ReportTemplateKey.SALES_HISTORY);
+        List<String> printed = templates.printedFields(template);
+
+        List<PdfDocumentRenderer.PrintColumn> columns = new ArrayList<>();
+        for (String key : printed) {
+            columns.add(new PdfDocumentRenderer.PrintColumn(
+                    labelOf(ReportTemplateKey.SALES_HISTORY, key),
+                    ReportField.find(ReportTemplateKey.SALES_HISTORY, key).widthMm()));
+        }
+
+        List<List<String>> body = new ArrayList<>();
+        for (SalesHistoryRow row : rows) {
+            List<String> cells = new ArrayList<>();
+            for (String key : printed) {
+                cells.add(historyValue(key, row));
+            }
+            body.add(cells);
+        }
+
+        PdfDocumentRenderer.PrintRequest request = new PdfDocumentRenderer.PrintRequest(
+                template.getPaperSize(),
+                "Sales history",
+                template.getHeaderText(),
+                template.getFooterText(),
+                companyProfile.get(),
+                List.of(new PdfDocumentRenderer.MetaLine("Records", Integer.toString(rows.size()))),
+                columns,
+                body,
+                List.of(new PdfDocumentRenderer.MetaLine("Total",
+                        Formats.money(rows.stream()
+                                .map(SalesHistoryRow::total)
+                                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add)))));
+
+        return print(ReportTemplateKey.SALES_HISTORY, request, null, null, target);
+    }
+
+    // ------------------------------------------------------------------ building
+
+    private PdfDocumentRenderer.PrintRequest documentRequest(SalesDocument document, ReportTemplateKey key) {
+        ReportTemplate template = effective(key);
+        List<String> printed = templates.printedFields(template);
+
+        List<PdfDocumentRenderer.MetaLine> meta = new ArrayList<>();
+        for (String fieldKey : printed) {
+            if (!LINE_FIELDS.contains(fieldKey)) {
+                meta.add(new PdfDocumentRenderer.MetaLine(labelOf(key, fieldKey),
+                        documentValue(fieldKey, document)));
+            }
+        }
+
+        List<PdfDocumentRenderer.PrintColumn> columns = new ArrayList<>();
+        for (String fieldKey : printed) {
+            if (LINE_FIELDS.contains(fieldKey)) {
+                columns.add(new PdfDocumentRenderer.PrintColumn(labelOf(key, fieldKey),
+                        ReportField.find(key, fieldKey).widthMm()));
+            }
+        }
+
+        List<List<String>> rows = new ArrayList<>();
+        for (DocumentLineItem item : document.getItems()) {
+            List<String> row = new ArrayList<>();
+            for (String fieldKey : printed) {
+                if (LINE_FIELDS.contains(fieldKey)) {
+                    row.add(lineValue(fieldKey, item));
+                }
+            }
+            rows.add(row);
+        }
+
+        return new PdfDocumentRenderer.PrintRequest(
+                template.getPaperSize(),
+                key.label() + " " + document.getDocumentNumber(),
+                template.getHeaderText(),
+                template.getFooterText(),
+                companyProfile.get(),
+                meta,
+                columns,
+                rows,
+                List.of(new PdfDocumentRenderer.MetaLine("Total", Formats.money(document.getTotalAmount()))));
+    }
+
+    private ReportTemplate effective(ReportTemplateKey key) {
+        Integer userId = session.current().map(user -> user.userId()).orElse(null);
+        return templates.effective(key, userId);
+    }
+
+    private String labelOf(ReportTemplateKey key, String fieldKey) {
+        return ReportField.find(key, fieldKey).label();
+    }
+
+    private String documentValue(String fieldKey, SalesDocument document) {
+        return switch (fieldKey) {
+            case "documentNumber" -> document.getDocumentNumber();
+            case "date" -> Formats.date(document.getDocumentDate());
+            case "customer" -> document.getCustomer().getCustomerName();
+            case "attention" -> nullToEmpty(document.getCustomer().getAttention());
+            case "ref1" -> document instanceof Quotation quotation ? nullToEmpty(quotation.getRef1()) : "";
+            case "ref2" -> document instanceof Quotation quotation ? nullToEmpty(quotation.getRef2()) : "";
+            case "validUntil" -> document instanceof Quotation quotation && quotation.getValidUntil() != null
+                    ? Formats.date(quotation.getValidUntil()) : "";
+            case "total" -> Formats.money(document.getTotalAmount());
+            case "outstanding" -> document instanceof CashSale sale
+                    ? Formats.money(sale.getOutstandingAmount()) : "";
+            case "status" -> document.getStatus().label();
+            default -> "";
+        };
+    }
+
+    private String lineValue(String fieldKey, DocumentLineItem item) {
+        return switch (fieldKey) {
+            case "description" -> item.getDescription();
+            case "uom" -> item.getUom();
+            case "quantity" -> Formats.quantity(item.getQuantity());
+            case "unitPrice" -> Formats.money(item.getUnitPrice());
+            case "totalPrice" -> Formats.money(item.getTotalPrice());
+            default -> "";
+        };
+    }
+
+    private String paymentValue(String fieldKey, Payment payment) {
+        return switch (fieldKey) {
+            case "documentNumber" -> payment.getDocumentNumber();
+            case "date" -> Formats.date(payment.getPaymentDate());
+            case "customer" -> payment.getCustomer().getCustomerName();
+            case "paymentType" -> payment.getPaymentType().getTypeName();
+            case "description" -> payment.getDescription();
+            case "amount" -> Formats.money(payment.getAmount());
+            default -> "";
+        };
+    }
+
+    private String knockoffValue(String fieldKey, PaymentKnockoff knockoff) {
+        return switch (fieldKey) {
+            case "billNumber" -> "#" + knockoff.getCashSaleId();
+            case "knockedOff" -> Formats.money(knockoff.getKnockedOffAmount());
+            case "remaining" -> Formats.money(knockoff.getRemainingBalance());
+            default -> "";
+        };
+    }
+
+    private String historyValue(String fieldKey, SalesHistoryRow row) {
+        return switch (fieldKey) {
+            case "documentNumber" -> row.documentNumber();
+            case "date" -> Formats.date(row.date());
+            case "customer" -> row.customer();
+            case "type" -> row.type();
+            case "description" -> row.description();
+            case "total" -> Formats.money(row.total());
+            case "status" -> row.status();
+            default -> "";
+        };
+    }
+
+    // ------------------------------------------------------------------ persistence
+
+    private Path print(ReportTemplateKey key, PdfDocumentRenderer.PrintRequest request,
+                       Integer documentId, Integer paymentId, Path target) throws IOException {
+        int pages = renderer.render(request, target);
+        recordSnapshot(key, request, documentId, paymentId, target, pages);
+        return target;
+    }
+
+    private void recordSnapshot(ReportTemplateKey key, PdfDocumentRenderer.PrintRequest request,
+                                Integer documentId, Integer paymentId, Path target, int pages) {
+        ReportTemplate template = effective(key);
+
+        DocumentPrintSnapshot snapshot = new DocumentPrintSnapshot();
+        snapshot.setDocType(key.name());
+        snapshot.setDocumentId(documentId);
+        snapshot.setPaymentId(paymentId);
+        snapshot.setTemplateId(template.getTemplateId());
+        snapshot.setTemplateVersion(template.getUpdatedAt() == null ? 0 : template.getUpdatedAt().hashCode());
+        snapshot.setPaperSize(request.paper().name());
+        snapshot.setLayoutSnapshot(describe(request));
+        snapshot.setRenderRef(target.getFileName() == null ? "" : target.getFileName().toString());
+        snapshot.setSnapshotHash(hash(describe(request)));
+        snapshot.setPrintedBy(session.require().userId());
+        snapshot.setPrintedAt(LocalDateTime.now(clock));
+        snapshots.save(snapshot);
+    }
+
+    /** A compact, human-readable record of the layout used, stored with the print. */
+    private String describe(PdfDocumentRenderer.PrintRequest request) {
+        StringBuilder text = new StringBuilder();
+        text.append("paper=").append(request.paper())
+                .append("; title=").append(request.title())
+                .append("; header=").append(nullToEmpty(request.headerText()))
+                .append("; footer=").append(nullToEmpty(request.footerText()))
+                .append("; meta=");
+        request.meta().forEach(line -> text.append(line.label()).append(','));
+        text.append("; columns=");
+        request.columns().forEach(column -> text.append(column.label()).append('/'));
+        return text.toString();
+    }
+
+    private static String hash(String value) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException impossible) {
+            return Integer.toHexString(value.hashCode());
+        }
+    }
+
+    private static String nullToEmpty(String value) {
+        return value == null ? "" : value;
+    }
+
+    /** Exposed for the CUBS_14 preview, which renders the layout without recording a print. */
+    public PdfDocumentRenderer.PrintRequest previewRequest(SalesDocument document, ReportTemplateKey key) {
+        return documentRequest(document, key);
+    }
+
+    /** Paper size of the layout currently in force, for the preview label. */
+    public PaperSize paperSizeOf(ReportTemplateKey key) {
+        return effective(key).getPaperSize();
+    }
+}

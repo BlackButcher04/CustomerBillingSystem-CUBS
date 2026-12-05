@@ -7,6 +7,7 @@ import com.cubs.core.ui.Formats;
 import com.cubs.masterdata.customer.Customer;
 import com.cubs.masterdata.customer.CustomerService;
 import com.cubs.reporting.export.ExcelExporter;
+import com.cubs.reporting.print.DocumentPrintService;
 import com.cubs.reporting.history.SalesHistoryFilter;
 import com.cubs.reporting.history.SalesHistoryRow;
 import com.cubs.reporting.history.SalesHistoryService;
@@ -62,15 +63,17 @@ public class SalesHistoryController {
     private final SalesHistoryService historyService;
     private final CustomerService customerService;
     private final ExcelExporter exporter;
+    private final DocumentPrintService printService;
     private final Errors errors;
 
     private List<Customer> customers;
 
     public SalesHistoryController(SalesHistoryService historyService, CustomerService customerService,
-                                  ExcelExporter exporter, Errors errors) {
+                                  ExcelExporter exporter, DocumentPrintService printService, Errors errors) {
         this.historyService = historyService;
         this.customerService = customerService;
         this.exporter = exporter;
+        this.printService = printService;
         this.errors = errors;
     }
 
@@ -154,6 +157,33 @@ public class SalesHistoryController {
     }
 
     // ------------------------------------------------------------------ export
+
+    /** The PDF half of CUBS_06 A-1, rendered through the layout in force (CUBS_14). */
+    @FXML
+    private void onDownloadPdf() {
+        List<SalesHistoryRow> rows = table.getItems();
+        if (rows.isEmpty()) {
+            return;
+        }
+
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Save the sales record as a PDF");
+        chooser.setInitialFileName("sales-history.pdf");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF document", "*.pdf"));
+        File target = chooser.showSaveDialog(owner());
+        if (target == null) {
+            return;
+        }
+
+        try {
+            printService.printHistory(rows, target.toPath());
+            Dialogs.info(owner(), "Download", "The PDF was saved to\\n" + target.getAbsolutePath());
+        } catch (IOException failure) {
+            Dialogs.error(owner(), "Download", "The file could not be written: " + failure.getMessage());
+        } catch (RuntimeException failure) {
+            Dialogs.error(owner(), "Download", errors.text("error.unexpected"));
+        }
+    }
 
     @FXML
     private void onDownload() {
