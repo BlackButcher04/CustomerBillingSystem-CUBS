@@ -20,6 +20,7 @@ public enum ErrorCode {
 
     // ---- Credentials and accounts ----
     PASSWORD_POLICY("password.policy"),
+    PASSWORD_MISMATCH("password.mismatch"),
     DUPLICATE_USERNAME("user.duplicate"),
     USER_IN_USE("user.inUse"),
 

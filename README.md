@@ -8,20 +8,35 @@ knockoff payments, sales history, reporting and print — with role-based access
 
 ## Status
 
-**M0 — scaffold.** The application frame, the design tokens, the persistence wiring and the
-packaging pipeline are in place. No use case is implemented yet: `0 of 14`.
+**M1 in progress.** Sign-in is complete end to end; the account-administration services are
+built and tested, and their screens are the next slice.
 
-What works today:
+Working today:
 
-- split shell — brand sidebar, three navigation groups, 13 modules generated from `ModuleCode`
-- design tokens from the approved Figma direction *A · Cobalt Ledger*
-- Spring Boot + Hibernate + Hikari + Flyway wired to Firebird, with `ddl-auto: none`
-- a dashboard that reports live schema health (engine version, table count, latest migration)
-- 14 automated tests: context, schema, module-code drift, money formatting, and screenshots of
-  every screen
-- a working `jpackage` app-image that launches and connects to the database
+- **CUBS_01 sign-in** — split-screen sign in, empty-field and invalid-credential handling, five
+  failed attempts locking the account for fifteen minutes, forced password change for temporary
+  passwords, sign-out recorded in the audit trail
+- role-based navigation: the sidebar is generated from `ModuleCode` and filtered by the View
+  right loaded at sign-in, so a module a user cannot see is not offered
+- BCrypt password hashing (work factor 12) and a password policy of 8+ characters with
+  uppercase, lowercase and digit
+- account administration services — create, update, deactivate, reset password, with the
+  "last active administrator" and "cannot deactivate yourself" guards (screens pending)
+- access-control services — role matrix, per-user overrides clamped to the role, the ADMIN floor
+  on Access Control and Audit Trail (screens pending)
+- audit trail model and writer; every sign-in, failure, password change and account change is
+  recorded
+- 41 automated tests, all green
 
-Milestones M1–M6 implement the 14 use cases. `docs/traceability.md` tracks them.
+Not yet: screens for Users, Access Control and Audit Trail; the sales use cases (M2 onwards).
+`docs/traceability.md` tracks all 14.
+
+The first administrator is created automatically on an empty database:
+
+```
+username: admin
+password: Admin@123      (must be changed at first sign-in)
+```
 
 ## Requirements
 

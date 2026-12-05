@@ -59,7 +59,7 @@ public class DashboardController {
         buildBox.getChildren().add(row("Application", AppInfo.displayVersion()));
         buildBox.getChildren().add(row("Java runtime", System.getProperty("java.version", "?")));
         buildBox.getChildren().add(row("JavaFX runtime", System.getProperty("javafx.runtime.version", "?")));
-        buildBox.getChildren().add(row("Use cases implemented", "0 of 14"));
+        buildBox.getChildren().add(row("Use cases implemented", "1 of 14 (CUBS_01)"));
     }
 
     private Region statCard(String label, String value) {

@@ -1,5 +1,6 @@
 package com.cubs;
 
+import com.cubs.core.ui.SceneRouter;
 import javafx.application.Platform;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -25,11 +26,6 @@ import java.util.concurrent.atomic.AtomicReference;
  * picture to look at — the defect class that shipped silently in the first prototype.</p>
  */
 final class UiHarness {
-
-    private static final List<String> STYLESHEETS = List.of(
-            "/css/tokens.css",
-            "/css/base.css",
-            "/css/components.css");
 
     private static final File OUTPUT = new File("target/ui");
 
@@ -81,7 +77,7 @@ final class UiHarness {
     /** Applies the application stylesheets to a root node at the given viewport size. */
     static Scene styledScene(Parent root, double width, double height) {
         Scene scene = new Scene(root, width, height);
-        for (String stylesheet : STYLESHEETS) {
+        for (String stylesheet : SceneRouter.STYLESHEETS) {
             URL resource = Objects.requireNonNull(
                     UiHarness.class.getResource(stylesheet), "No stylesheet at " + stylesheet);
             scene.getStylesheets().add(resource.toExternalForm());

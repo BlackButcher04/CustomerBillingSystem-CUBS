@@ -3,7 +3,9 @@ package com.cubs.core.ui;
 import com.cubs.core.security.ModuleCode;
 import com.cubs.shell.PlaceholderController;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import org.springframework.stereotype.Component;
 
@@ -12,26 +14,36 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Owns the window and swaps the workspaces inside it.
+ * Owns the window and moves between the three top-level screens: sign in, set a new password,
+ * and the application shell.
  *
- * <p>The shell (sidebar, topbar) is loaded once and never rebuilt, so navigation cannot leak
- * state between screens: only the content area is replaced.</p>
+ * <p>The shell is loaded once per session and only its content area is swapped afterwards, so
+ * navigation cannot leak state between screens.</p>
  */
 @Component
 public class SceneRouter {
 
-    private static final List<String> STYLESHEETS = List.of(
+    /**
+     * Every stylesheet the application loads, in cascade order.
+     *
+     * <p>Public so that the screen tests can apply exactly the same set — a test harness with
+     * its own copy of this list silently renders unstyled screens, which is how the missing
+     * {@code screens.css} went unnoticed once already.</p>
+     */
+    public static final List<String> STYLESHEETS = List.of(
             "/css/tokens.css",
             "/css/base.css",
-            "/css/components.css");
+            "/css/components.css",
+            "/css/screens.css");
 
     private static final double DEFAULT_WIDTH = 1440;
     private static final double DEFAULT_HEIGHT = 900;
 
     private final FxmlLoader loader;
 
-    private ShellView shell;
     private Stage stage;
+    private Scene scene;
+    private ShellView shell;
 
     public SceneRouter(FxmlLoader loader) {
         this.loader = loader;
@@ -39,22 +51,41 @@ public class SceneRouter {
 
     public void start(Stage primaryStage) {
         this.stage = primaryStage;
-        primaryStage.setMinWidth(1120);
-        primaryStage.setMinHeight(720);
+        primaryStage.setMinWidth(1180);
+        primaryStage.setMinHeight(760);
 
-        FxmlLoader.Loaded<ShellView> loaded = loader.load("/fxml/shell.fxml");
-        this.shell = loaded.controller();
-
-        Scene scene = new Scene(loaded.root(), DEFAULT_WIDTH, DEFAULT_HEIGHT);
+        this.scene = new Scene(new StackPane(), DEFAULT_WIDTH, DEFAULT_HEIGHT);
         STYLESHEETS.forEach(path -> scene.getStylesheets().add(stylesheet(path)));
         primaryStage.setScene(scene);
 
+        showLogin();
+    }
+
+    /** CUBS_01: the screen the application opens on. */
+    public void showLogin() {
+        this.shell = null;
+        setRoot(loader.load("/fxml/login.fxml").root(), "Sign in");
+    }
+
+    /** CUBS_01 A-1: the forced change before the dashboard is shown. */
+    public void showChangePassword() {
+        setRoot(loader.load("/fxml/change-password.fxml").root(), "Set a new password");
+    }
+
+    /** After a successful sign-in or password change. */
+    public void showShell() {
+        FxmlLoader.Loaded<ShellView> loaded = loader.load("/fxml/shell.fxml");
+        this.shell = loaded.controller();
+        setRoot(loaded.root(), "Dashboard");
         shell.onNavigate(this::showModule);
         showModule(ModuleCode.DASHBOARD);
     }
 
     public void showModule(ModuleCode module) {
         Objects.requireNonNull(module, "module");
+        if (shell == null) {
+            return;
+        }
         shell.setPageHeader(module.label(), module.description());
         shell.setContent(viewFor(module));
         shell.highlight(module);
@@ -68,6 +99,11 @@ public class SceneRouter {
         FxmlLoader.Loaded<PlaceholderController> loaded = loader.load("/fxml/placeholder.fxml");
         loaded.controller().show(module);
         return loaded.root();
+    }
+
+    private void setRoot(Parent root, String title) {
+        scene.setRoot(root);
+        stage.setTitle(AppInfo.NAME + " · " + title);
     }
 
     private static String stylesheet(String path) {

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Hyperlink?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!--
+    CUBS_01 Login. Split screen matching the approved design (frame 2:35):
+    brand panel on the left, form column on the right.
+
+    Note: a control carries exactly one style class here. FXML does not split a
+    space-separated styleClass attribute, so "button-primary block" would match neither.
+-->
+<HBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.cubs.iam.auth.ui.LoginController"
+      styleClass="login-root">
+
+    <VBox styleClass="login-brand" HBox.hgrow="ALWAYS">
+
+        <HBox styleClass="login-brand-mark" alignment="CENTER_LEFT" spacing="10">
+            <Label text="C" styleClass="brand-mark"/>
+            <VBox spacing="1">
+                <Label text="CUBS" styleClass="brand-name"/>
+                <Label text="Customer Billing System" styleClass="brand-sub"/>
+            </VBox>
+        </HBox>
+
+        <Region VBox.vgrow="ALWAYS"/>
+
+        <Label styleClass="login-hero" text="Every bill, from&#10;quotation to paid."/>
+        <Label styleClass="login-sub" wrapText="true" prefWidth="420"
+               text="A desktop billing workspace for quotations, cash sales, knockoff payments and the paper trail behind them."/>
+
+        <HBox spacing="8" styleClass="login-flow">
+            <Label text="Quotation" styleClass="login-chip"/>
+            <Label text="→" styleClass="login-arrow"/>
+            <Label text="Cash Sales" styleClass="login-chip"/>
+            <Label text="→" styleClass="login-arrow"/>
+            <Label text="Payment" styleClass="login-chip"/>
+        </HBox>
+
+        <VBox spacing="10" styleClass="login-values">
+            <Label styleClass="login-value" text="•  Unique document numbers, generated from a configurable format."/>
+            <Label styleClass="login-value" text="•  Outstanding balances stay visible from quotation to final payment."/>
+            <Label styleClass="login-value" text="•  Every important action leaves an audit trail."/>
+        </VBox>
+
+        <Region VBox.vgrow="ALWAYS"/>
+
+        <Label styleClass="login-foot" text="Customer Billing System — desktop edition"/>
+    </VBox>
+
+    <VBox styleClass="login-form-wrap" alignment="CENTER" prefWidth="620" minWidth="620">
+        <VBox styleClass="login-card">
+
+            <Label text="SIGN IN" styleClass="page-eyebrow"/>
+            <Label text="Welcome back." styleClass="login-title"/>
+            <Label text="Sign in to manage quotations, cash sales and payments." styleClass="page-subtitle"/>
+
+            <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
+                   managed="false" visible="false"/>
+
+            <Label text="Username" styleClass="field-label"/>
+            <TextField fx:id="usernameField" promptText="Enter your username"
+                       onAction="#onLogin"/>
+
+            <Label text="Password" styleClass="field-label"/>
+            <PasswordField fx:id="passwordField" promptText="Enter your password"
+                           onAction="#onLogin"/>
+
+            <HBox alignment="CENTER_RIGHT" styleClass="login-links">
+                <Hyperlink text="Forgot password?" onAction="#onForgotPassword"/>
+            </HBox>
+
+            <Button fx:id="loginButton" text="Log in" styleClass="button-primary"
+                    onAction="#onLogin"/>
+
+            <Label fx:id="hintLabel" styleClass="hint" wrapText="true"
+                   text="Passwords are hashed with BCrypt. Accounts lock for 15 minutes after 5 failed attempts."/>
+        </VBox>
+    </VBox>
+</HBox>

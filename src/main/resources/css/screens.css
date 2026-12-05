@@ -1,0 +1,104 @@
+/*
+ * Screen-level styles. Currently the two authentication screens (CUBS_01), which share the
+ * split-screen treatment from the approved design.
+ */
+
+/* ======================== Sign in / set password ======================== */
+
+.login-root {
+    -fx-background-color: -cubs-canvas;
+}
+
+.login-brand {
+    -fx-background-color: linear-gradient(to bottom right, #1D4FD7, #1E3C8F);
+    -fx-padding: 36 48 32 48;
+    -fx-spacing: 18;
+}
+
+.login-brand-mark {
+    -fx-padding: 0 0 8 0;
+}
+
+.login-hero {
+    -fx-font-size: 40px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+    -fx-line-spacing: 2;
+}
+
+.login-sub {
+    -fx-font-size: 13.5px;
+    -fx-text-fill: rgba(255, 255, 255, 0.80);
+}
+
+.login-flow {
+    -fx-padding: 6 0 0 0;
+}
+
+.login-chip {
+    -fx-background-color: rgba(255, 255, 255, 0.16);
+    -fx-background-radius: 999;
+    -fx-text-fill: white;
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 5 13 5 13;
+}
+
+.login-arrow {
+    -fx-text-fill: rgba(255, 255, 255, 0.55);
+    -fx-font-size: 12px;
+}
+
+.login-values {
+    -fx-padding: 10 0 0 0;
+}
+
+.login-value {
+    -fx-font-size: 12px;
+    -fx-text-fill: rgba(255, 255, 255, 0.72);
+}
+
+.login-foot {
+    -fx-font-size: 10.5px;
+    -fx-text-fill: rgba(255, 255, 255, 0.45);
+}
+
+.login-form-wrap {
+    -fx-background-color: -cubs-surface;
+    -fx-padding: 40;
+}
+
+.login-card {
+    -fx-spacing: 8;
+    -fx-pref-width: 400;
+    -fx-max-width: 400;
+}
+
+.login-title {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 0 2 0;
+}
+
+.login-card .text-field,
+.login-card .password-field {
+    -fx-pref-width: 400;
+}
+
+.login-links {
+    -fx-padding: 2 0 6 0;
+}
+
+.login-links .hyperlink {
+    -fx-text-fill: -cubs-primary;
+    -fx-font-size: 12px;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+/* Primary action on the authentication cards spans the form column.
+   Note: FXML does not split a space-separated styleClass attribute, so a control must
+   carry exactly one class here; this rule exists instead of a generic ".block" helper. */
+.login-card .button-primary {
+    -fx-max-width: 9999;
+}

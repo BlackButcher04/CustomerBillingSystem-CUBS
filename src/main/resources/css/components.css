@@ -249,3 +249,103 @@
     -fx-background-color: -cubs-primary-soft;
     -fx-text-fill: -cubs-primary;
 }
+
+/* ============================ Buttons ============================ */
+
+.button-primary {
+    -fx-background-color: -cubs-primary;
+    -fx-background-radius: 8;
+    -fx-text-fill: white;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 10 18 10 18;
+}
+
+.button-primary:hover {
+    -fx-background-color: -cubs-primary-hover;
+}
+
+.button-secondary {
+    -fx-background-color: -cubs-surface;
+    -fx-background-radius: 8;
+    -fx-border-color: -cubs-border;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+    -fx-text-fill: -cubs-ink;
+    -fx-font-size: 12.5px;
+    -fx-padding: 8 14 8 14;
+}
+
+.button-ghost {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-text-fill: -cubs-primary;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 7 12 7 12;
+}
+
+.button-ghost:hover {
+    -fx-background-color: -cubs-primary-soft;
+}
+
+.button-danger {
+    -fx-background-color: -cubs-danger;
+    -fx-background-radius: 8;
+    -fx-text-fill: white;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 8 14 8 14;
+}
+
+/* ============================ Form bits ============================ */
+
+.field-label {
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -cubs-muted;
+    -fx-padding: 8 0 2 0;
+}
+
+.hint {
+    -fx-font-size: 11px;
+    -fx-text-fill: -cubs-muted;
+    -fx-padding: 6 0 0 0;
+}
+
+.hint-warning {
+    -fx-text-fill: -cubs-warning;
+}
+
+/* ============================ Alerts ============================ */
+
+.alert-error {
+    -fx-background-color: -cubs-danger-soft;
+    -fx-background-radius: 8;
+    -fx-text-fill: -cubs-danger;
+    -fx-font-size: 12px;
+    -fx-padding: 9 12 9 12;
+}
+
+.alert-info {
+    -fx-background-color: -cubs-primary-soft;
+    -fx-background-radius: 8;
+    -fx-text-fill: -cubs-primary;
+    -fx-font-size: 12px;
+    -fx-padding: 9 12 9 12;
+}
+
+.alert-success {
+    -fx-background-color: -cubs-success-soft;
+    -fx-background-radius: 8;
+    -fx-text-fill: -cubs-success;
+    -fx-font-size: 12px;
+    -fx-padding: 9 12 9 12;
+}
+
+/* ============================ Topbar additions ============================ */
+
+.topbar-user {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
