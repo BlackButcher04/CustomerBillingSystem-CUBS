@@ -6,3 +6,7 @@ logs/
 nbproject/private/
 application-local.yml
 .env
+build/
+dist/
+installer/
+app-image/
