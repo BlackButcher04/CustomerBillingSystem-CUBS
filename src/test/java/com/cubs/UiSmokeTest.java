@@ -323,6 +323,15 @@ class UiSmokeTest {
             UiHarness.render(screen.root(), "user-form");
         });
     }
+    @Test
+    @DisplayName("Backup and restore page loads in front of sign-in")
+    void rendersBackupRestore() throws Exception {
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/backup-restore.fxml");
+            assertThat(screen.root()).isNotNull();
+            UiHarness.render(screen.root(), "backup-restore");
+        });
+    }
     private void signInAsAdmin() {
         Map<ModuleCode, AccessRight> rights = new EnumMap<>(ModuleCode.class);
         for (ModuleCode module : ModuleCode.values()) {

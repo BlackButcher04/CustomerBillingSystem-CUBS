@@ -137,10 +137,10 @@ where anyone who can reach the screen may use them without credentials.
 the data with an older or foreign file, with no credentials and no record of who did it. This was
 put to the owner and the placement was confirmed.
 
-**Mitigations to be built with it:**
+**Mitigations, built with it:**
 - a typed confirmation phrase before a restore, not a single click
 - an automatic safety backup of the current database, taken before any restore
-- validation that the chosen file is a Firebird backup before anything is replaced
+- gbak must exit successfully and the restored file must be present and substantial; the file is not opened and queried, which is the one check still missing
 - a line in the application log naming the action, since the audit trail lives in the database
   being replaced
 - a restart after a restore, so no screen keeps a stale connection

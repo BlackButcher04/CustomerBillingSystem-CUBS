@@ -1,5 +1,6 @@
 package com.cubs;
 
+import com.cubs.core.database.PendingRestore;
 import com.cubs.core.ui.SceneRouter;
 import javafx.application.Application;
 import javafx.stage.Stage;
@@ -25,6 +26,14 @@ public class CubsApplication extends Application {
 
     @Override
     public void init() {
+        // A staged restore is swapped in here, before Spring opens any connection: Firebird keeps
+        // the database file open while an attachment exists, so this is the only moment the file
+        // can be replaced.
+        String restoreOutcome = PendingRestore.applyIfPending();
+        if (restoreOutcome != null) {
+            System.out.println("[CUBS] " + restoreOutcome);
+        }
+
         String[] rawArgs = getParameters().getRaw().toArray(String[]::new);
         context = new SpringApplicationBuilder(CubsSpringBootApp.class)
                 .web(WebApplicationType.NONE)

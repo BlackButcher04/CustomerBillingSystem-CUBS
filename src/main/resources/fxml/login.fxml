@@ -77,6 +77,8 @@
                 <Hyperlink text="Forgot password?" onAction="#onForgotPassword"/>
             </HBox>
 
+            <Button text="Backup / restore database" styleClass="button-ghost"
+                    onAction="#onBackupRestore" maxWidth="9999"/>
             <Button fx:id="loginButton" text="Log in" styleClass="button-primary"
                     onAction="#onLogin"/>
 

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!--
+    Database backup and restore, reachable before sign-in.
+
+    Restore is deliberately awkward: it replaces the whole database, and this page is in front of
+    the login, so anyone who reaches it can use it. The typed confirmation and the automatic
+    safety copy are what stop that being a single careless click.
+-->
+<ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.cubs.core.database.ui.BackupRestController"
+            fitToWidth="true" styleClass="page-scroll">
+
+    <VBox styleClass="page" spacing="16" prefWidth="760">
+
+        <Label text="DATABASE" styleClass="page-eyebrow"/>
+        <Label text="Backup and restore" styleClass="page-h1"/>
+        <Label fx:id="ledeLabel" styleClass="page-lede" wrapText="true"/>
+        <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
+               managed="false" visible="false"/>
+
+        <VBox styleClass="card" spacing="4">
+            <Label text="Database" styleClass="card-title"/>
+            <Label fx:id="databaseLabel" styleClass="hint" wrapText="true"/>
+            <Label fx:id="toolLabel" styleClass="hint" wrapText="true"/>
+        </VBox>
+
+        <HBox spacing="16">
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="8">
+                <Label text="Backup" styleClass="card-title"/>
+                <Label styleClass="hint" wrapText="true"
+                       text="Writes a copy of the database to a file you choose. Safe to run while the system is in use: the copy is a consistent snapshot, not a half-written file."/>
+                <Button fx:id="backupButton" text="Backup now" styleClass="button-primary"
+                        onAction="#onBackup" maxWidth="9999"/>
+            </VBox>
+
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="8">
+                <Label text="Restore" styleClass="card-title"/>
+                <Label styleClass="hint" wrapText="true"
+                       text="Replaces the database with a backup file. The current database is kept as a .before-restore copy, and the system restarts to apply the restore."/>
+                <Button fx:id="restoreButton" text="Restore from file" styleClass="button-secondary"
+                        onAction="#onRestore" maxWidth="9999"/>
+            </VBox>
+        </HBox>
+
+        <VBox styleClass="card" spacing="6">
+            <Label text="How it works" styleClass="card-title"/>
+            <Label styleClass="hint" wrapText="true"
+                   text="A restore cannot run while the system is open, because Firebird holds the database file. The restored copy is written beside the database and swapped in at the next start, before anything connects. This is why the page sits in front of the sign-in."/>
+        </VBox>
+
+        <HBox spacing="8">
+            <Button text="Close" styleClass="button-ghost" onAction="#onClose"/>
+        </HBox>
+    </VBox>
+</ScrollPane>

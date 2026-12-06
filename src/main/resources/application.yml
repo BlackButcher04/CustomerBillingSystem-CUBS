@@ -60,6 +60,10 @@ spring:
 #      mail.smtp.starttls.enable: true
 
 cubs:
+  # Used by backup and restore. gbak ships with the Firebird server.
+  database:
+    file: ${CUBS_DB_FILE:C:/Data/CUBS/CUBS.FDB}
+    gbak: ${CUBS_GBAK:C:\Program Files\Firebird\Firebird_5_0\gbak.exe}
   mail:
     from: ${CUBS_MAIL_FROM:no-reply@cubs.local}
 

@@ -2,6 +2,7 @@ package com.cubs.iam.auth.ui;
 
 import com.cubs.core.error.CubsException;
 import com.cubs.core.error.Errors;
+import com.cubs.core.ui.Modals;
 import com.cubs.core.ui.SceneRouter;
 import com.cubs.iam.auth.AuthService;
 import com.cubs.iam.auth.LoginResult;
@@ -28,6 +29,13 @@ public class LoginController {
             "The password must be replaced by the ADMIN. Please contact the administrator, who will "
                     + "set a temporary password through Manage User and send it to your registered e-mail address.";
 
+    /** Backup and restore sit in front of sign-in, as the owner decided. */
+    @FXML
+    private void onBackupRestore() {
+        modals.open(usernameField.getScene() == null ? null : usernameField.getScene().getWindow(),
+                "/fxml/backup-restore.fxml", "Backup and restore", controller -> {
+                });
+    }
     @FXML private TextField usernameField;
     @FXML private PasswordField passwordField;
     @FXML private Label alertLabel;
@@ -36,10 +44,12 @@ public class LoginController {
 
     private final AuthService authService;
     private final SceneRouter router;
+    private final Modals modals;
     private final Errors errors;
 
-    public LoginController(AuthService authService, SceneRouter router, Errors errors) {
+    public LoginController(AuthService authService, SceneRouter router, Modals modals, Errors errors) {
         this.authService = authService;
+        this.modals = modals;
         this.router = router;
         this.errors = errors;
     }
