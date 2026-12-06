@@ -13,7 +13,7 @@
 
     <groupId>com.cubs</groupId>
     <artifactId>cubs</artifactId>
-    <version>0.7.1</version>
+    <version>0.7.2</version>
     <name>CUBS - Customer Billing System</name>
     <description>JavaFX desktop customer billing system backed by Firebird 5</description>
 

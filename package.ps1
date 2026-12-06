@@ -32,7 +32,7 @@
 [CmdletBinding()]
 param(
     [string]$WixBin = (Join-Path $env:LOCALAPPDATA 'cubs-tools\wix314'),
-    [string]$Version = '0.7.1',
+    [string]$Version = '0.7.2',
     [switch]$ImageOnly
 )
 
@@ -86,7 +86,7 @@ Copy-Item target\cubs.jar build\jpackage-input\
 # --runtime-image.
 Write-Host "jlink  : building the trimmed runtime"
 $jlink = Join-Path $jdk 'bin\jlink.exe'
-& $jlink --add-modules java.base,java.desktop,java.logging,java.management,java.naming,java.sql,java.xml,java.instrument,java.compiler,java.security.jgss,jdk.unsupported,jdk.crypto.ec,jdk.charsets --strip-debug --no-header-files --no-man-pages --compress=zip-6 --output build\jre
+& $jlink --add-modules java.base,java.desktop,java.logging,java.management,java.naming,java.sql,java.xml,java.scripting,java.net.http,java.security.sasl,java.instrument,java.compiler,java.security.jgss,jdk.unsupported,jdk.crypto.ec,jdk.charsets --strip-debug --no-header-files --no-man-pages --compress=zip-6 --output build\jre
 if ($LASTEXITCODE -ne 0) { throw "jlink failed with exit code $LASTEXITCODE." }
 
 # ------------------------------------------------------------------------ package
