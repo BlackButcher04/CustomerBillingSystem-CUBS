@@ -32,7 +32,7 @@
 [CmdletBinding()]
 param(
     [string]$WixBin = (Join-Path $env:LOCALAPPDATA 'cubs-tools\wix314'),
-    [string]$Version = '0.7.2',
+    [string]$Version = '0.7.3',
     [switch]$ImageOnly
 )
 
@@ -118,6 +118,45 @@ if ($ImageOnly) {
 
 if ($LASTEXITCODE -ne 0) { throw "jpackage failed with exit code $LASTEXITCODE." }
 
+# ------------------------------------------------------------------------ verify
+# Both checks run against the TRIMMED runtime in build\jre, not the JDK. That is the
+# point: a full JDK has every module, so it hides exactly the defect that shipped once.
+$trimmedJava = Join-Path 'build\jre' 'bin\java.exe'
+$mainJar = Join-Path 'target' 'cubs.jar'
+
+if (-not (Test-Path $trimmedJava)) { throw "Trimmed runtime missing: $trimmedJava" }
+if (-not (Test-Path $mainJar)) { throw "Application jar missing: $mainJar" }
+
+Write-Host ''
+Write-Host 'verify : runtime self-test (trimmed runtime)'
+& $trimmedJava -jar $mainJar --self-test
+if ($LASTEXITCODE -ne 0) {
+    throw "The trimmed runtime cannot load what the application needs (self-test exit $LASTEXITCODE)."
+}
+
+Write-Host ''
+Write-Host 'verify : launch check (window must appear)'
+# javaw, not java: a console process reports the console as its main window, and the
+# jar path must be quoted because the workspace path contains a space.
+$javaw = Join-Path 'build\jre' 'bin\javaw.exe'
+$jarPath = (Resolve-Path $mainJar).Path
+$launch = Start-Process -FilePath $javaw -ArgumentList ('-jar "{0}"' -f $jarPath) -PassThru
+$window = $null
+for ($i = 0; $i -lt 45; $i++) {
+    Start-Sleep -Milliseconds 1000
+    $found = Get-Process -Id $launch.Id -ErrorAction SilentlyContinue
+    if (-not $found) { break }
+    $found.Refresh()
+    # The title must be ours: a failed launch shows a dialog called
+    # "Java Virtual Machine Launcher", which must not count as success.
+    if ($found.MainWindowTitle -like 'CUBS*') { $window = $found.MainWindowTitle; break }
+}
+Start-Process -FilePath 'taskkill' -ArgumentList '/PID', $launch.Id, '/T', '/F' -WindowStyle Hidden -Wait -ErrorAction SilentlyContinue
+
+if (-not $window) {
+    throw 'The application started but no window appeared. Treat the build as broken.'
+}
+Write-Host "verify : window appeared - $window"
 # --------------------------------------------------------------------------- report
 Write-Host ''
 Write-Host 'Built:'

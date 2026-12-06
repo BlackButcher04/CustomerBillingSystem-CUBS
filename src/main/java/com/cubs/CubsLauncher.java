@@ -16,6 +16,12 @@ public final class CubsLauncher {
     }
 
     public static void main(String[] args) {
+        // A released installer once could not start because the trimmed runtime was missing a
+        // module. This mode lets the build prove the shipped runtime before anyone ships it.
+        if (args.length > 0 && "--self-test".equals(args[0])) {
+            System.exit(com.cubs.core.diagnostics.RuntimeSelfTest.run());
+        }
+
         CubsApplication.launchApp(args);
     }
 }

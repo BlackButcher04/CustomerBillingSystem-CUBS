@@ -30,8 +30,9 @@ import java.util.List;
  * CUBS_12 View Audit Trail.
  *
  * <p>Read-only throughout: there is no edit or delete action on this screen, matching the rule
- * that no user may change a recorded action. The Download action is present but deferred —
- * Excel/PDF export is built once for both this screen and Sales History in M5.</p>
+ * that no user may change a recorded action. It offers the same two exports as the sales
+ * history: an Excel workbook through the shared writer, and a PDF through the OpenPDF
+ * layout engine.</p>
  */
 @Component
 public class AuditTrailController {
