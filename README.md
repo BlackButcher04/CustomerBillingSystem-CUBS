@@ -187,3 +187,18 @@ Two JavaFX CSS traps worth knowing, both of which cost time here:
 | `docs/schema/deviations.md` | the 8 ERD deviations, Firebird gotchas, interpretation decisions |
 | `docs/traceability.md` | use case -> package -> design frame -> test |
 | `docs/ERD-CUBS-Page-3.jpg` | the ERD this schema implements |
+
+## Installing on Windows
+
+The installer is **not code-signed**. There is no certificate for this project, so Windows
+SmartScreen will show "Windows protected your PC" on first run. Choose **More info → Run anyway**.
+The publisher is not verified, and that warning is accurate: it reflects a missing certificate,
+not a corrupted file.
+
+To check the download instead of trusting the dialog, every release publishes `SHA256SUMS.txt`
+beside the installer:
+
+    certutil -hashfile CUBS-<version>.exe SHA256
+
+Compare the result with the line in `SHA256SUMS.txt`. Signing would remove the warning entirely;
+it needs a code-signing certificate, which is a purchase rather than a code change.

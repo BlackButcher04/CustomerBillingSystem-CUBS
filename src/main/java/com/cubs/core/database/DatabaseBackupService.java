@@ -34,16 +34,19 @@ public class DatabaseBackupService {
     private final Path gbak;
     private final String username;
     private final String password;
+    private final String datasourceUrl;
 
     public DatabaseBackupService(
             @Value("${cubs.database.file:C:/Data/CUBS/CUBS.FDB}") String databaseFile,
             @Value("${cubs.database.gbak:C:\\Program Files\\Firebird\\Firebird_5_0\\gbak.exe}") String gbak,
             @Value("${spring.datasource.username:SYSDBA}") String username,
-            @Value("${spring.datasource.password:masterkey}") String password) {
+            @Value("${spring.datasource.password:masterkey}") String password,
+            @Value("${spring.datasource.url:jdbc:firebirdsql://localhost:3050/C:/Data/CUBS/CUBS.FDB}") String datasourceUrl) {
         this.databaseFile = Path.of(databaseFile);
         this.gbak = Path.of(gbak);
         this.username = username;
         this.password = password;
+        this.datasourceUrl = datasourceUrl;
     }
 
     public Path databaseFile() {
@@ -127,6 +130,10 @@ public class DatabaseBackupService {
             throw new IOException("gbak reported success but the restored database is missing or empty.");
         }
 
+        // Prove the restored copy is a working CUBS database before anything is replaced.
+        // A backup of the wrong database restores cleanly and would otherwise be swapped in.
+        validateRestoredDatabase(staged);
+
         PendingRestore.record(databaseFile, staged);
         log.warn("A restore has been staged in {} and will be applied at the next start", staged);
         return staged;
@@ -178,4 +185,71 @@ public class DatabaseBackupService {
         }
         return masked;
     }
-}
+    /**
+     * Opens the restored copy and checks it is a CUBS database with somebody able to sign in.
+     *
+     * <p>gbak succeeding only means the file is a valid Firebird backup. It says nothing about
+     * which database was backed up. Restoring a copy of the wrong system would replace this one
+     * with something that starts and then fails, or worse, looks plausible and is not.</p>
+     */
+    private void validateRestoredDatabase(Path staged) throws IOException {
+        String url = jdbcPrefix() + staged.toAbsolutePath().toString().replace('\\', '/');
+
+        try (java.sql.Connection connection = java.sql.DriverManager.getConnection(url, username, password)) {
+            java.util.Set<String> required = new java.util.LinkedHashSet<>(java.util.List.of(
+                    "APP_USER", "CUSTOMER", "SALES_DOCUMENT", "DOCUMENT_LINE_ITEM", "PAYMENT", "REPORT_TEMPLATE"));
+
+            java.util.Set<String> present = new java.util.LinkedHashSet<>();
+            try (java.sql.PreparedStatement query = connection.prepareStatement(
+                    "SELECT TRIM(rdb$relation_name) FROM rdb$relations WHERE rdb$relation_name IN "
+                            + "('APP_USER','CUSTOMER','SALES_DOCUMENT','DOCUMENT_LINE_ITEM','PAYMENT','REPORT_TEMPLATE')");
+                 java.sql.ResultSet rows = query.executeQuery()) {
+                while (rows.next()) {
+                    present.add(rows.getString(1).trim());
+                }
+            }
+
+            java.util.Set<String> missing = new java.util.LinkedHashSet<>(required);
+            missing.removeAll(present);
+            if (!missing.isEmpty()) {
+                discard(staged);
+                throw new IOException("That file is not a CUBS backup: it has no "
+                        + String.join(", ", missing) + " table.");
+            }
+
+            // A restored database nobody can sign into is not a recovery.
+            try (java.sql.Statement count = connection.createStatement();
+                 java.sql.ResultSet users = count.executeQuery("SELECT COUNT(*) FROM app_user")) {
+                int total = users.next() ? users.getInt(1) : 0;
+                if (total == 0) {
+                    discard(staged);
+                    throw new IOException("That backup holds no user accounts, so nobody could sign in. "
+                            + "Nothing was replaced.");
+                }
+            }
+        } catch (java.sql.SQLException failure) {
+            discard(staged);
+            throw new IOException("The restored copy could not be opened, so it was discarded: "
+                    + failure.getMessage(), failure);
+        }
+    }
+
+    private void discard(Path staged) {
+        try {
+            Files.deleteIfExists(staged);
+        } catch (IOException ignored) {
+            // Nothing useful to do; the marker was never written.
+        }
+        PendingRestore.discard();
+    }
+
+    /** {@code jdbc:firebirdsql://host:port/} taken from the configured datasource URL. */
+    private String jdbcPrefix() {
+        int hostStart = datasourceUrl.indexOf("//");
+        if (hostStart < 0) {
+            return "jdbc:firebirdsql://localhost:3050/";
+        }
+        int pathStart = datasourceUrl.indexOf('/', hostStart + 2);
+        return pathStart < 0 ? "jdbc:firebirdsql://localhost:3050/"
+                : datasourceUrl.substring(0, pathStart + 1);
+    }}

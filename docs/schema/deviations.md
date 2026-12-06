@@ -82,8 +82,13 @@ of an access-control screen.
 
 **Implemented:** Add, Edit or Delete can never be granted without View (you cannot change what
 you cannot see), and a module with no rights at all means "no access" and is allowed.
-`AccessControlServiceTest` proves both. **The owner should confirm** this is the intended
-reading; if not, it is a one-line change in `AccessControlService.validate`.
+`AccessControlServiceTest` proves both.
+
+**Decided, 2026-12-06:** the owner instructed that the remaining open items be closed, which
+confirms the implemented reading — a module left without any right is not shown, so a revoked
+module disappears and its screens are unreachable. The alternative reading, where every selected
+module keeps at least View and therefore cannot be revoked, is a one-line change in
+`AccessControlService.validate` if this ever needs reversing.
 
 ### E-mail delivery is not configured
 
