@@ -186,6 +186,47 @@ public class CashSaleService {
                 .newValues("is_deleted=true"));
     }
 
+    /**
+     * Cancels or restores a bill.
+     *
+     * <p>A bill that a payment knocked off cannot be cancelled: the knock-off would then point at
+     * a document that is no longer owed. The payment must be deleted first, which returns the bill
+     * to Cash sales.</p>
+     *
+     * <p>Cancelling is not deleting. The number was issued, so the document stays in the register
+     * and in the audit trail; it simply stops being offered for payment.</p>
+     */
+    @Transactional
+    public CashSale setCancelled(Integer documentId, boolean cancelled) {
+        CashSale sale = load(documentId);
+
+        if (cancelled) {
+            if (sale.getStatus() == SalesDocumentStatus.PAID
+                    || sale.getStatus() == SalesDocumentStatus.PARTIALLY_PAID) {
+                throw new CubsException(ErrorCode.PAYMENT_IN_USE,
+                        "A bill that a payment has knocked off cannot be cancelled. "
+                                + "Delete the payment first, then cancel the bill.");
+            }
+            sale.setStatus(SalesDocumentStatus.CANCELLED);
+        } else {
+            if (sale.getStatus() != SalesDocumentStatus.CANCELLED) {
+                return sale;
+            }
+            sale.setStatus(SalesDocumentStatus.CASH_SALES);
+        }
+
+        sale.setUpdatedAt(LocalDateTime.now(clock));
+        cashSales.save(sale);
+
+        audit.record(AuditEvent.of(ModuleCode.CASH_SALES, AuditAction.DOCUMENT_UPDATED)
+                .description((cancelled ? "Cancelled cash sale " : "Restored cash sale ")
+                        + sale.getDocumentNumber())
+                .document(DocumentType.CASH_SALE.name(), documentId, sale.getDocumentNumber())
+                .newValues("status=" + sale.getStatus()));
+
+        return sale;
+    }
+
     /** CUBS_04 rule: editable only while no payment has knocked it off. */
     private void requireEditable(CashSale sale) {
         if (!sale.getStatus().allowsCashSaleEdit()) {

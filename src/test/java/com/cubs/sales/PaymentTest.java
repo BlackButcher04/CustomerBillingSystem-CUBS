@@ -255,6 +255,42 @@ class PaymentTest {
                 LocalDate.now(clock), new BigDecimal(amount), null, null);
     }
 
+    @Test
+    @DisplayName("A cancelled bill leaves the payment list, and restoring brings it back")
+    void cancelledBillIsNotOfferedForPayment() {
+        CashSale sale = bill(LocalDate.now(clock), "100.00");
+
+        assertThat(cashSaleService.outstandingFor(customer.getCustomerId()))
+                .extracting(CashSale::getDocumentId)
+                .contains(sale.getDocumentId());
+
+        cashSaleService.setCancelled(sale.getDocumentId(), true);
+
+        assertThat(cashSaleService.load(sale.getDocumentId()).getStatus())
+                .isEqualTo(SalesDocumentStatus.CANCELLED);
+        assertThat(cashSaleService.outstandingFor(customer.getCustomerId()))
+                .as("a cancelled bill must never be offered for payment")
+                .extracting(CashSale::getDocumentId)
+                .doesNotContain(sale.getDocumentId());
+
+        cashSaleService.setCancelled(sale.getDocumentId(), false);
+
+        assertThat(cashSaleService.outstandingFor(customer.getCustomerId()))
+                .extracting(CashSale::getDocumentId)
+                .contains(sale.getDocumentId());
+    }
+
+    @Test
+    @DisplayName("A bill knocked off by a payment cannot be cancelled")
+    void aKnockedOffBillCannotBeCancelled() {
+        CashSale sale = bill(LocalDate.now(clock), "100.00");
+        paymentService.create(form("100.00"), List.of(sale.getDocumentId()));
+
+        assertThatThrownBy(() -> cashSaleService.setCancelled(sale.getDocumentId(), true))
+                .as("the knock-off would point at a document nobody owes")
+                .isInstanceOf(com.cubs.core.error.CubsException.class);
+    }
+
     private CashSale bill(LocalDate date, String amount) {
         return cashSaleService.create(
                 new CashSaleService.Form(customer.getCustomerId(), null, date),

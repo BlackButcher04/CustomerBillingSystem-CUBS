@@ -85,6 +85,39 @@ class DocumentPrintTest {
     }
 
     @Test
+    @DisplayName("Our PDF rasterises for printing and preview")
+    void rasterisesForPrinting(@TempDir Path folder) throws Exception {
+        Quotation quotation = quotationService();
+        Path pdf = folder.resolve("raster.pdf");
+        printService.printQuotation(quotation.getDocumentId(), pdf);
+
+        try (org.apache.pdfbox.pdmodel.PDDocument document =
+                     org.apache.pdfbox.pdmodel.PDDocument.load(pdf.toFile())) {
+
+            assertThat(document.getNumberOfPages()).isGreaterThan(0);
+
+            var image = new org.apache.pdfbox.rendering.PDFRenderer(document)
+                    .renderImageWithDPI(0, 72, org.apache.pdfbox.rendering.ImageType.RGB);
+
+            assertThat(image.getWidth()).isGreaterThan(200);
+            assertThat(image.getHeight()).isGreaterThan(200);
+        }
+    }
+    @Test
+    @DisplayName("A preview produces a real PDF and records no print snapshot")
+    void previewRendersWithoutRecordingAPrint() throws Exception {
+        Quotation quotation = quotationService();
+
+        Path pdf = printService.previewQuotation(quotation.getDocumentId());
+
+        assertThat(Files.exists(pdf)).isTrue();
+        assertThat(Files.size(pdf)).isGreaterThan(800);
+        assertThat(startsWithPdfMarker(pdf)).isTrue();
+        assertThat(snapshots.findByDocumentIdOrderByPrintedAtDesc(quotation.getDocumentId()))
+                .as("a preview is a look, not a print, so it must leave no snapshot")
+                .isEmpty();
+    }
+    @Test
     @DisplayName("A quotation renders to a real PDF file")
     void rendersQuotationPdf(@TempDir Path folder) throws Exception {
         Quotation quotation = quotationService();

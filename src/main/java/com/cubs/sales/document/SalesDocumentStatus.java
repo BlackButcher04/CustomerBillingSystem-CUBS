@@ -15,7 +15,10 @@ public enum SalesDocumentStatus {
 
     CASH_SALES("Cash sales"),
     PARTIALLY_PAID("Partially paid"),
-    PAID("Paid");
+    PAID("Paid"),
+
+    /** Withdrawn or voided. The number was issued, so the document stays in the register. */
+    CANCELLED("Cancelled");
 
     private final String label;
 

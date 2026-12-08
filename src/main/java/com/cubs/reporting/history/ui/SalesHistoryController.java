@@ -7,6 +7,7 @@ import com.cubs.core.ui.Formats;
 import com.cubs.masterdata.customer.Customer;
 import com.cubs.masterdata.customer.CustomerService;
 import com.cubs.reporting.export.ExcelExporter;
+import com.cubs.core.print.DocumentPrinter;
 import com.cubs.reporting.print.DocumentPrintService;
 import com.cubs.reporting.history.SalesHistoryFilter;
 import com.cubs.reporting.history.SalesHistoryRow;
@@ -64,16 +65,19 @@ public class SalesHistoryController {
     private final CustomerService customerService;
     private final ExcelExporter exporter;
     private final DocumentPrintService printService;
+    private final DocumentPrinter documentPrinter;
     private final Errors errors;
 
     private List<Customer> customers;
 
     public SalesHistoryController(SalesHistoryService historyService, CustomerService customerService,
-                                  ExcelExporter exporter, DocumentPrintService printService, Errors errors) {
+                                  ExcelExporter exporter, DocumentPrintService printService,
+                                  DocumentPrinter documentPrinter, Errors errors) {
         this.historyService = historyService;
         this.customerService = customerService;
         this.exporter = exporter;
         this.printService = printService;
+        this.documentPrinter = documentPrinter;
         this.errors = errors;
     }
 
@@ -158,6 +162,33 @@ public class SalesHistoryController {
 
     // ------------------------------------------------------------------ export
 
+    @FXML
+    private void onPrint() {
+        List<SalesHistoryRow> rows = table.getItems();
+        if (rows.isEmpty()) {
+            return;
+        }
+        try {
+            java.nio.file.Path pdf = java.nio.file.Files.createTempFile("cubs-print-", ".pdf");
+            printService.printHistory(rows, pdf);
+            documentPrinter.print(pdf, owner());
+        } catch (IOException failure) {
+            Dialogs.error(owner(), "Print", failure.getMessage());
+        }
+    }
+
+    @FXML
+    private void onPreview() {
+        List<SalesHistoryRow> rows = table.getItems();
+        if (rows.isEmpty()) {
+            return;
+        }
+        try {
+            documentPrinter.preview(printService.previewHistory(rows));
+        } catch (IOException failure) {
+            Dialogs.error(owner(), "Preview", failure.getMessage());
+        }
+    }
     /** The PDF half of CUBS_06 A-1, rendered through the layout in force (CUBS_14). */
     @FXML
     private void onDownloadPdf() {

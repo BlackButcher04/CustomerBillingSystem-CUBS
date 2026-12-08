@@ -40,8 +40,13 @@ class NumberGeneratorTest {
         settings.findByDocType(DocumentType.QUOTATION).ifPresent(setting -> {
             setting.setRunningNumber(0);
             setting.setLastResetAt(LocalDateTime.now(clock));
+            // A prefix of its own: the registry keeps every number ever issued, so reusing QT
+            // would collide with numbers that other tests have already committed.
+            setting.setDocPrefix("TST");
+            setting.setNumberFormat("TST-{YYYY}{MM}-{SEQ:4}");
             settings.saveAndFlush(setting);
         });
+
     }
 
     @Test
@@ -50,7 +55,7 @@ class NumberGeneratorTest {
         String number = generator.next(DocumentType.QUOTATION);
 
         LocalDate today = LocalDate.now(clock);
-        assertThat(number).isEqualTo(String.format("QT-%d%02d-0001", today.getYear(), today.getMonthValue()));
+        assertThat(number).isEqualTo(String.format("TST-%d%02d-0001", today.getYear(), today.getMonthValue()));
     }
 
     @Test

@@ -32,6 +32,8 @@
         <Button text="Search" styleClass="button-primary" onAction="#onSearch"/>
         <Button fx:id="downloadButton" text="Excel" styleClass="button-secondary" onAction="#onDownload"/>
         <Button fx:id="downloadPdfButton" text="PDF" styleClass="button-secondary" onAction="#onDownloadPdf"/>
+        <Button fx:id="printButton" text="Print" styleClass="button-secondary" onAction="#onPrint"/>
+        <Button fx:id="previewButton" text="Preview" styleClass="button-secondary" onAction="#onPreview"/>
     </HBox>
 
     <VBox styleClass="card" VBox.vgrow="ALWAYS">

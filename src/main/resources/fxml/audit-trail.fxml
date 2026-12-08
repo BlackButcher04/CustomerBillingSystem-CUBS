@@ -32,6 +32,8 @@
         <Button text="Clear" styleClass="button-secondary" onAction="#onClear"/>
         <Button text="Search" styleClass="button-primary" onAction="#onSearch"/>
         <Button fx:id="downloadPdfButton" text="PDF" styleClass="button-secondary" onAction="#onDownloadPdf"/>
+        <Button fx:id="printButton" text="Print" styleClass="button-secondary" onAction="#onPrint"/>
+        <Button fx:id="previewButton" text="Preview" styleClass="button-secondary" onAction="#onPreview"/>
         <Button text="Excel" styleClass="button-secondary" onAction="#onDownload">
             <tooltip>
                 <Tooltip text="Excel and PDF export arrive with the M5 reporting slice."/>

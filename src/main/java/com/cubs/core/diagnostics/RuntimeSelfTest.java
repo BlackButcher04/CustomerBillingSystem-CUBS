@@ -41,6 +41,8 @@ public final class RuntimeSelfTest {
                     "javafx.application.Application"),
             new Probe("OpenPDF           (printed documents)",
                     "com.lowagie.text.Document"),
+            new Probe("PDFBox            (printing and preview raster)",
+                    "org.apache.pdfbox.pdmodel.PDDocument"),
             new Probe("Jakarta Mail      (credential e-mail)",
                     "jakarta.mail.Session"),
             new Probe("Apache POI        (Excel export)",

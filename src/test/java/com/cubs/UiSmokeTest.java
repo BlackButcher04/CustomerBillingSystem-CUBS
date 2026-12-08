@@ -31,7 +31,124 @@ class UiSmokeTest {
 
     @Autowired private FxmlLoader loader;
     @Autowired private SessionContext session;
+    @Autowired private com.cubs.masterdata.customer.CustomerService customerService;
+    @Autowired private com.cubs.sales.cashsale.CashSaleService cashSaleService;
+    @Autowired private com.cubs.sales.quotation.QuotationService quotationService;
 
+    @Test
+    @DisplayName("CUBS_05: a new payment offers the customers, not an empty picker")
+    void newPaymentOffersCustomers() throws Exception {
+        signInAsAdmin();
+
+        // Committed so the picker sees it: this class is not transactional.
+        var created = customerService.create(new com.cubs.masterdata.customer.CustomerService.Form(
+                "Picker " + java.util.UUID.randomUUID().toString().substring(0, 8),
+                null, "0123456789", null, null, null, null));
+        try {
+            UiHarness.onFxThread(() -> {
+                FxmlLoader.Loaded<Object> screen = loader.load("/fxml/payment-form.fxml");
+                ((com.cubs.sales.payment.ui.PaymentFormController) screen.controller()).startNew();
+
+                // Read the injected field: this also proves the FXML wired it, because a missing
+                // fx:id leaves it null and the assertion below fails.
+                javafx.scene.control.ComboBox<?> picker;
+                try {
+                    var field = com.cubs.sales.payment.ui.PaymentFormController.class
+                            .getDeclaredField("customerField");
+                    field.setAccessible(true);
+                    picker = (javafx.scene.control.ComboBox<?>) field.get(screen.controller());
+                } catch (ReflectiveOperationException problem) {
+                    throw new AssertionError("customerField is missing from the controller", problem);
+                }
+
+                assertThat(picker).isNotNull();
+                assertThat(picker.getItems())
+                        .as("startNew must fill the customer picker, or no payment can be recorded")
+                        .isNotEmpty();
+            });
+        } finally {
+            customerService.deactivate(created.getCustomerId());
+        }
+    }
+    @Test
+    @DisplayName("The customer details are four labelled lines, empty values shown as a dash")
+    void customerDetailsAreLabelled() throws Exception {
+        signInAsAdmin();
+
+        var created = customerService.create(new com.cubs.masterdata.customer.CustomerService.Form(
+                "Details " + java.util.UUID.randomUUID().toString().substring(0, 8),
+                null, "0123456789", "who@example.com", "1 Jalan Test", null, "Encik Test"));
+        try {
+            UiHarness.onFxThread(() -> {
+                FxmlLoader.Loaded<Object> screen = loader.load("/fxml/cash-sale-form.fxml");
+                var controller = (com.cubs.sales.cashsale.ui.CashSaleFormController) screen.controller();
+                controller.startNew();
+
+                try {
+                    var customerField = controller.getClass().getDeclaredField("customerField");
+                    customerField.setAccessible(true);
+                    @SuppressWarnings("unchecked")
+                    var picker = (javafx.scene.control.ComboBox<Object>) customerField.get(controller);
+                    picker.setValue(picker.getItems().stream()
+                            .filter(item -> item.toString().contains("Details "))
+                            .findFirst().orElse(picker.getItems().get(0)));
+
+                    var detailsField = controller.getClass().getDeclaredField("customerDetailsLabel");
+                    detailsField.setAccessible(true);
+                    var details = (javafx.scene.control.Label) detailsField.get(controller);
+
+                    assertThat(details.getText())
+                            .contains("Phone:", "E-mail:", "Address:", "Attn:");
+                } catch (ReflectiveOperationException problem) {
+                    throw new AssertionError("the customer fields are missing", problem);
+                }
+            });
+        } finally {
+            customerService.deactivate(created.getCustomerId());
+        }
+    }
+    @Test
+    @DisplayName("A document form opens read-only and Edit unlocks it")
+    void documentFormOpensReadOnly() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/quotation-form.fxml");
+            var controller = (com.cubs.sales.quotation.ui.QuotationFormController) screen.controller();
+            controller.startNew();
+
+            try {
+                var bodyField = controller.getClass().getDeclaredField("formBody");
+                bodyField.setAccessible(true);
+                var body = (javafx.scene.layout.VBox) bodyField.get(controller);
+
+                assertThat(body.isDisabled())
+                        .as("a new document is editable straight away")
+                        .isFalse();
+
+                var modeField = controller.getClass().getDeclaredField("editingMode");
+                modeField.setAccessible(true);
+                modeField.setBoolean(controller, false);
+
+                var applyMode = controller.getClass().getDeclaredMethod("applyMode");
+                applyMode.setAccessible(true);
+                applyMode.invoke(controller);
+
+                assertThat(body.isDisabled())
+                        .as("read-only until Edit is pressed")
+                        .isTrue();
+
+                var edit = controller.getClass().getDeclaredMethod("onEditDocument");
+                edit.setAccessible(true);
+                edit.invoke(controller);
+
+                assertThat(body.isDisabled())
+                        .as("Edit must unlock the fields")
+                        .isFalse();
+            } catch (ReflectiveOperationException problem) {
+                throw new AssertionError("formBody, editingMode or the handlers are missing", problem);
+            }
+        });
+    }
     @BeforeAll
     static void startJavaFx() {
         UiHarness.startToolkit();

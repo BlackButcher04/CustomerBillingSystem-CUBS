@@ -80,20 +80,52 @@ public class DocumentPrintService {
 
     @Transactional
     public Path printQuotation(Integer documentId, Path target) throws IOException {
+        return renderQuotation(documentId, target, true);
+    }
+
+    /** A preview is a look, not a print: the layout is rendered and no snapshot is recorded. */
+    @Transactional
+    public Path previewQuotation(Integer documentId) throws IOException {
+        return renderQuotation(documentId, tempPdf(), false);
+    }
+
+    private Path renderQuotation(Integer documentId, Path target, boolean snapshot) throws IOException {
         Quotation quotation = quotations.load(documentId);
-        return print(ReportTemplateKey.QUOTATION, documentRequest(quotation, ReportTemplateKey.QUOTATION),
-                documentId, null, target);
+        PdfDocumentRenderer.PrintRequest request = documentRequest(quotation, ReportTemplateKey.QUOTATION);
+        return snapshot
+                ? print(ReportTemplateKey.QUOTATION, request, documentId, null, target)
+                : renderOnly(request, target);
     }
 
     @Transactional
     public Path printCashSale(Integer documentId, Path target) throws IOException {
+        return renderCashSale(documentId, target, true);
+    }
+
+    @Transactional
+    public Path previewCashSale(Integer documentId) throws IOException {
+        return renderCashSale(documentId, tempPdf(), false);
+    }
+
+    private Path renderCashSale(Integer documentId, Path target, boolean snapshot) throws IOException {
         CashSale sale = cashSales.load(documentId);
-        return print(ReportTemplateKey.CASH_SALE, documentRequest(sale, ReportTemplateKey.CASH_SALE),
-                documentId, null, target);
+        PdfDocumentRenderer.PrintRequest request = documentRequest(sale, ReportTemplateKey.CASH_SALE);
+        return snapshot
+                ? print(ReportTemplateKey.CASH_SALE, request, documentId, null, target)
+                : renderOnly(request, target);
     }
 
     @Transactional
     public Path printReceipt(Integer paymentId, Path target) throws IOException {
+        return renderReceipt(paymentId, target, true);
+    }
+
+    @Transactional
+    public Path previewReceipt(Integer paymentId) throws IOException {
+        return renderReceipt(paymentId, tempPdf(), false);
+    }
+
+    private Path renderReceipt(Integer paymentId, Path target, boolean snapshot) throws IOException {
         Payment payment = payments.load(paymentId);
         ReportTemplate template = effective(ReportTemplateKey.PAYMENT_RECEIPT);
         List<String> printed = templates.printedFields(template);
@@ -137,13 +169,20 @@ public class DocumentPrintService {
                 rows,
                 List.of(new PdfDocumentRenderer.MetaLine("Amount paid", Formats.money(payment.getAmount()))));
 
-        return print(ReportTemplateKey.PAYMENT_RECEIPT, request, null, paymentId, target);
+        return snapshot
+                ? print(ReportTemplateKey.PAYMENT_RECEIPT, request, null, paymentId, target)
+                : renderOnly(request, target);
     }
 
     /** The Sales History report: one table, every printed field is a column. */
     @Transactional
     public Path printHistory(List<SalesHistoryRow> rows, Path target) throws IOException {
         return print(ReportTemplateKey.SALES_HISTORY, historyRequest(rows), null, null, target);
+    }
+
+    @Transactional
+    public Path previewHistory(List<SalesHistoryRow> rows) throws IOException {
+        return renderOnly(historyRequest(rows), tempPdf());
     }
 
     private PdfDocumentRenderer.PrintRequest historyRequest(List<SalesHistoryRow> rows) {
@@ -304,6 +343,15 @@ public class DocumentPrintService {
 
     // ------------------------------------------------------------------ persistence
 
+    /** Renders without recording a print snapshot, for preview. */
+    private Path renderOnly(PdfDocumentRenderer.PrintRequest request, Path target) throws IOException {
+        renderer.render(request, target);
+        return target;
+    }
+
+    private Path tempPdf() throws IOException {
+        return java.nio.file.Files.createTempFile("cubs-preview-", ".pdf");
+    }
     private Path print(ReportTemplateKey key, PdfDocumentRenderer.PrintRequest request,
                        Integer documentId, Integer paymentId, Path target) throws IOException {
         int pages = renderer.render(request, target);
@@ -399,6 +447,15 @@ public class DocumentPrintService {
     /** The audit trail as a PDF. Not a CUBS_14 type, so it prints with a fixed A4 layout. */
     @Transactional
     public Path printAuditTrail(List<com.cubs.iam.audit.AuditTrail> rows, Path target) throws IOException {
+        return renderer.render(auditRequest(rows), target) >= 0 ? target : target;
+    }
+
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public Path previewAuditTrail(List<com.cubs.iam.audit.AuditTrail> rows) throws IOException {
+        return renderOnly(auditRequest(rows), tempPdf());
+    }
+
+    private PdfDocumentRenderer.PrintRequest auditRequest(List<com.cubs.iam.audit.AuditTrail> rows) {
         List<PdfDocumentRenderer.PrintColumn> columns = List.of(
                 new PdfDocumentRenderer.PrintColumn("Date and time", 32),
                 new PdfDocumentRenderer.PrintColumn("User", 26),
@@ -426,7 +483,7 @@ public class DocumentPrintService {
                 List.of(new PdfDocumentRenderer.MetaLine("Records", Integer.toString(rows.size()))),
                 columns, body, List.of());
 
-        return renderer.render(request, target) >= 0 ? target : target;
+        return request;
     }
 
     /**

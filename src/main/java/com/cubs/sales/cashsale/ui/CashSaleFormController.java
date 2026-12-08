@@ -11,22 +11,26 @@ import com.cubs.core.ui.SceneRouter;
 import com.cubs.masterdata.customer.Customer;
 import com.cubs.masterdata.customer.CustomerService;
 import com.cubs.masterdata.customer.ui.CustomerFormController;
+import com.cubs.core.print.DocumentPrinter;
 import com.cubs.reporting.print.DocumentPrintService;
 import com.cubs.sales.cashsale.CashSale;
 import com.cubs.sales.cashsale.CashSaleService;
 import com.cubs.sales.document.ItemInput;
+import com.cubs.sales.document.SalesDocumentStatus;
 import com.cubs.sales.transfer.TransferService;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import javafx.util.StringConverter;
@@ -46,6 +50,7 @@ public class CashSaleFormController {
     @FXML private Label alertLabel;
     @FXML private TextField numberField;
     @FXML private DatePicker dateField;
+    @FXML private CheckBox cancelledField;
     @FXML private ComboBox<Customer> customerField;
     @FXML private Button addCustomerButton;
     @FXML private TextField customerNameField;
@@ -68,6 +73,13 @@ public class CashSaleFormController {
     @FXML private Button saveButton;
     @FXML private Button printButton;
     @FXML private Button deleteButton;
+    @FXML private Button newButton;
+    @FXML private Button editButton;
+    @FXML private Button cancelButton;
+    @FXML private VBox formBody;
+
+    /** False until Edit is pressed: the form opens read-only. */
+    private boolean editingMode;
 
     private final CashSaleService cashSaleService;
     private final CustomerService customerService;
@@ -76,6 +88,7 @@ public class CashSaleFormController {
     private final Modals modals;
     private final TransferService transferService;
     private final DocumentPrintService printService;
+    private final DocumentPrinter documentPrinter;
     private final Errors errors;
 
     private final ObservableList<ItemInput> items = FXCollections.observableArrayList();
@@ -84,7 +97,7 @@ public class CashSaleFormController {
     public CashSaleFormController(CashSaleService cashSaleService, CustomerService customerService,
                                   SessionContext session, SceneRouter router, Modals modals,
                                   TransferService transferService,
-                                  DocumentPrintService printService, Errors errors) {
+                                  DocumentPrintService printService, DocumentPrinter documentPrinter, Errors errors) {
         this.cashSaleService = cashSaleService;
         this.customerService = customerService;
         this.session = session;
@@ -92,6 +105,7 @@ public class CashSaleFormController {
         this.modals = modals;
         this.transferService = transferService;
         this.printService = printService;
+        this.documentPrinter = documentPrinter;
         this.errors = errors;
     }
 
@@ -116,6 +130,7 @@ public class CashSaleFormController {
 
     public void startNew() {
         editing = null;
+        editingMode = true;
         titleLabel.setText("New cash sale");
         subtitleLabel.setText("A bill reduces the customer's outstanding balance only once payments are applied.");
         reloadCustomers();
@@ -131,6 +146,7 @@ public class CashSaleFormController {
         customerDetailsLabel.setText("");
         customerHintLabel.setText("");
         statusLabel.setText("");
+        cancelledField.setSelected(false);
         outstandingLabel.setText(Formats.money(BigDecimal.ZERO));
         updateTotal();
         hideAlert();
@@ -139,6 +155,7 @@ public class CashSaleFormController {
 
     public void startEdit(CashSale sale) {
         editing = sale;
+        editingMode = false;
         titleLabel.setText("Cash sale " + sale.getDocumentNumber());
         subtitleLabel.setText("A bill that a payment has knocked off cannot be deleted, only viewed.");
         reloadCustomers();
@@ -152,6 +169,7 @@ public class CashSaleFormController {
                 .toList());
         customerHintLabel.setText("Issued under '" + sale.displayCustomerName() + "'.");
         statusLabel.setText("Status " + sale.getStatus().label());
+        cancelledField.setSelected(sale.getStatus() == SalesDocumentStatus.CANCELLED);
         updateTotal();
         outstandingLabel.setText(Formats.money(sale.getOutstandingAmount()));
         hideAlert();
@@ -192,26 +210,22 @@ public class CashSaleFormController {
         updateCustomerDetails(customer);
     }
 
+    /** The customer as four labelled lines, so a missing value is visible rather than absent. */
     private void updateCustomerDetails(Customer customer) {
         if (customer == null) {
             customerDetailsLabel.setText("");
             return;
         }
-        StringBuilder text = new StringBuilder();
-        appendPart(text, customer.getAddress());
-        appendPart(text, customer.getPhone());
-        appendPart(text, customer.getAttention() == null ? null : "Attn " + customer.getAttention());
-        customerDetailsLabel.setText(text.toString());
+        String gap = System.lineSeparator();
+        customerDetailsLabel.setText(
+                "Phone: " + orDash(customer.getPhone()) + gap
+                        + "E-mail: " + orDash(customer.getEmail()) + gap
+                        + "Address: " + orDash(customer.getAddress()) + gap
+                        + "Attn: " + orDash(customer.getAttention()));
     }
 
-    private void appendPart(StringBuilder text, String part) {
-        if (part == null || part.isBlank()) {
-            return;
-        }
-        if (text.length() > 0) {
-            text.append("  \u00b7  ");
-        }
-        text.append(part);
+    private static String orDash(String value) {
+        return value == null || value.isBlank() ? "\u2014" : value.trim();
     }
     /** Names the quotation this bill came from, when it was not entered by hand. */
     private void showOrigin(CashSale sale) {
@@ -264,6 +278,79 @@ public class CashSaleFormController {
         }
     }
 
+    /**
+     * Withdraws the bill or puts it back. Cancelling is not deleting: the number was issued, so
+     * the document stays in the register and simply stops being offered for payment.
+     */
+    @FXML
+    private void onToggleCancelled() {
+        if (editing == null) {
+            cancelledField.setSelected(false);
+            showAlert("Save the cash sale before cancelling it.");
+            return;
+        }
+
+        boolean cancelled = cancelledField.isSelected();
+        if (cancelled && !Dialogs.confirm(owner(), "Cancel this bill",
+                "Mark " + editing.getDocumentNumber() + " as cancelled?\n\n"
+                        + "It stays in the register, but is no longer offered for payment and "
+                        + "cannot be transferred.")) {
+            cancelledField.setSelected(false);
+            return;
+        }
+
+        try {
+            cashSaleService.setCancelled(editing.getDocumentId(), cancelled);
+            startEdit(cashSaleService.load(editing.getDocumentId()));
+        } catch (CubsException failure) {
+            cancelledField.setSelected(!cancelled);
+            showAlert(errors.describe(failure));
+        }
+    }
+
+    /** Read-only until Edit is pressed, which is the behaviour of the reference application. */
+    private void applyMode() {
+        if (formBody != null) {
+            formBody.setDisable(!editingMode);
+        }
+        boolean mayAdd = session.canAdd(ModuleCode.CASH_SALES);
+        boolean mayEdit = session.canEdit(ModuleCode.CASH_SALES);
+        boolean cancelled = editing != null && editing.getStatus() == SalesDocumentStatus.CANCELLED;
+
+        if (newButton != null) {
+            newButton.setDisable(!mayAdd);
+        }
+        if (editButton != null) {
+            editButton.setDisable(editingMode || editing == null || !mayEdit
+                    || !editing.getStatus().allowsCashSaleEdit());
+        }
+        if (cancelButton != null) {
+            cancelButton.setDisable(!editingMode);
+        }
+        saveButton.setDisable(!editingMode || (editing == null ? !mayAdd : (!mayEdit || cancelled)));
+    }
+
+    @FXML
+    private void onNewDocument() {
+        startNew();
+    }
+
+    @FXML
+    private void onEditDocument() {
+        editingMode = true;
+        applyMode();
+    }
+
+    /** Discards the changes and goes back to reading what is stored. */
+    @FXML
+    private void onCancelEdit() {
+        if (editing == null) {
+            onBack();
+            return;
+        }
+        startEdit(cashSaleService.load(editing.getDocumentId()));
+    }
+
     @FXML
     private void onSave() {
         hideAlert();
@@ -275,11 +362,20 @@ public class CashSaleFormController {
                     customerNameField.getText());
 
             if (editing == null) {
-                cashSaleService.create(form, List.copyOf(items));
+                CashSale created = cashSaleService.create(form, List.copyOf(items));
+
+                // POS flow: no "record a payment?" question. The payment form opens over this
+                // one, already ticked to the bill just saved.
+                modals.open(owner(), "/fxml/payment-form.fxml", "Payment",
+                        (com.cubs.sales.payment.ui.PaymentFormController payment) ->
+                                payment.startForBill(created.getDocumentId()));
+
+                // Stay on the cash sale, refreshed, rather than dropping the operator on a list.
+                startEdit(cashSaleService.load(created.getDocumentId()));
             } else {
                 cashSaleService.update(editing.getDocumentId(), form, List.copyOf(items));
+                onBack();
             }
-            onBack();
         } catch (CubsException failure) {
             showAlert(errors.describe(failure));
         } catch (RuntimeException unexpected) {
@@ -302,6 +398,34 @@ public class CashSaleFormController {
             onBack();
         } catch (CubsException failure) {
             showAlert(errors.describe(failure));
+        }
+    }
+
+    /** Straight to the default printer, no file dialog. */
+    @FXML
+    private void onPrint() {
+        if (editing == null) { showAlert("Save the cash sale before printing it."); return; }
+        try {
+            java.nio.file.Path pdf = java.nio.file.Files.createTempFile("cubs-print-", ".pdf");
+            printService.printCashSale(editing.getDocumentId(), pdf);
+            documentPrinter.print(pdf, owner());
+        } catch (java.io.IOException failure) {
+            showAlert("The document could not be printed: " + failure.getMessage());
+        } catch (RuntimeException failure) {
+            showAlert(errors.text("error.unexpected"));
+        }
+    }
+
+    /** Opens the document so it can be read, and printed from the viewer if wanted. */
+    @FXML
+    private void onPreview() {
+        if (editing == null) { showAlert("Save the cash sale before printing it."); return; }
+        try {
+            documentPrinter.preview(printService.previewCashSale(editing.getDocumentId()));
+        } catch (java.io.IOException failure) {
+            showAlert("The preview could not be shown: " + failure.getMessage());
+        } catch (RuntimeException failure) {
+            showAlert(errors.text("error.unexpected"));
         }
     }
 
@@ -348,9 +472,11 @@ public class CashSaleFormController {
     private void updateActions() {
         boolean mayAdd = session.canAdd(ModuleCode.CASH_SALES);
         boolean mayEdit = session.canEdit(ModuleCode.CASH_SALES);
-        saveButton.setDisable(editing == null ? !mayAdd : !mayEdit);
+        boolean cancelled = editing != null && editing.getStatus() == SalesDocumentStatus.CANCELLED;
+        saveButton.setDisable(editing == null ? !mayAdd : (!mayEdit || cancelled));
         deleteButton.setDisable(editing == null || !mayEdit);
         printButton.setDisable(editing == null);
+        applyMode();
     }
 
     private StringConverter<Customer> customerConverter() {

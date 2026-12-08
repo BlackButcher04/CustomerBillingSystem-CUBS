@@ -71,17 +71,22 @@
                     <Label text="Amount" styleClass="card-title"/>
                     <Label text="Selected outstanding" styleClass="field-label"/>
                     <Label fx:id="selectedOutstandingLabel" styleClass="kv-value" text="RM 0.00"/>
-                    <Label text="Amount received" styleClass="field-label"/>
+                    <Label text="Cash received" styleClass="field-label"/>
                     <TextField fx:id="amountField" promptText="0.00"/>
+                    <Label fx:id="changeLabel" styleClass="preview-number-ok" text=""/>
                     <Label styleClass="hint" wrapText="true"
-                           text="E-3: an amount larger than the ticked outstanding is rejected with a message, and nothing is applied."/>
+                           text="Only the bill outstanding is recorded. Anything above it is change handed back, so the payment can never exceed what is owed."/>
                 </VBox>
 
                 <VBox styleClass="card" spacing="8">
                     <Label text="Actions" styleClass="card-title"/>
                     <Button fx:id="saveButton" text="Save payment" styleClass="button-primary"
                             onAction="#onSave" maxWidth="9999"/>
-                    <Button fx:id="printButton" text="Print receipt" styleClass="button-secondary"
+                    <Button fx:id="printButton" text="Print" styleClass="button-secondary"
+                            onAction="#onPrint" maxWidth="9999"/>
+                    <Button fx:id="previewButton" text="Preview" styleClass="button-secondary"
+                            onAction="#onPreview" maxWidth="9999"/>
+                    <Button fx:id="savePdfButton" text="Save PDF" styleClass="button-ghost"
                             onAction="#onPrintPdf" maxWidth="9999"/>
                     <Button fx:id="deleteButton" text="Delete" styleClass="button-secondary"
                             onAction="#onDelete" maxWidth="9999"/>

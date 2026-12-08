@@ -32,7 +32,7 @@
 
         <HBox spacing="16" alignment="TOP_LEFT">
 
-            <VBox spacing="16" HBox.hgrow="ALWAYS">
+            <VBox fx:id="formBody" spacing="16" HBox.hgrow="ALWAYS">
 
                 <!-- Header panel -->
                 <VBox styleClass="card" spacing="4">
@@ -128,9 +128,19 @@
 
                 <VBox styleClass="card" spacing="8">
                     <Label text="Actions" styleClass="card-title"/>
+                    <Button fx:id="newButton" text="New" styleClass="button-secondary"
+                            onAction="#onNewDocument" maxWidth="9999"/>
+                    <Button fx:id="editButton" text="Edit" styleClass="button-secondary"
+                            onAction="#onEditDocument" maxWidth="9999"/>
+                    <Button fx:id="cancelButton" text="Cancel" styleClass="button-ghost"
+                            onAction="#onCancelEdit" maxWidth="9999"/>
                     <Button fx:id="saveButton" text="Save quotation" styleClass="button-primary"
                             onAction="#onSave" maxWidth="9999"/>
-                    <Button fx:id="printButton" text="Print PDF" styleClass="button-secondary"
+                    <Button fx:id="printButton" text="Print" styleClass="button-secondary"
+                            onAction="#onPrint" maxWidth="9999"/>
+                    <Button fx:id="previewButton" text="Preview" styleClass="button-secondary"
+                            onAction="#onPreview" maxWidth="9999"/>
+                    <Button fx:id="savePdfButton" text="Save PDF" styleClass="button-ghost"
                             onAction="#onPrintPdf" maxWidth="9999"/>
                     <Button fx:id="transferButton" text="Transfer to cash sales" styleClass="button-secondary"
                             onAction="#onTransfer" maxWidth="9999"/>

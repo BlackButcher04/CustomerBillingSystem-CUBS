@@ -149,3 +149,41 @@ put to the owner and the placement was confirmed.
 - a line in the application log naming the action, since the audit trail lives in the database
   being replaced
 - a restart after a restore, so no screen keeps a stale connection
+## V8 - a cash sale can be cancelled
+
+**Spec:** CUBS_04 describes a cash sale moving CASH_SALES to PARTIALLY_PAID to PAID. Nothing
+describes withdrawing a bill, and the handover schema allowed exactly six statuses.
+
+**Change:** V8 drops and recreates `ck_sales_doc_status` with `CANCELLED`. Cancelling is offered as
+a checkbox on the cash sale form. A cancelled bill stays in the register, because its number was
+issued, but leaves the payment list and can no longer be saved.
+
+**Refused:** a bill that a payment has knocked off cannot be cancelled. The knock-off would then
+point at a document nobody owes. The payment has to be deleted first, which returns the bill to
+Cash sales.
+
+## The payment amount is capped at what is owed
+
+**Spec:** CUBS_05 E-3 refuses an amount above the total outstanding of the selected bills, with an
+error.
+
+**Change:** the payment form treats the amount entered as **cash received**. Only
+`min(received, outstanding)` is recorded, and the difference is displayed as change, the way a
+counter works. E-3 is therefore never surfaced as a refusal; it is enforced as a cap in the form
+before the service is called. `PaymentService` keeps its own check, so an overpayment still cannot
+reach the database through any other path.
+
+**Why:** the owner asked for the behaviour of the reference application - cash handed over may
+exceed the bill, and change is returned. The recorded payment is what the bill owed, not what the
+customer handed over.
+
+## Printing does not use the operating system file association
+
+**Not a rule change, an implementation note.** An earlier version printed by handing the PDF to
+`Desktop.print`, which uses whatever program owns `.pdf`. On a machine where that was a
+note-taking application with no print verb, printing failed while the platform still reported the
+action as supported.
+
+**Change:** pages are rasterised with PDFBox and printed through JavaFX, and the preview renders
+inside the application. A PDF association can no longer break either one. The print dialog is
+shown so the printer, copies and page range can be chosen.

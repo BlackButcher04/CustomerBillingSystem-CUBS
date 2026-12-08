@@ -12,6 +12,7 @@ import com.cubs.masterdata.customer.Customer;
 import com.cubs.masterdata.customer.CustomerService;
 import com.cubs.masterdata.paymenttype.PaymentType;
 import com.cubs.masterdata.paymenttype.PaymentTypeService;
+import com.cubs.core.print.DocumentPrinter;
 import com.cubs.reporting.print.DocumentPrintService;
 import com.cubs.sales.cashsale.CashSale;
 import com.cubs.sales.cashsale.CashSaleService;
@@ -31,6 +32,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.CheckBoxTableCell;
 import javafx.stage.FileChooser;
+import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.util.StringConverter;
 import org.springframework.stereotype.Component;
@@ -47,15 +49,24 @@ import java.util.List;
  * amount so E-3 is visible before it is triggered.</p>
  */
 @Component
-public class PaymentFormController {
+public class PaymentFormController implements com.cubs.core.ui.ModalController {
 
     /** A bill row with its own "selected" flag. */
     public static final class BillRow {
         private final CashSale bill;
         private final BooleanProperty selected = new SimpleBooleanProperty(false);
 
+        /** In edit mode, the amount this payment knocked off; null while creating one. */
+        private final BigDecimal knockedOff;
+
         BillRow(CashSale bill) {
+            this(bill, false, null);
+        }
+
+        BillRow(CashSale bill, boolean selected, BigDecimal knockedOff) {
             this.bill = bill;
+            this.selected.set(selected);
+            this.knockedOff = knockedOff;
         }
 
         public CashSale bill() {
@@ -64,6 +75,11 @@ public class PaymentFormController {
 
         public BooleanProperty selectedProperty() {
             return selected;
+        }
+
+        /** What the row means in this context: the allocation, or what is still owed. */
+        public BigDecimal amountShown() {
+            return knockedOff != null ? knockedOff : bill.getOutstandingAmount();
         }
     }
 
@@ -82,6 +98,7 @@ public class PaymentFormController {
     @FXML private TableColumn<BillRow, String> colBillOutstanding;
     @FXML private Label selectedOutstandingLabel;
     @FXML private TextField amountField;
+    @FXML private Label changeLabel;
     @FXML private Button saveButton;
     @FXML private Button printButton;
     @FXML private Button deleteButton;
@@ -93,14 +110,21 @@ public class PaymentFormController {
     private final SessionContext session;
     private final SceneRouter router;
     private final DocumentPrintService printService;
+    private final DocumentPrinter documentPrinter;
     private final Errors errors;
 
     private Payment editing;
+    private Stage stage;
+
+    @Override
+    public void setStage(Stage stage) {
+        this.stage = stage;
+    }
 
     public PaymentFormController(PaymentService paymentService, CashSaleService cashSaleService,
                                  CustomerService customerService, PaymentTypeService paymentTypeService,
                                  SessionContext session, SceneRouter router,
-                                 DocumentPrintService printService, Errors errors) {
+                                 DocumentPrintService printService, DocumentPrinter documentPrinter, Errors errors) {
         this.paymentService = paymentService;
         this.cashSaleService = cashSaleService;
         this.customerService = customerService;
@@ -108,6 +132,7 @@ public class PaymentFormController {
         this.session = session;
         this.router = router;
         this.printService = printService;
+        this.documentPrinter = documentPrinter;
         this.errors = errors;
     }
 
@@ -118,6 +143,10 @@ public class PaymentFormController {
         customerField.valueProperty().addListener((observable, previous, next) -> loadBills());
         typeField.setConverter(typeConverter());
         typeField.setItems(FXCollections.observableArrayList(paymentTypeService.active()));
+        typeField.valueProperty().addListener((observable, previous, next) -> updateSaveState());
+        amountField.textProperty().addListener((observable, previous, next) -> updateChange());
+        // The picker must be filled when the form opens, not only when an existing payment is edited.
+        reloadCustomers();
     }
 
     // ------------------------------------------------------------------ loading
@@ -126,16 +155,46 @@ public class PaymentFormController {
         editing = null;
         titleLabel.setText("New payment");
         subtitleLabel.setText("Tick the bills this payment settles. Bills appear oldest first.");
+        // Without this the picker is empty on a new payment and no customer can be chosen.
+        reloadCustomers();
         customerField.setValue(null);
         typeField.setValue(typeField.getItems().isEmpty() ? null : typeField.getItems().get(0));
         dateField.setValue(null);
         // CUBS_05 rule: the description is filled in automatically with "Payments".
         descriptionField.setText("Payments");
         amountField.clear();
+        billTable.setDisable(false);
         billTable.setItems(FXCollections.observableArrayList());
         updateSelectedOutstanding();
         hideAlert();
         updateActions();
+    }
+
+    /**
+     * POS flow: opened over a freshly saved cash sale.
+     *
+     * <p>The amount entered is the cash received. Only the bill's outstanding is recorded, so
+     * anything above it is change handed back — E-3 can never fire because the applied amount is
+     * capped here.</p>
+     */
+    public void startForBill(Integer cashSaleId) {
+        startNew();
+        CashSale bill = cashSaleService.load(cashSaleId);
+
+        titleLabel.setText("Payment for " + bill.getDocumentNumber());
+        subtitleLabel.setText("Cash received, change given. Only the outstanding is recorded against the bill.");
+        customerField.setValue(bill.getCustomer());
+        tickOnly(cashSaleId);
+        amountField.requestFocus();
+        updateChange();
+        updateSaveState();
+    }
+
+    private void tickOnly(Integer cashSaleId) {
+        for (BillRow row : billTable.getItems()) {
+            row.selectedProperty().set(row.bill().getDocumentId().equals(cashSaleId));
+        }
+        updateSelectedOutstanding();
     }
 
     public void startEdit(Payment payment) {
@@ -148,7 +207,16 @@ public class PaymentFormController {
         dateField.setValue(payment.getPaymentDate());
         descriptionField.setText(payment.getDescription());
         amountField.setText(payment.getAmount().toPlainString());
-        loadBills();
+
+        // An existing payment must show its own allocation. The outstanding list is the wrong
+        // question here: a bill it settled is already paid, so it would not even appear.
+        List<BillRow> allocated = paymentService.knockoffsOf(payment.getPaymentId()).stream()
+                .map(knockoff -> new BillRow(cashSaleService.load(knockoff.getCashSaleId()), true,
+                        knockoff.getKnockedOffAmount()))
+                .toList();
+        billTable.setItems(FXCollections.observableArrayList(allocated));
+        billTable.setDisable(true);
+        updateSelectedOutstanding();
         hideAlert();
         updateActions();
     }
@@ -184,16 +252,73 @@ public class PaymentFormController {
         colBillTotal.setCellValueFactory(cell -> new SimpleStringProperty(
                 Formats.money(cell.getValue().bill().getTotalAmount())));
         colBillOutstanding.setCellValueFactory(cell -> new SimpleStringProperty(
-                Formats.money(cell.getValue().bill().getOutstandingAmount())));
+                Formats.money(cell.getValue().amountShown())));
         billTable.setEditable(true);
     }
 
     private void updateSelectedOutstanding() {
-        BigDecimal total = billTable.getItems().stream()
+        selectedOutstandingLabel.setText(Formats.money(selectedOutstanding()));
+        updateChange();
+        updateSaveState();
+    }
+
+    /** What the ticked bills still owe. */
+    private BigDecimal selectedOutstanding() {
+        return billTable.getItems().stream()
                 .filter(row -> row.selectedProperty().get())
-                .map(row -> row.bill().getOutstandingAmount())
+                .map(row -> row.amountShown())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        selectedOutstandingLabel.setText(Formats.money(total));
+    }
+
+    /** What the customer handed over; zero when the field is empty or not a number yet. */
+    private BigDecimal received() {
+        try {
+            String text = amountField.getText();
+            return text == null || text.isBlank()
+                    ? BigDecimal.ZERO
+                    : new BigDecimal(text.trim().replace(",", ""));
+        } catch (NumberFormatException notANumber) {
+            return BigDecimal.ZERO;
+        }
+    }
+
+    /** The amount that will be recorded: never more than the bills owe. */
+    private BigDecimal appliedAmount() {
+        return received().min(selectedOutstanding());
+    }
+
+    private void updateChange() {
+        if (changeLabel == null) {
+            return;
+        }
+        if (editing != null) {
+            // Change belongs to taking money now, not to looking at a payment already taken.
+            changeLabel.setText("");
+            return;
+        }
+        BigDecimal cash = received();
+        BigDecimal outstanding = selectedOutstanding();
+
+        if (cash.signum() <= 0) {
+            changeLabel.setText("");
+        } else if (cash.compareTo(outstanding) > 0) {
+            changeLabel.setText("Change: " + Formats.money(cash.subtract(outstanding)));
+        } else if (cash.compareTo(outstanding) < 0) {
+            changeLabel.setText("Short by: " + Formats.money(outstanding.subtract(cash)));
+        } else {
+            changeLabel.setText("Exact amount.");
+        }
+    }
+
+    /** A payment needs a type, an amount and at least one ticked bill. */
+    private void updateSaveState() {
+        boolean permitted = editing == null
+                ? session.canAdd(ModuleCode.PAYMENT)
+                : session.canEdit(ModuleCode.PAYMENT);
+        boolean ready = typeField.getValue() != null
+                && received().signum() > 0
+                && selectedOutstanding().signum() > 0;
+        saveButton.setDisable(!permitted || !ready);
     }
 
     // ------------------------------------------------------------------ actions
@@ -201,12 +326,24 @@ public class PaymentFormController {
     @FXML
     private void onSave() {
         hideAlert();
+        if (typeField.getValue() == null) {
+            showAlert("Choose a payment type before saving.");
+            return;
+        }
+        if (received().signum() <= 0) {
+            showAlert("Enter the cash received before saving.");
+            return;
+        }
+        if (selectedOutstanding().signum() <= 0) {
+            showAlert("Tick the bill this payment settles.");
+            return;
+        }
         try {
             PaymentService.Form form = new PaymentService.Form(
                     customerField.getValue() == null ? null : customerField.getValue().getCustomerId(),
                     typeField.getValue() == null ? null : typeField.getValue().getPaymentTypeId(),
                     dateField.getValue(),
-                    parseAmount(),
+                    appliedAmount(),
                     descriptionField.getText(),
                     null);
 
@@ -249,6 +386,34 @@ public class PaymentFormController {
         }
     }
 
+    /** Straight to the default printer, no file dialog. */
+    @FXML
+    private void onPrint() {
+        if (editing == null) { showAlert("Save the payment before printing the receipt."); return; }
+        try {
+            java.nio.file.Path pdf = java.nio.file.Files.createTempFile("cubs-print-", ".pdf");
+            printService.printReceipt(editing.getPaymentId(), pdf);
+            documentPrinter.print(pdf, owner());
+        } catch (java.io.IOException failure) {
+            showAlert("The document could not be printed: " + failure.getMessage());
+        } catch (RuntimeException failure) {
+            showAlert(errors.text("error.unexpected"));
+        }
+    }
+
+    /** Opens the document so it can be read, and printed from the viewer if wanted. */
+    @FXML
+    private void onPreview() {
+        if (editing == null) { showAlert("Save the payment before printing the receipt."); return; }
+        try {
+            documentPrinter.preview(printService.previewReceipt(editing.getPaymentId()));
+        } catch (java.io.IOException failure) {
+            showAlert("The preview could not be shown: " + failure.getMessage());
+        } catch (RuntimeException failure) {
+            showAlert(errors.text("error.unexpected"));
+        }
+    }
+
     @FXML
     private void onPrintPdf() {
         if (editing == null) {
@@ -273,6 +438,11 @@ public class PaymentFormController {
 
     @FXML
     private void onBack() {
+        // In a modal, closing is the exit; the cash sale underneath stays where it was.
+        if (stage != null) {
+            stage.close();
+            return;
+        }
         router.showModule(ModuleCode.PAYMENT);
     }
 

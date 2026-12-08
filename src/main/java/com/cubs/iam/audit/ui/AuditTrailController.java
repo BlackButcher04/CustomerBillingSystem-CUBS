@@ -5,6 +5,7 @@ import com.cubs.core.security.ModuleCode;
 import com.cubs.core.ui.Dialogs;
 import com.cubs.core.ui.Formats;
 import com.cubs.reporting.export.ExcelExporter;
+import com.cubs.core.print.DocumentPrinter;
 import com.cubs.reporting.print.DocumentPrintService;
 import com.cubs.iam.audit.AuditAction;
 import com.cubs.iam.audit.AuditFilter;
@@ -61,13 +62,16 @@ public class AuditTrailController {
     private final AuditQueryService auditQuery;
     private final ExcelExporter exporter;
     private final DocumentPrintService printService;
+    private final DocumentPrinter documentPrinter;
     private final Errors errors;
 
     public AuditTrailController(AuditQueryService auditQuery, ExcelExporter exporter,
-                                DocumentPrintService printService, Errors errors) {
+                                DocumentPrintService printService, DocumentPrinter documentPrinter,
+                                Errors errors) {
         this.auditQuery = auditQuery;
         this.exporter = exporter;
         this.printService = printService;
+        this.documentPrinter = documentPrinter;
         this.errors = errors;
     }
 
@@ -95,6 +99,33 @@ public class AuditTrailController {
         search();
     }
 
+    @FXML
+    private void onPrint() {
+        var rows = table.getItems();
+        if (rows.isEmpty()) {
+            return;
+        }
+        try {
+            java.nio.file.Path pdf = java.nio.file.Files.createTempFile("cubs-print-", ".pdf");
+            printService.printAuditTrail(rows, pdf);
+            documentPrinter.print(pdf, owner());
+        } catch (java.io.IOException failure) {
+            Dialogs.error(owner(), "Print", failure.getMessage());
+        }
+    }
+
+    @FXML
+    private void onPreview() {
+        var rows = table.getItems();
+        if (rows.isEmpty()) {
+            return;
+        }
+        try {
+            documentPrinter.preview(printService.previewAuditTrail(rows));
+        } catch (java.io.IOException failure) {
+            Dialogs.error(owner(), "Preview", failure.getMessage());
+        }
+    }
     /** CUBS_12 A-1, PDF half. The trail is tabular, so it prints through the same engine. */
     @FXML
     private void onDownloadPdf() {

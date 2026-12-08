@@ -11,6 +11,7 @@ import com.cubs.core.ui.SceneRouter;
 import com.cubs.masterdata.customer.Customer;
 import com.cubs.masterdata.customer.CustomerService;
 import com.cubs.masterdata.customer.ui.CustomerFormController;
+import com.cubs.core.print.DocumentPrinter;
 import com.cubs.reporting.print.DocumentPrintService;
 import com.cubs.sales.document.ItemInput;
 import com.cubs.sales.quotation.Quotation;
@@ -28,6 +29,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import javafx.util.StringConverter;
@@ -81,6 +83,13 @@ public class QuotationFormController {
     @FXML private Button printButton;
     @FXML private Button transferButton;
     @FXML private Button deleteButton;
+    @FXML private Button newButton;
+    @FXML private Button editButton;
+    @FXML private Button cancelButton;
+    @FXML private VBox formBody;
+
+    /** False until Edit is pressed: the form opens read-only. */
+    private boolean editingMode;
 
     private final QuotationService quotationService;
     private final CustomerService customerService;
@@ -89,6 +98,7 @@ public class QuotationFormController {
     private final Modals modals;
     private final TransferService transferService;
     private final DocumentPrintService printService;
+    private final DocumentPrinter documentPrinter;
     private final Errors errors;
 
     private final ObservableList<ItemInput> items = FXCollections.observableArrayList();
@@ -97,7 +107,7 @@ public class QuotationFormController {
     public QuotationFormController(QuotationService quotationService, CustomerService customerService,
                                    SessionContext session, SceneRouter router, Modals modals,
                                    TransferService transferService,
-                                   DocumentPrintService printService, Errors errors) {
+                                   DocumentPrintService printService, DocumentPrinter documentPrinter, Errors errors) {
         this.quotationService = quotationService;
         this.customerService = customerService;
         this.session = session;
@@ -105,6 +115,7 @@ public class QuotationFormController {
         this.modals = modals;
         this.transferService = transferService;
         this.printService = printService;
+        this.documentPrinter = documentPrinter;
         this.errors = errors;
     }
 
@@ -131,6 +142,7 @@ public class QuotationFormController {
 
     public void startNew() {
         editing = null;
+        editingMode = true;
         titleLabel.setText("New quotation");
         subtitleLabel.setText("A quotation may be edited or deleted until it is transferred to cash sales.");
         reloadCustomers();
@@ -155,6 +167,7 @@ public class QuotationFormController {
 
     public void startEdit(Quotation quotation) {
         editing = quotation;
+        editingMode = false;
         titleLabel.setText("Quotation " + quotation.getDocumentNumber());
         subtitleLabel.setText("Transferring it creates a cash sale and reduces the remaining quantity.");
         reloadCustomers();
@@ -201,26 +214,22 @@ public class QuotationFormController {
         updateCustomerDetails(customer);
     }
 
+    /** The customer as four labelled lines, so a missing value is visible rather than absent. */
     private void updateCustomerDetails(Customer customer) {
         if (customer == null) {
             customerDetailsLabel.setText("");
             return;
         }
-        StringBuilder text = new StringBuilder();
-        appendPart(text, customer.getAddress());
-        appendPart(text, customer.getPhone());
-        appendPart(text, customer.getAttention() == null ? null : "Attn " + customer.getAttention());
-        customerDetailsLabel.setText(text.toString());
+        String gap = System.lineSeparator();
+        customerDetailsLabel.setText(
+                "Phone: " + orDash(customer.getPhone()) + gap
+                        + "E-mail: " + orDash(customer.getEmail()) + gap
+                        + "Address: " + orDash(customer.getAddress()) + gap
+                        + "Attn: " + orDash(customer.getAttention()));
     }
 
-    private void appendPart(StringBuilder text, String part) {
-        if (part == null || part.isBlank()) {
-            return;
-        }
-        if (text.length() > 0) {
-            text.append("  \u00b7  ");
-        }
-        text.append(part);
+    private static String orDash(String value) {
+        return value == null || value.isBlank() ? "\u2014" : value.trim();
     }
     /** Names the bills this quotation produced, so the reader can follow the trail. */
     private void showTransfers(Quotation quotation) {
@@ -293,6 +302,48 @@ public class QuotationFormController {
 
     // ------------------------------------------------------------------ actions
 
+    /** Read-only until Edit is pressed, which is the behaviour of the reference application. */
+    private void applyMode() {
+        if (formBody != null) {
+            formBody.setDisable(!editingMode);
+        }
+        boolean mayAdd = session.canAdd(ModuleCode.QUOTATION);
+        boolean mayEdit = session.canEdit(ModuleCode.QUOTATION);
+
+        if (newButton != null) {
+            newButton.setDisable(!mayAdd);
+        }
+        if (editButton != null) {
+            editButton.setDisable(editingMode || editing == null || !mayEdit
+                    || !editing.getStatus().allowsQuotationEdit());
+        }
+        if (cancelButton != null) {
+            cancelButton.setDisable(!editingMode);
+        }
+        saveButton.setDisable(!editingMode || (editing == null ? !mayAdd : !mayEdit));
+    }
+
+    @FXML
+    private void onNewDocument() {
+        startNew();
+    }
+
+    @FXML
+    private void onEditDocument() {
+        editingMode = true;
+        applyMode();
+    }
+
+    /** Discards the changes and goes back to reading what is stored. */
+    @FXML
+    private void onCancelEdit() {
+        if (editing == null) {
+            onBack();
+            return;
+        }
+        startEdit(quotationService.load(editing.getDocumentId()));
+    }
+
     @FXML
     private void onSave() {
         hideAlert();
@@ -331,6 +382,34 @@ public class QuotationFormController {
             onBack();
         } catch (CubsException failure) {
             showAlert(errors.describe(failure));
+        }
+    }
+
+    /** Straight to the default printer, no file dialog. */
+    @FXML
+    private void onPrint() {
+        if (editing == null) { showAlert("Save the quotation before printing it."); return; }
+        try {
+            java.nio.file.Path pdf = java.nio.file.Files.createTempFile("cubs-print-", ".pdf");
+            printService.printQuotation(editing.getDocumentId(), pdf);
+            documentPrinter.print(pdf, owner());
+        } catch (java.io.IOException failure) {
+            showAlert("The document could not be printed: " + failure.getMessage());
+        } catch (RuntimeException failure) {
+            showAlert(errors.text("error.unexpected"));
+        }
+    }
+
+    /** Opens the document so it can be read, and printed from the viewer if wanted. */
+    @FXML
+    private void onPreview() {
+        if (editing == null) { showAlert("Save the quotation before printing it."); return; }
+        try {
+            documentPrinter.preview(printService.previewQuotation(editing.getDocumentId()));
+        } catch (java.io.IOException failure) {
+            showAlert("The preview could not be shown: " + failure.getMessage());
+        } catch (RuntimeException failure) {
+            showAlert(errors.text("error.unexpected"));
         }
     }
 
@@ -401,6 +480,7 @@ public class QuotationFormController {
         deleteButton.setDisable(editing == null || !mayEdit);
         printButton.setDisable(editing == null);
         transferButton.setDisable(editing == null || !session.canAdd(ModuleCode.CASH_SALES));
+        applyMode();
     }
 
     private StringConverter<Customer> customerConverter() {
