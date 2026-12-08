@@ -56,7 +56,8 @@
                 </HBox>
             </VBox>
 
-            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="10">
+            <VBox spacing="16" HBox.hgrow="ALWAYS">
+            <VBox styleClass="card" spacing="10">
                 <Label text="Printed header preview" styleClass="card-title"/>
 
                 <ImageView fx:id="logoPreview" fitWidth="120" fitHeight="120" preserveRatio="true"/>
@@ -66,9 +67,13 @@
                 <Label fx:id="previewAddress" styleClass="hint" wrapText="true"/>
                 <Label fx:id="previewContact" styleClass="hint" wrapText="true"/>
 
+            </VBox>
+
+            <VBox styleClass="card" spacing="6">
                 <Label text="Applicable rules" styleClass="card-title"/>
                 <Label styleClass="hint" wrapText="true"
                        text="PNG or JPG, at most 2 MB. The logo and the header come from this profile only; they cannot be changed while printing."/>
+            </VBox>
             </VBox>
         </HBox>
     </VBox>

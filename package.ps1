@@ -32,7 +32,7 @@
 [CmdletBinding()]
 param(
     [string]$WixBin = (Join-Path $env:LOCALAPPDATA 'cubs-tools\wix314'),
-    [string]$Version = '0.9.2',
+    [string]$Version = '0.9.3',
     [switch]$ImageOnly
 )
 

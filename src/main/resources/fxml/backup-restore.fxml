@@ -44,7 +44,9 @@
             <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="8">
                 <Label text="Restore" styleClass="card-title"/>
                 <Label styleClass="hint" wrapText="true"
-                       text="Replaces the database with a backup file. The current database is kept as a .before-restore copy, and the system restarts to apply the restore."/>
+                       text="Replaces the database with a backup file. The current database is kept as a .before-restore copy, and the system restarts to apply the restore. You will be asked to type a confirmation word first."/>
+                <Label styleClass="alert-error" wrapText="true" maxWidth="9999"
+                       text="Restoring replaces the whole database, not one record."/>
                 <Button fx:id="restoreButton" text="Restore from file" styleClass="button-secondary"
                         onAction="#onRestore" maxWidth="9999"/>
             </VBox>

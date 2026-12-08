@@ -22,12 +22,15 @@
     <Label styleClass="page-lede" wrapText="true" prefWidth="900"
            text="Every sign-in, failure, password change, account change and access-control change, read-only and kept for twelve months. No user can modify or delete a recorded action."/>
 
-    <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">
+    <VBox spacing="6" styleClass="toolbar">
+    <HBox spacing="10" alignment="CENTER_LEFT">
         <TextField fx:id="usernameField" promptText="User" prefWidth="160" onAction="#onSearch"/>
         <ComboBox fx:id="moduleField" prefWidth="190"/>
         <ComboBox fx:id="actionField" prefWidth="190"/>
         <DatePicker fx:id="fromField" promptText="From"/>
         <DatePicker fx:id="toField" promptText="To"/>
+    </HBox>
+    <HBox spacing="8" alignment="CENTER_LEFT">
         <Region HBox.hgrow="ALWAYS"/>
         <Button text="Clear" styleClass="button-secondary" onAction="#onClear"/>
         <Button text="Search" styleClass="button-primary" onAction="#onSearch"/>
@@ -40,6 +43,7 @@
             </tooltip>
         </Button>
     </HBox>
+    </VBox>
 
     <VBox styleClass="card" VBox.vgrow="ALWAYS">
         <TableView fx:id="table" VBox.vgrow="ALWAYS">

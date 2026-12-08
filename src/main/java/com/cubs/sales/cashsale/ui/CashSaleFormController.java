@@ -46,6 +46,7 @@ public class CashSaleFormController {
 
     @FXML private Label titleLabel;
     @FXML private Label subtitleLabel;
+    @FXML private Label modeLabel;
     @FXML private Label transferLabel;
     @FXML private Label alertLabel;
     @FXML private TextField numberField;
@@ -80,6 +81,9 @@ public class CashSaleFormController {
 
     /** False until Edit is pressed: the form opens read-only. */
     private boolean editingMode;
+
+    /** Form state as displayed, so an exit can tell whether work would be lost. */
+    private String baseline;
 
     private final CashSaleService cashSaleService;
     private final CustomerService customerService;
@@ -312,7 +316,12 @@ public class CashSaleFormController {
     private void applyMode() {
         if (formBody != null) {
             formBody.setDisable(!editingMode);
+        }        if (modeLabel != null) {
+            modeLabel.setText("View only - press Edit to change this document.");
+            modeLabel.setVisible(!editingMode);
+            modeLabel.setManaged(!editingMode);
         }
+        baseline = snapshot();
         boolean mayAdd = session.canAdd(ModuleCode.CASH_SALES);
         boolean mayEdit = session.canEdit(ModuleCode.CASH_SALES);
         boolean cancelled = editing != null && editing.getStatus() == SalesDocumentStatus.CANCELLED;
@@ -344,6 +353,9 @@ public class CashSaleFormController {
     /** Discards the changes and goes back to reading what is stored. */
     @FXML
     private void onCancelEdit() {
+        if (!confirmDiscard("Cancel")) {
+            return;
+        }
         if (editing == null) {
             onBack();
             return;
@@ -451,8 +463,41 @@ public class CashSaleFormController {
         }
     }
 
+    /** Everything the operator could lose, in one comparable string. */
+    private String snapshot() {
+        StringBuilder text = new StringBuilder();
+        text.append(numberField.getText()).append('|')
+                .append(dateField.getValue()).append('|')
+                .append(customerField.getValue()).append('|')
+                .append(customerNameField.getText()).append('|')
+                .append(items.size());
+        for (ItemInput item : items) {
+            text.append('|').append(item.description())
+                    .append(',').append(item.quantity())
+                    .append(',').append(item.unitPrice());
+        }
+        return text.toString();
+    }
+
+    /** Cancel and Back must not throw away typed work without asking. */
+    private boolean confirmDiscard(String action) {
+        if (baseline == null || baseline.equals(snapshot())) {
+            return true;
+        }
+        return Dialogs.confirm(windowOf(), "Discard changes?",
+                action + " will discard what you have changed on this form.");
+    }
+
+    private javafx.stage.Window windowOf() {
+        return numberField == null || numberField.getScene() == null
+                ? null
+                : numberField.getScene().getWindow();
+    }
     @FXML
     private void onBack() {
+        if (!confirmDiscard("Leaving this page")) {
+            return;
+        }
         router.showModule(ModuleCode.CASH_SALES);
     }
 

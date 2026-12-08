@@ -21,12 +21,15 @@
     <Label styleClass="page-lede" wrapText="true" prefWidth="1000"
            text="Every quotation, cash sale and payment in one read-only record. Nothing can be modified or deleted from this page."/>
 
-    <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">
+    <VBox spacing="6" styleClass="toolbar">
+    <HBox spacing="10" alignment="CENTER_LEFT">
         <DatePicker fx:id="fromField" promptText="From"/>
         <DatePicker fx:id="toField" promptText="To"/>
         <ComboBox fx:id="customerField" prefWidth="220"/>
         <ComboBox fx:id="typeField" prefWidth="150"/>
         <ComboBox fx:id="statusField" prefWidth="170"/>
+    </HBox>
+    <HBox spacing="8" alignment="CENTER_LEFT">
         <Region HBox.hgrow="ALWAYS"/>
         <Button text="Clear" styleClass="button-secondary" onAction="#onClear"/>
         <Button text="Search" styleClass="button-primary" onAction="#onSearch"/>
@@ -35,6 +38,7 @@
         <Button fx:id="printButton" text="Print" styleClass="button-secondary" onAction="#onPrint"/>
         <Button fx:id="previewButton" text="Preview" styleClass="button-secondary" onAction="#onPreview"/>
     </HBox>
+    </VBox>
 
     <VBox styleClass="card" VBox.vgrow="ALWAYS">
         <TableView fx:id="table" VBox.vgrow="ALWAYS">
