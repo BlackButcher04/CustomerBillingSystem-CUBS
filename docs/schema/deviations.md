@@ -187,3 +187,21 @@ action as supported.
 **Change:** pages are rasterised with PDFBox and printed through JavaFX, and the preview renders
 inside the application. A PDF association can no longer break either one. The print dialog is
 shown so the printer, copies and page range can be chosen.
+
+## The visual language follows the reference application, not the Figma file
+
+**Decision:** the owner asked for the density and layout of SQL Accounting. The approved Figma
+frames specify rounded cards, generous spacing and Inter typography. The classic stylesheet
+supersedes them for the work screens.
+
+**What changed:** a flat grey canvas, one-pixel bordered panels with no rounding or shadow, 10-11px
+type, bordered grids with grey headers, square buttons, and icon toolbars. The document forms now
+put their meta panel at the top right, the grid in the middle with a toolbar above it, and the
+totals along the bottom, which is the structure of the reference screens.
+
+**What this does not change:** the sign-in screen, first-run setup, the dashboard and the shell keep
+their own styling; only the controls they share were flattened.
+
+**Reversal:** `classic.css` is the last entry in `SceneRouter.STYLESHEETS`. Removing that one line
+restores the Figma appearance, because nothing else was edited to achieve it. The structural
+changes (meta panel, editable grid, totals band) would remain.

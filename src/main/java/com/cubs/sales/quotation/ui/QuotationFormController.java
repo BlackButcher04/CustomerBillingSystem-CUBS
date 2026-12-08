@@ -14,6 +14,7 @@ import com.cubs.masterdata.customer.ui.CustomerFormController;
 import com.cubs.core.print.DocumentPrinter;
 import com.cubs.reporting.print.DocumentPrintService;
 import com.cubs.sales.document.ItemInput;
+import com.cubs.sales.document.ui.LineRow;
 import com.cubs.sales.quotation.Quotation;
 import com.cubs.sales.quotation.QuotationService;
 import com.cubs.sales.transfer.TransferService;
@@ -68,19 +69,25 @@ public class QuotationFormController {
     @FXML private TextField itemUomField;
     @FXML private TextField itemQuantityField;
     @FXML private TextField itemPriceField;
-    @FXML private TableView<ItemInput> itemTable;
-    @FXML private TableColumn<ItemInput, String> colLineNo;
-    @FXML private TableColumn<ItemInput, String> colItemDescription;
-    @FXML private TableColumn<ItemInput, String> colItemUom;
-    @FXML private TableColumn<ItemInput, String> colItemQty;
-    @FXML private TableColumn<ItemInput, String> colItemPrice;
-    @FXML private TableColumn<ItemInput, String> colItemTotal;
+    @FXML private TableView<LineRow> itemTable;
+    @FXML private TableColumn<LineRow, String> colLineNo;
+    @FXML private TableColumn<LineRow, String> colItemDescription;
+    @FXML private TableColumn<LineRow, String> colItemUom;
+    @FXML private TableColumn<LineRow, String> colItemQty;
+    @FXML private TableColumn<LineRow, String> colItemPrice;
+    @FXML private TableColumn<LineRow, String> colItemTotal;
+    @FXML private Label lineCountLabel;
+    @FXML private Button addLineButton;
+    @FXML private Button removeLineButton;
+    @FXML private Label statusLabel;
 
     @FXML private Label subtotalLabel;
     @FXML private Label taxLabel;
     @FXML private Label totalLabel;
     @FXML private Button saveButton;
     @FXML private Button printButton;
+    @FXML private Button previewButton;
+    @FXML private Button savePdfButton;
     @FXML private Button transferButton;
     @FXML private Button deleteButton;
     @FXML private Button newButton;
@@ -101,7 +108,8 @@ public class QuotationFormController {
     private final DocumentPrinter documentPrinter;
     private final Errors errors;
 
-    private final ObservableList<ItemInput> items = FXCollections.observableArrayList();
+    /** Editable rows; converted to ItemInput only when the document is saved. */
+    private final ObservableList<LineRow> rows = FXCollections.observableArrayList();
     private Quotation editing;
 
     public QuotationFormController(QuotationService quotationService, CustomerService customerService,
@@ -123,16 +131,20 @@ public class QuotationFormController {
     private void initialize() {
         customerField.setConverter(customerConverter());
         colLineNo.setCellValueFactory(cell -> new SimpleStringProperty(
-                String.valueOf(items.indexOf(cell.getValue()) + 1)));
-        colItemDescription.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().description()));
-        colItemUom.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().uom()));
-        colItemQty.setCellValueFactory(cell -> new SimpleStringProperty(
-                Formats.quantity(cell.getValue().quantity())));
-        colItemPrice.setCellValueFactory(cell -> new SimpleStringProperty(
-                Formats.money(cell.getValue().unitPrice())));
-        colItemTotal.setCellValueFactory(cell -> new SimpleStringProperty(
-                Formats.money(lineTotal(cell.getValue()))));
-        itemTable.setItems(items);
+                String.valueOf(rows.indexOf(cell.getValue()) + 1)));
+
+        editableText(colItemDescription, "description");
+        editableText(colItemQty, "quantity");
+        editableText(colItemUom, "uom");
+        editableText(colItemPrice, "unitPrice");
+
+        colItemTotal.setCellValueFactory(cell -> cell.getValue().lineTotalBinding());
+        colItemTotal.setEditable(false);
+
+        itemTable.setItems(rows);
+        itemTable.setEditable(true);
+
+        applyIcons();
 
         addCustomerButton.setDisable(!session.canAdd(ModuleCode.CUSTOMER));
         customerField.valueProperty().addListener((observable, previous, next) -> showCustomer(next));
@@ -153,7 +165,8 @@ public class QuotationFormController {
         validUntilField.setValue(null);
         ref1Field.clear();
         ref2Field.clear();
-        items.clear();
+        rows.clear();
+        addBlankRow();
         customerNameField.clear();
         customerDetailsLabel.setText("");
         if (transferLabel != null) {
@@ -179,8 +192,8 @@ public class QuotationFormController {
         ref1Field.setText(quotation.getRef1());
         ref2Field.setText(quotation.getRef2());
 
-        items.setAll(quotation.getItems().stream()
-                .map(line -> new ItemInput(line.getDescription(), line.getUom(),
+        rows.setAll(quotation.getItems().stream()
+                .map(line -> new LineRow(line.getDescription(), line.getUom(),
                         line.getQuantity(), line.getUnitPrice()))
                 .toList());
         // The name on the document is the one it was issued under, which a later rename does not change.
@@ -276,30 +289,44 @@ public class QuotationFormController {
     @FXML
     private void onAddItem() {
         hideAlert();
-        try {
-            Integer quantity = Integer.valueOf(itemQuantityField.getText().trim());
-            BigDecimal price = new BigDecimal(itemPriceField.getText().trim());
-            items.add(new ItemInput(itemDescriptionField.getText(), itemUomField.getText(), quantity, price));
-
-            itemDescriptionField.clear();
-            itemQuantityField.clear();
-            itemPriceField.clear();
-            itemDescriptionField.requestFocus();
-            updateTotals();
-        } catch (NumberFormatException notANumber) {
-            showAlert("Enter a whole quantity and a price such as 12.50.");
-        }
+        LineRow row = addBlankRow();
+        itemTable.getSelectionModel().select(row);
+        itemTable.getFocusModel().focus(rows.indexOf(row), colItemDescription);
+        itemTable.edit(rows.indexOf(row), colItemDescription);
     }
 
     @FXML
     private void onRemoveItem() {
-        ItemInput selected = itemTable.getSelectionModel().getSelectedItem();
+        LineRow selected = itemTable.getSelectionModel().getSelectedItem();
         if (selected != null) {
-            items.remove(selected);
+            rows.remove(selected);
+            if (rows.isEmpty()) {
+                addBlankRow();
+            }
             updateTotals();
         }
     }
 
+    /** Icon glyphs, so the toolbars read like the reference screenshots. */
+    private void applyIcons() {
+        addLineButton.setGraphic(icon("fas-plus"));
+        removeLineButton.setGraphic(icon("fas-minus"));
+
+        newButton.setGraphic(icon("fas-file"));
+        editButton.setGraphic(icon("fas-pen"));
+        cancelButton.setGraphic(icon("fas-undo"));
+        saveButton.setGraphic(icon("fas-save"));
+        printButton.setGraphic(icon("fas-print"));
+        previewButton.setGraphic(icon("fas-eye"));
+        savePdfButton.setGraphic(icon("fas-file-pdf"));
+        deleteButton.setGraphic(icon("fas-trash"));
+    }
+
+    private static javafx.scene.Node icon(String literal) {
+        org.kordamp.ikonli.javafx.FontIcon glyph = new org.kordamp.ikonli.javafx.FontIcon(literal);
+        glyph.setIconSize(12);
+        return glyph;
+    }
     // ------------------------------------------------------------------ actions
 
     /** Read-only until Edit is pressed, which is the behaviour of the reference application. */
@@ -355,11 +382,13 @@ public class QuotationFormController {
                     dateField.getValue());
 
             if (editing == null) {
-                quotationService.create(form, List.copyOf(items));
+                quotationService.create(form, itemInputs());
             } else {
-                quotationService.update(editing.getDocumentId(), form, List.copyOf(items));
+                quotationService.update(editing.getDocumentId(), form, itemInputs());
             }
             onBack();
+        } catch (IllegalArgumentException badLine) {
+            showAlert(badLine.getMessage());
         } catch (CubsException failure) {
             showAlert(errors.describe(failure));
         } catch (RuntimeException unexpected) {
@@ -380,6 +409,8 @@ public class QuotationFormController {
         try {
             quotationService.delete(editing.getDocumentId());
             onBack();
+        } catch (IllegalArgumentException badLine) {
+            showAlert(badLine.getMessage());
         } catch (CubsException failure) {
             showAlert(errors.describe(failure));
         }
@@ -455,21 +486,58 @@ public class QuotationFormController {
 
     // ------------------------------------------------------------------ state
 
-    private BigDecimal lineTotal(ItemInput item) {
-        if (item.quantity() == null || item.unitPrice() == null) {
-            return BigDecimal.ZERO;
+    /** One editable column, fed from the row property and written back on commit. */
+    private void editableText(TableColumn<LineRow, String> column, String field) {
+        column.setCellFactory(javafx.scene.control.cell.TextFieldTableCell.forTableColumn());
+        column.setOnEditCommit(event -> {
+            LineRow row = event.getRowValue();
+            String value = event.getNewValue() == null ? "" : event.getNewValue();
+            switch (field) {
+                case "description" -> row.descriptionProperty().set(value);
+                case "quantity" -> row.quantityProperty().set(value);
+                case "uom" -> row.uomProperty().set(value);
+                case "unitPrice" -> row.unitPriceProperty().set(value);
+                default -> { }
+            }
+            updateTotals();
+        });
+    }
+
+    private LineRow addBlankRow() {
+        LineRow row = new LineRow();
+        rows.add(row);
+        return row;
+    }
+
+    /** Rows that hold something, converted for the service. */
+    private java.util.List<ItemInput> itemInputs() {
+        java.util.List<ItemInput> inputs = new java.util.ArrayList<>();
+        for (LineRow row : rows) {
+            if (!row.isBlank()) {
+                inputs.add(row.toItemInput());
+            }
         }
-        return item.unitPrice().multiply(BigDecimal.valueOf(item.quantity()));
+        return inputs;
     }
 
     private void updateTotals() {
-        BigDecimal subtotal = items.stream()
-                .map(this::lineTotal)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal subtotal = BigDecimal.ZERO;
+        for (LineRow row : rows) {
+            Integer quantity = row.quantityValue();
+            BigDecimal price = row.priceValue();
+            if (quantity != null && price != null && !row.isBlank()) {
+                subtotal = subtotal.add(price.multiply(BigDecimal.valueOf(quantity)));
+            }
+        }
         subtotalLabel.setText(Formats.money(subtotal));
         // The specification defines no tax rule, so the line is shown and stays at zero.
         taxLabel.setText(Formats.money(BigDecimal.ZERO));
         totalLabel.setText(Formats.money(subtotal));
+
+        if (lineCountLabel != null) {
+            int filled = (int) rows.stream().filter(row -> !row.isBlank()).count();
+            lineCountLabel.setText(filled + (filled == 1 ? " line" : " lines"));
+        }
     }
 
     private void updateActions() {
