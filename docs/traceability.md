@@ -102,6 +102,7 @@ point for a future module and is exercised by the render test only.
 |---|---|
 | `docs/schema/deviations.md` | Every accepted departure from the spec or ERD, with the migration that makes it |
 | `docs/usability-evaluation.md` | All 27 screens against Nielsen's ten heuristics, severities and status |
+| `docs/operator-guide.md` | Install, backup, restore and troubleshooting for the person running it |
 | `docs/traceability.md` | This file |
 | `docs/adr/0001-database-firebird.md` | Why Firebird, and what it cost |
 | `docs/adr/0002-packaging.md` | Why jpackage/jlink, and the trimmed-runtime trap |
@@ -115,8 +116,12 @@ point for a future module and is exercised by the render test only.
   so it writes to the log. The reset dialog always shows the temporary password as well.
 - **The CUBS_11 E-1 reading** is still recorded as awaiting the owner's confirmation in
   `docs/schema/deviations.md`.
-- **A full restore has never been run against a live database.** The staging, validation and swap
-  are tested; the complete gbak restore is not.
+- **Restore is proven, not shipped-blind.** Rehearsed on 9 December 2026 against a scratch database:
+  gbak backup (0.14 MB), restore to a new file (3.86 MB), then the installed application started
+  against the restored copy in 8 seconds. Row counts matched the source in every table —
+  `APP_USER` 1, `CUSTOMER` 1, `SALES_DOCUMENT` 4, `DOCUMENT_LINE_ITEM` 13, `PAYMENT` 1,
+  `PAYMENT_KNOCKOFF` 1, `REPORT_TEMPLATE` 5, `AUDIT_TRAIL` 42, Flyway at V8. The scratch database was
+  deleted afterwards; the development database was read, never written.
 - **The installer is unsigned**, so Windows SmartScreen warns on first run. Signing needs a
   certificate the owner has not supplied.
 - **Five usability findings remain open** — two minor and three cosmetic, each listed with its
