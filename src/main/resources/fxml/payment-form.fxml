@@ -12,7 +12,13 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- CUBS_05 Knockoff Payment, dedicated form page: the knock-off grid gets the room it needs. -->
+<!--
+    CUBS_05 Knockoff Payment.
+
+    Standard form anatomy, shared with every other form in the system:
+      header, then a left column of data cards, then a rail of
+      Summary -> Actions -> Applicable rules.
+-->
 <ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.cubs.sales.payment.ui.PaymentFormController"
             fitToWidth="true" styleClass="page-scroll">
@@ -27,18 +33,19 @@
 
         <HBox spacing="16" alignment="TOP_LEFT">
 
-            <VBox spacing="16" HBox.hgrow="ALWAYS">
+            <VBox fx:id="formBody" spacing="16" HBox.hgrow="ALWAYS">
 
                 <VBox styleClass="card" spacing="4">
                     <Label text="Receipt" styleClass="card-title"/>
                     <HBox spacing="12">
                         <VBox spacing="2" HBox.hgrow="ALWAYS">
                             <Label text="Customer" styleClass="field-label"/>
-                            <ComboBox fx:id="customerField" prefWidth="420"/>
+                            <ComboBox fx:id="customerField" promptText="Choose a customer"
+                                      maxWidth="9999"/>
                         </VBox>
                         <VBox spacing="2">
                             <Label text="Payment type" styleClass="field-label"/>
-                            <ComboBox fx:id="typeField" prefWidth="200"/>
+                            <ComboBox fx:id="typeField" prefWidth="180"/>
                         </VBox>
                         <VBox spacing="2">
                             <Label text="Date" styleClass="field-label"/>
@@ -49,11 +56,11 @@
                     <TextField fx:id="descriptionField" promptText="Payments"/>
                 </VBox>
 
-                <VBox styleClass="card" spacing="4">
+                <VBox styleClass="card" spacing="4" VBox.vgrow="ALWAYS">
                     <Label text="Knock off bills" styleClass="card-title"/>
                     <Label styleClass="hint" wrapText="true"
-                           text="Bills that still owe money, oldest first. Tick the ones this payment settles; the specification requires an exact match, so an amount above the ticked outstanding is refused rather than carried forward."/>
-                    <TableView fx:id="billTable" prefHeight="300">
+                           text="Bills that still owe money, oldest first. Tick the ones this payment settles."/>
+                    <TableView fx:id="billTable" prefHeight="300" VBox.vgrow="ALWAYS">
                         <columns>
                             <TableColumn fx:id="colPick" text="" prefWidth="40"/>
                             <TableColumn fx:id="colBillNumber" text="Bill no." prefWidth="180"/>
@@ -65,21 +72,30 @@
                 </VBox>
             </VBox>
 
-            <VBox spacing="16" prefWidth="300" minWidth="300">
+            <VBox spacing="16" prefWidth="280" minWidth="280">
 
                 <VBox styleClass="card" spacing="6">
                     <Label text="Amount" styleClass="card-title"/>
-                    <Label text="Selected outstanding" styleClass="field-label"/>
-                    <Label fx:id="selectedOutstandingLabel" styleClass="kv-value" text="RM 0.00"/>
+                    <HBox spacing="8">
+                        <Label text="Selected outstanding" styleClass="kv-label"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="selectedOutstandingLabel" styleClass="kv-value" text="RM 0.00"/>
+                    </HBox>
                     <Label text="Cash received" styleClass="field-label"/>
                     <TextField fx:id="amountField" promptText="0.00"/>
                     <Label fx:id="changeLabel" styleClass="preview-number-ok" text=""/>
-                    <Label styleClass="hint" wrapText="true"
-                           text="Only the bill outstanding is recorded. Anything above it is change handed back, so the payment can never exceed what is owed."/>
                 </VBox>
 
                 <VBox styleClass="card" spacing="8">
                     <Label text="Actions" styleClass="card-title"/>
+                    <HBox spacing="6">
+                        <Button fx:id="newButton" text="New" styleClass="button-secondary"
+                                onAction="#onNewDocument" HBox.hgrow="ALWAYS" maxWidth="9999"/>
+                        <Button fx:id="editButton" text="Edit" styleClass="button-secondary"
+                                onAction="#onEditDocument" HBox.hgrow="ALWAYS" maxWidth="9999"/>
+                        <Button fx:id="cancelButton" text="Cancel" styleClass="button-ghost"
+                                onAction="#onCancelEdit" HBox.hgrow="ALWAYS" maxWidth="9999"/>
+                    </HBox>
                     <Button fx:id="saveButton" text="Save payment" styleClass="button-primary"
                             onAction="#onSave" maxWidth="9999"/>
                     <Button fx:id="printButton" text="Print" styleClass="button-secondary"
@@ -90,7 +106,14 @@
                             onAction="#onPrintPdf" maxWidth="9999"/>
                     <Button fx:id="deleteButton" text="Delete" styleClass="button-secondary"
                             onAction="#onDelete" maxWidth="9999"/>
-                    <Button text="Back to list" styleClass="button-ghost" onAction="#onBack" maxWidth="9999"/>
+                    <Button text="Back to list" styleClass="button-ghost" onAction="#onBack"
+                            maxWidth="9999"/>
+                </VBox>
+
+                <VBox styleClass="card" spacing="6">
+                    <Label text="Applicable rules" styleClass="card-title"/>
+                    <Label styleClass="hint" wrapText="true"
+                           text="Only the bill outstanding is recorded. Anything above it is change handed back, so the payment can never exceed what is owed. A payment needs a type, an amount and at least one ticked bill."/>
                 </VBox>
             </VBox>
         </HBox>

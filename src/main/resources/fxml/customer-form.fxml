@@ -70,15 +70,19 @@
 
                 <Label fx:id="metaLabel" styleClass="hint" wrapText="true"/>
             </VBox>
-
-            <VBox styleClass="card" prefWidth="260" minWidth="260" spacing="8">
+            <VBox spacing="16" prefWidth="260" minWidth="260">
+            <VBox styleClass="card" spacing="8">
                 <Label text="Actions" styleClass="card-title"/>
                 <Button fx:id="saveButton" text="Save customer" styleClass="button-primary"
                         onAction="#onSave" maxWidth="9999"/>
                 <Button text="Cancel" styleClass="button-secondary" onAction="#onCancel" maxWidth="9999"/>
-                <Region VBox.vgrow="ALWAYS"/>
+            </VBox>
+
+            <VBox styleClass="card" spacing="6">
+                <Label text="Applicable rules" styleClass="card-title"/>
                 <Label styleClass="hint" wrapText="true"
                        text="Only the customer name is required. A customer is deactivated rather than deleted, so documents that refer to it keep reading correctly."/>
+            </VBox>
             </VBox>
         </HBox>
     </VBox>

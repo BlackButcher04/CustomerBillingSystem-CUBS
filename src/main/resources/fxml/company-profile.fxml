@@ -49,6 +49,7 @@
                     <Button fx:id="clearLogoButton" text="Clear" styleClass="button-ghost" onAction="#onClearLogo"/>
                 </HBox>
 
+                <Label text="Actions" styleClass="card-title"/>
                 <HBox spacing="8" styleClass="form-actions">
                     <Button fx:id="saveButton" text="Save profile" styleClass="button-primary" onAction="#onSave"/>
                     <Button text="Reload" styleClass="button-secondary" onAction="#onReload"/>
@@ -65,7 +66,7 @@
                 <Label fx:id="previewAddress" styleClass="hint" wrapText="true"/>
                 <Label fx:id="previewContact" styleClass="hint" wrapText="true"/>
 
-                <Region VBox.vgrow="ALWAYS"/>
+                <Label text="Applicable rules" styleClass="card-title"/>
                 <Label styleClass="hint" wrapText="true"
                        text="PNG or JPG, at most 2 MB. The logo and the header come from this profile only; they cannot be changed while printing."/>
             </VBox>

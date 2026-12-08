@@ -63,15 +63,19 @@
 
                 <Label fx:id="metaLabel" styleClass="hint" wrapText="true"/>
             </VBox>
-
-            <VBox styleClass="card" prefWidth="270" minWidth="270" spacing="8">
+            <VBox spacing="16" prefWidth="270" minWidth="270">
+            <VBox styleClass="card" spacing="8">
                 <Label text="Actions" styleClass="card-title"/>
                 <Button fx:id="saveButton" text="Save user" styleClass="button-primary"
                         onAction="#onSave" maxWidth="9999"/>
                 <Button text="Back to list" styleClass="button-ghost" onAction="#onBack" maxWidth="9999"/>
-                <Region VBox.vgrow="ALWAYS"/>
+            </VBox>
+
+            <VBox styleClass="card" spacing="6">
+                <Label text="Applicable rules" styleClass="card-title"/>
                 <Label styleClass="hint" wrapText="true"
                        text="An account is deactivated, never deleted: documents and audit records point at it forever. A forgotten password is reset from the list, which issues a new temporary one."/>
+            </VBox>
             </VBox>
         </HBox>
     </VBox>

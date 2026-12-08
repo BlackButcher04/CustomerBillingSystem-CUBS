@@ -102,6 +102,13 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     @FXML private Button saveButton;
     @FXML private Button printButton;
     @FXML private Button deleteButton;
+    @FXML private Button newButton;
+    @FXML private Button editButton;
+    @FXML private Button cancelButton;
+    @FXML private javafx.scene.layout.VBox formBody;
+
+    /** False until Edit is pressed, so a saved payment opens read-only. */
+    private boolean editingMode;
 
     private final PaymentService paymentService;
     private final CashSaleService cashSaleService;
@@ -153,6 +160,7 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
 
     public void startNew() {
         editing = null;
+        editingMode = true;
         titleLabel.setText("New payment");
         subtitleLabel.setText("Tick the bills this payment settles. Bills appear oldest first.");
         // Without this the picker is empty on a new payment and no customer can be chosen.
@@ -168,6 +176,7 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         updateSelectedOutstanding();
         hideAlert();
         updateActions();
+        applyMode();
     }
 
     /**
@@ -179,6 +188,7 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
      */
     public void startForBill(Integer cashSaleId) {
         startNew();
+        editingMode = true;
         CashSale bill = cashSaleService.load(cashSaleId);
 
         titleLabel.setText("Payment for " + bill.getDocumentNumber());
@@ -199,6 +209,7 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
 
     public void startEdit(Payment payment) {
         editing = payment;
+        editingMode = false;
         titleLabel.setText("Payment " + payment.getDocumentNumber());
         subtitleLabel.setText("Deleting this payment reverses the amount from the bills it knocked off.");
         reloadCustomers();
@@ -219,6 +230,7 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         updateSelectedOutstanding();
         hideAlert();
         updateActions();
+        applyMode();
     }
 
     private void reloadCustomers() {
@@ -318,9 +330,50 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         boolean ready = typeField.getValue() != null
                 && received().signum() > 0
                 && selectedOutstanding().signum() > 0;
-        saveButton.setDisable(!permitted || !ready);
+        saveButton.setDisable(!editingMode || !permitted || !ready);
     }
 
+    /** Read-only until Edit is pressed, the same as every other transactional form. */
+    private void applyMode() {
+        if (formBody != null) {
+            formBody.setDisable(!editingMode);
+        }
+        boolean mayAdd = session.canAdd(ModuleCode.PAYMENT);
+        boolean mayEdit = session.canEdit(ModuleCode.PAYMENT);
+
+        if (newButton != null) {
+            newButton.setDisable(!mayAdd);
+        }
+        if (editButton != null) {
+            editButton.setDisable(editingMode || editing == null || !mayEdit);
+        }
+        if (cancelButton != null) {
+            cancelButton.setDisable(!editingMode);
+        }
+        updateSaveState();
+    }
+
+    @FXML
+    private void onNewDocument() {
+        startNew();
+        applyMode();
+    }
+
+    @FXML
+    private void onEditDocument() {
+        editingMode = true;
+        applyMode();
+    }
+
+    /** Discards the changes and goes back to reading what is stored. */
+    @FXML
+    private void onCancelEdit() {
+        if (editing == null) {
+            onBack();
+            return;
+        }
+        startEdit(paymentService.load(editing.getPaymentId()));
+    }
     // ------------------------------------------------------------------ actions
 
     @FXML
@@ -439,10 +492,14 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     @FXML
     private void onBack() {
         // In a modal, closing is the exit; the cash sale underneath stays where it was.
-        if (stage != null) {
+        // isShowing matters: this controller is a singleton, so a stage from an earlier modal
+        // is still referenced when the form is opened as a page, and closing it did nothing.
+        if (stage != null && stage.isShowing()) {
             stage.close();
+            stage = null;
             return;
         }
+        stage = null;
         router.showModule(ModuleCode.PAYMENT);
     }
 
