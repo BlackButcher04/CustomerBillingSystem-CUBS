@@ -28,7 +28,11 @@
 
     <VBox styleClass="card" VBox.vgrow="ALWAYS">
         <TableView fx:id="table" VBox.vgrow="ALWAYS">
-            <columns>
+            
+                    <placeholder>
+                        <Label text="Nothing left to transfer on this quotation." styleClass="hint" wrapText="true"/>
+                    </placeholder>
+                <columns>
                 <TableColumn fx:id="colLine" text="Line" prefWidth="60"/>
                 <TableColumn fx:id="colDescription" text="Description" prefWidth="240"/>
                 <TableColumn fx:id="colRemaining" text="Remaining" prefWidth="100"/>

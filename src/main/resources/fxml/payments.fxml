@@ -29,7 +29,11 @@
 
     <VBox styleClass="card" VBox.vgrow="ALWAYS">
         <TableView fx:id="table" VBox.vgrow="ALWAYS">
-            <columns>
+            
+                    <placeholder>
+                        <Label text="No payments yet. One is recorded by knocking off an outstanding bill." styleClass="hint" wrapText="true"/>
+                    </placeholder>
+                <columns>
                 <TableColumn fx:id="colNumber" text="Receipt no." prefWidth="180"/>
                 <TableColumn fx:id="colDate" text="Date" prefWidth="110"/>
                 <TableColumn fx:id="colCustomer" text="Customer" prefWidth="280"/>

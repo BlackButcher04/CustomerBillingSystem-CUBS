@@ -32,7 +32,11 @@
 
     <VBox styleClass="card" VBox.vgrow="ALWAYS">
         <TableView fx:id="table" VBox.vgrow="ALWAYS">
-            <columns>
+            
+                    <placeholder>
+                        <Label text="Only the administrator exists so far. Use New user to add one." styleClass="hint" wrapText="true"/>
+                    </placeholder>
+                <columns>
                 <TableColumn fx:id="colUsername" text="Username" prefWidth="160"/>
                 <TableColumn fx:id="colFullName" text="Full name" prefWidth="240"/>
                 <TableColumn fx:id="colEmail" text="E-mail" prefWidth="230"/>

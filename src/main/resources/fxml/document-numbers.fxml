@@ -26,7 +26,11 @@
 
     <VBox styleClass="card" VBox.vgrow="ALWAYS">
         <TableView fx:id="table" VBox.vgrow="ALWAYS">
-            <columns>
+            
+                    <placeholder>
+                        <Label text="No formats yet. Use New format to add one." styleClass="hint" wrapText="true"/>
+                    </placeholder>
+                <columns>
                 <TableColumn fx:id="colType" text="Document type" prefWidth="200"/>
                 <TableColumn fx:id="colPrefix" text="Prefix" prefWidth="120"/>
                 <TableColumn fx:id="colFormat" text="Format" prefWidth="320"/>

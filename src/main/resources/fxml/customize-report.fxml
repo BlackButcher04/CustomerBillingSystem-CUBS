@@ -80,16 +80,16 @@
             <Label styleClass="hint" wrapText="true"
                    text="Grouping orders the records by that field first; sorting then orders them within each group. Neither changes which columns print."/>
 
-            <Label text="Applicable rules" styleClass="card-title"/>
-            <Label styleClass="hint" wrapText="true"
-                   text="Saving while a system layout is selected creates your own copy; the system layout itself is never changed."/>
-
             <Label text="Actions" styleClass="card-title"/>
             <HBox spacing="8" styleClass="form-actions">
                 <Button fx:id="saveAsNewButton" text="Save as new template" styleClass="button-primary" onAction="#onSaveAsNew"/>
                 <Button fx:id="previewButton" text="Preview" styleClass="button-secondary" onAction="#onPreview"/>
                 <Button fx:id="saveButton" text="Save" styleClass="button-secondary" onAction="#onSave"/>
             </HBox>
+
+            <Label text="Applicable rules" styleClass="card-title"/>
+            <Label styleClass="hint" wrapText="true"
+                   text="Saving while a system layout is selected creates your own copy; the system layout itself is never changed."/>
         </VBox>
     </HBox>
 </VBox>

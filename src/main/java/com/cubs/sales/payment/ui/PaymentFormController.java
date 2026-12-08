@@ -269,7 +269,9 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     }
 
     private void updateSelectedOutstanding() {
-        selectedOutstandingLabel.setText(Formats.money(selectedOutstanding()));
+        boolean anyTicked = billTable.getItems().stream()
+                .anyMatch(row -> row.selectedProperty().get());
+        selectedOutstandingLabel.setText(anyTicked ? Formats.money(selectedOutstanding()) : "-");
         updateChange();
         updateSaveState();
     }

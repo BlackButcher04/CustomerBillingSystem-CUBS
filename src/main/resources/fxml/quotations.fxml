@@ -31,7 +31,11 @@
 
     <VBox styleClass="card" VBox.vgrow="ALWAYS">
         <TableView fx:id="table" VBox.vgrow="ALWAYS">
-            <columns>
+            
+                    <placeholder>
+                        <Label text="No quotations yet. Use New quotation to start one." styleClass="hint" wrapText="true"/>
+                    </placeholder>
+                <columns>
                 <TableColumn fx:id="colNumber" text="Number" prefWidth="180"/>
                 <TableColumn fx:id="colDate" text="Date" prefWidth="110"/>
                 <TableColumn fx:id="colCustomer" text="Customer" prefWidth="260"/>
