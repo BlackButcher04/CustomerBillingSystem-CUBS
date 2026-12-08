@@ -33,7 +33,7 @@ element rather than a design node. There is no node ID to cite.
 | 8 | Dashboard · cards and lede | 1 Status | 2 | Called itself the M0 scaffold; claimed 1 of 14 use cases | **Fixed 0.9.3** |
 | 9 | Company Profile · preview card | 4 Consistency | 2 | Rules heading landed inside the printed-header preview | **Fixed 0.9.3** |
 | 10 | Customize Report · right pane | 4 Consistency | 2 | Headings read Rules then Actions, inverted against every other form | Fixed 0.9.4 |
-| 11 | Lists · bottom-left buttons | 1 Status | 2 | Open / Deactivate disabled with nothing selected, no explanation | Fixed 0.9.4 — hint line |
+| 11 | Lists · bottom-left buttons | 1 Status | 2 | Open / Deactivate disabled with nothing selected, no explanation | Open |
 | 12 | Access Control · Save | 4 Consistency | 2 | Save role rights detached from the matrix it submits | Open |
 | 13 | Placeholder · body | 1 Status | 2 | Stale "CUBS_03 — not built yet" copy | **Withdrawn** — unreachable; harness artifact |
 | 14 | Change password · form | 3 Control | 2 | No way back and no statement that the change is mandatory | Fixed 0.9.4 |

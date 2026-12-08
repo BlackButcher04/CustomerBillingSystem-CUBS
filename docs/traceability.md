@@ -1,19 +1,19 @@
 # Traceability — use case → code → screen → test
 
 Every use case in `Use Case Spec.docx` maps to one package, design frames, and a test that
-proves it. Frame IDs are from the approved Figma file `v3yyb7IsxMpyLmb5Vu9zc7`
-(recorded in `design-change-log.md`).
+proves it. Frame IDs are from the approved Figma file `v3yyb7IsxMpyLmb5Vu9zc7`.
 
-Status: **all fourteen use cases are implemented and covered by the suite.** Version 0.7.3.
-The suite totals 161 tests; the counts below are per class.
+Status: **all fourteen use cases are implemented and covered by the suite.**
+Current version **0.9.4**; the suite totals **170 tests**. Counts below are per class, taken
+from `target/surefire-reports`, not estimated.
 
 | Use case | Package | Design frames | Tests | Status |
 |---|---|---|---|---|
 | CUBS_01 Login User | `iam.auth` | `2:35`, `2:60`, `10:923`, `2:116` | `AuthServiceTest` (12), `PasswordPolicyTest` (6), `FirstRunServiceTest` (5) | **done** |
 | CUBS_02 Manage Customer | `masterdata.customer` | `2:150`, `6:218` | `MasterDataServiceTest` (15) | **done** |
 | CUBS_03 Open Quotation | `sales.quotation` | `2:593`, `6:370`, `7:264` | `SalesDocumentTest` (25) | **done** |
-| CUBS_04 Open Cash Sales | `sales.cashsale` | `2:789`, `6:534` | `SalesDocumentTest` (25) | **done** |
-| CUBS_05 Knockoff Payment | `sales.payment` | `2:962`, `7:600` | `PaymentTest` (12) | **done** |
+| CUBS_04 Open Cash Sales | `sales.cashsale` | `2:789`, `6:534` | `SalesDocumentTest` (25) | **done** — with the payment prompt, see below |
+| CUBS_05 Knockoff Payment | `sales.payment` | `2:962`, `7:600` | `PaymentTest` (14) | **done** |
 | CUBS_06 View Sales History | `reporting.history` | `6:698`, `7:701` | `SalesHistoryTest` (6) | **done** — Excel and PDF export |
 | CUBS_07 Manage User | `iam.user` | `9:363`, `9:542`, `9:646` | `UiSmokeTest.rendersUsers`, `rendersUserForm` | **done** |
 | CUBS_08 Manage Payment Type | `masterdata.paymenttype` | `9:663` | `MasterDataServiceTest` (15) | **done** |
@@ -22,11 +22,45 @@ The suite totals 161 tests; the counts below are per class.
 | CUBS_11 Manage User Access Control | `iam.access` | `9:1072` | `AccessControlServiceTest` (7) | **done** — one reading open, see deviations |
 | CUBS_12 View Audit Trail | `iam.audit` | `9:1272` | `UiSmokeTest.rendersAuditTrail` | **done** — Excel and PDF export |
 | CUBS_13 Transfer Quotation | `sales.transfer` | `7:431` | `SalesDocumentTest.transferRecordsTheLinkBothWays` | **done** — link recorded in V7 |
-| CUBS_14 Customize Report | `reporting.template` | `9:1718` | `ReportTemplateTest` (11), `DocumentPrintTest` (5) | **done** — preview, print, PDF, grouping and sorting |
+| CUBS_14 Customize Report | `reporting.template` | `9:1718` | `ReportTemplateTest` (11), `DocumentPrintTest` (7) | **done** — preview, print, PDF, grouping and sorting |
+
+Support classes: `CubsApplicationTests` (6) guards the schema, module codes and seed data;
+`FormatsTest` (5) the money, quantity and date formatting; `DatabaseBackupTest` (5) backup,
+staging and restore validation; `UiSmokeTest` (30) renders every screen.
+
+## Behaviour added after the specification
+
+The specification describes what each use case does; several behaviours were added afterwards at
+the owner's request and are part of the delivered system. Each has a record where the detail lives.
+
+| Behaviour | Version | Where recorded |
+|---|---|---|
+| Documents are **cancelled**, never deleted; a cancelled bill leaves the outstanding list | 0.8.0 | `deviations.md` (V8), `SalesDocumentStatus` |
+| Saving a **cash sale prompts for payment** straight away | 0.8.0 | `CashSaleFormController`, `PaymentFormController.startForBill` |
+| A payment records **only the bill's outstanding**; anything above it is change | 0.8.0 | `deviations.md` (E-3 cap) |
+| Saved documents open **read-only** until Edit is pressed; New / Edit / Cancel on every document | 0.8.0 | form controllers, `applyMode()` |
+| **Printing** rasterises the PDF and sends it through JavaFX, with a printer chooser and an in-app preview | 0.8.0 | `DocumentPrinter`, `DocumentPrintService` |
+| **Discard guard** on Cancel and Back; a view-only line on locked documents | 0.9.3 | `docs/usability-evaluation.md` |
+| **Empty states, toolbar layout and copy** fixes from the usability evaluation | 0.9.3, 0.9.4 | `docs/usability-evaluation.md` |
+
+## Interface history — read this before restyling
+
+The screens were redesigned twice and both attempts were withdrawn. What ships today is the
+**approved Figma look** (cards, cobalt accents, generous spacing) with the 0.8.0 layout.
+
+| Attempt | Version | Outcome |
+|---|---|---|
+| Dense "classic accounting" skin, flat panels and grey grids | 0.9.0 | Withdrawn at 0.9.1 — the owner found it less convenient to use |
+| Invoice-editor layout with tabs and in-grid editing | never released | Abandoned during 0.9.0: a line only committed on Enter, so half-typed work was lost |
+
+Both remain reachable in history — `git show 2410641` for the classic skin, and the commit after
+it for the editor layout — so a future attempt can start from working code instead of a blank page.
+The lesson worth keeping: the owner judged the **layout** acceptable and the **skin** not, so
+visual changes should be proposed separately from structural ones.
 
 ## Screens delivered
 
-Every list screen has a form on its own page, which is how the design frames draw them.
+Every list screen has its form on its own page, which is how the design frames draw them.
 
 | Screen | FXML | Test | Screenshot |
 |---|---|---|---|
@@ -58,18 +92,20 @@ Every list screen has a form on its own page, which is how the design frames dra
 | Backup and restore, before sign-in | `backup-restore.fxml` | `rendersBackupRestore` | `target/ui/backup-restore.png` |
 | Module placeholder | `placeholder.fxml` | `rendersPlaceholder` | `target/ui/placeholder.png` |
 
-## Capabilities added beyond the specification
+The placeholder screen is **not reachable**: every `ModuleCode` has its own case in
+`SceneRouter.viewFor`, so nothing falls through to the default branch. It stays as the landing
+point for a future module and is exercised by the render test only.
 
-These are not use cases in `Use Case Spec.docx`. Each has a record in
-`docs/schema/deviations.md`.
+## Reference documents
 
-| Capability | Version | Note |
-|---|---|---|
-| Backup and restore with gbak | 0.7.0 | Before sign-in, at the owner's decision |
-| Customer snapshot on documents (V3, V4) | 0.6.5 | A document keeps the name it was issued under |
-| Customer phone optional (V5) | 0.6.9 | The name is the only compulsory field |
-| Discount lines (V6) | 0.6.10 | A negative unit price; totals stay non-negative |
-| Transfer provenance (V7) | 0.6.12 | A quotation names its bills and a bill its quotation |
+| Document | Holds |
+|---|---|
+| `docs/schema/deviations.md` | Every accepted departure from the spec or ERD, with the migration that makes it |
+| `docs/usability-evaluation.md` | All 27 screens against Nielsen's ten heuristics, severities and status |
+| `docs/traceability.md` | This file |
+| `docs/adr/0001-database-firebird.md` | Why Firebird, and what it cost |
+| `docs/adr/0002-packaging.md` | Why jpackage/jlink, and the trimmed-runtime trap |
+| `docs/ERD-CUBS-Page-3.jpg` | The ERD as supplied |
 
 ## Still outstanding
 
@@ -79,16 +115,24 @@ These are not use cases in `Use Case Spec.docx`. Each has a record in
   so it writes to the log. The reset dialog always shows the temporary password as well.
 - **The CUBS_11 E-1 reading** is still recorded as awaiting the owner's confirmation in
   `docs/schema/deviations.md`.
-- **A full restore has never been run against a live database.** The staging and swap are tested;
-  the complete gbak restore is not.
+- **A full restore has never been run against a live database.** The staging, validation and swap
+  are tested; the complete gbak restore is not.
+- **The installer is unsigned**, so Windows SmartScreen warns on first run. Signing needs a
+  certificate the owner has not supplied.
+- **Five usability findings remain open** — two minor and three cosmetic, each listed with its
+  screen and fix in `docs/usability-evaluation.md`. They are deliberately left until those screens
+  are next touched.
 
 ## Build guard
 
-`package.ps1` now verifies the **trimmed** runtime before reporting success: a
-`--self-test` mode in `CubsLauncher` loads every class the application needs, then the
-build launches the app and requires a window titled `CUBS`. This exists because release 0.7.1
-shipped a runtime missing `java.scripting` and could not start, while every test passed on
-the development JDK.
+`package.ps1` verifies the **trimmed** runtime before reporting success: a `--self-test` mode in
+`CubsLauncher` exercises fourteen probes (JavaFX, OpenPDF, PDFBox, POI, javamail, Firebird, BCrypt,
+Spring, and the `jdk.crypto.ec`, `java.scripting`, `java.net.http`, `java.security.sasl` modules),
+then the build launches the application and requires a window titled `CUBS`.
+
+This exists because release 0.7.1 shipped a runtime missing `java.scripting` and could not start,
+while every test passed on the development JDK. Green tests on a full JDK say nothing about the
+trimmed runtime.
 
 ## Vocabulary note
 
@@ -103,3 +147,15 @@ module, because they are not one of the 13 modules.
 `module_code` values written by `V2__seed.sql`.
 `CubsApplicationTests.moduleCodesAndSeedDoNotDrift` fails the build if either side changes
 without the other.
+
+## Schema migrations
+
+| Version | Purpose |
+|---|---|
+| V1 | The ERD as specified |
+| V2 | Seed data: 13 modules, roles, rights, document formats, payment types |
+| V3, V4 | Customer snapshot on documents |
+| V5 | Customer phone becomes optional |
+| V6 | Negative unit price, so a discount is a line |
+| V7 | Transfer provenance between a quotation and its bills |
+| V8 | `CANCELLED` added to the status constraint |
