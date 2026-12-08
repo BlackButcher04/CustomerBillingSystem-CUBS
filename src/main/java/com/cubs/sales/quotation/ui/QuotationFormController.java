@@ -307,7 +307,14 @@ public class QuotationFormController {
     // ------------------------------------------------------------------ actions
 
     /** Read-only until Edit is pressed, which is the behaviour of the reference application. */
+    /** Keeps the shell header in step with the record on screen. */
+    private void refreshHeader() {
+        String title = titleLabel == null ? "" : titleLabel.getText();
+        String detail = subtitleLabel == null ? "" : subtitleLabel.getText();
+        router.updateHeader(title, detail);
+    }
     private void applyMode() {
+        refreshHeader();
         if (formBody != null) {
             formBody.setDisable(!editingMode);
         }        if (modeLabel != null) {

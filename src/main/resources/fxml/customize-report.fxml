@@ -15,9 +15,9 @@
       fx:controller="com.cubs.reporting.template.ui.CustomizeReportController"
       styleClass="page">
 
-    <Label text="SALES" styleClass="page-eyebrow"/>
-    <Label text="Customize Report" styleClass="page-h1"/>
-    <Label styleClass="page-lede" wrapText="true" prefWidth="1000"
+    <Label text="SALES" styleClass="page-eyebrow" managed="false" visible="false"/>
+    <Label text="Customize Report" styleClass="page-h1" managed="false" visible="false"/>
+    <Label styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="1000"
            text="Choose which fields a document or report prints, its paper size, and its header and footer. The company name, address and logo always come from the Company Profile and cannot be changed here."/>
 
     <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">

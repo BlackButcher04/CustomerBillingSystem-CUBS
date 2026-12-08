@@ -12,9 +12,9 @@
 
     <VBox styleClass="page">
 
-        <Label text="FOUNDATION CHECK" styleClass="page-eyebrow"/>
-        <Label text="Dashboard" styleClass="page-h1"/>
-        <Label styleClass="page-lede" wrapText="true" prefWidth="900"
+        <Label text="FOUNDATION CHECK" styleClass="page-eyebrow" managed="false" visible="false"/>
+        <Label text="Dashboard" styleClass="page-h1" managed="false" visible="false"/>
+        <Label styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="900"
                text="What the workspace holds right now: customers, quotations, cash sales and payments, plus the state of the database and this build."/>
 
         <HBox fx:id="statRow" styleClass="stat-row"/>

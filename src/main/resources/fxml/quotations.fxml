@@ -15,9 +15,9 @@
       fx:controller="com.cubs.sales.quotation.ui.QuotationController"
       styleClass="page">
 
-    <Label text="SALES" styleClass="page-eyebrow"/>
-    <Label text="Quotations" styleClass="page-h1"/>
-    <Label styleClass="page-lede" wrapText="true" prefWidth="1000"
+    <Label text="SALES" styleClass="page-eyebrow" managed="false" visible="false"/>
+    <Label text="Quotations" styleClass="page-h1" managed="false" visible="false"/>
+    <Label styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="1000"
            text="A quotation may be edited or deleted only while it has not been transferred. Open one to change it, print it, or transfer it to a cash sale."/>
 
     <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">

@@ -58,6 +58,12 @@ public class UserFormController {
         roleField.setConverter(EnumLabels.of(Role::label));
     }
 
+    /** Keeps the shell header in step with the record on screen. */
+    private void refreshHeader() {
+        String title = titleLabel == null ? "" : titleLabel.getText();
+        String detail = subtitleLabel == null ? "" : subtitleLabel.getText();
+        router.updateHeader(title, detail);
+    }
     public void startNew() {
         editing = null;
         titleLabel.setText("New user");
@@ -74,6 +80,7 @@ public class UserFormController {
         metaLabel.setText("");
         hideAlert();
         saveButton.setDisable(!session.canAdd(ModuleCode.USER_MANAGEMENT));
+        refreshHeader();
         fullNameField.requestFocus();
     }
 
@@ -95,6 +102,7 @@ public class UserFormController {
                         ? "never" : com.cubs.core.ui.Formats.dateTime(user.getLastLoginAt())));
         hideAlert();
         saveButton.setDisable(!session.canEdit(ModuleCode.USER_MANAGEMENT));
+        refreshHeader();
     }
 
     @FXML

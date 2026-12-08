@@ -336,7 +336,14 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     }
 
     /** Read-only until Edit is pressed, the same as every other transactional form. */
+    /** Keeps the shell header in step with the record on screen. */
+    private void refreshHeader() {
+        String title = titleLabel == null ? "" : titleLabel.getText();
+        String detail = subtitleLabel == null ? "" : subtitleLabel.getText();
+        router.updateHeader(title, detail);
+    }
     private void applyMode() {
+        refreshHeader();
         if (formBody != null) {
             formBody.setDisable(!editingMode);
         }

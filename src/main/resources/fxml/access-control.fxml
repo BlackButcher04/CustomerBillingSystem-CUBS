@@ -16,9 +16,9 @@
       fx:controller="com.cubs.iam.access.ui.AccessControlController"
       styleClass="page">
 
-    <Label text="ADMINISTRATION" styleClass="page-eyebrow"/>
-    <Label text="Access Control" styleClass="page-h1"/>
-    <Label styleClass="page-lede" wrapText="true" prefWidth="900"
+    <Label text="ADMINISTRATION" styleClass="page-eyebrow" managed="false" visible="false"/>
+    <Label text="Access Control" styleClass="page-h1" managed="false" visible="false"/>
+    <Label styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="900"
            text="Grant View, Add, Edit and Delete per module. A user's own override can only narrow the role, never widen it. The administrator always keeps Access Control and Audit Trail."/>
 
     <TabPane fx:id="tabs" VBox.vgrow="ALWAYS" styleClass="access-tabs">

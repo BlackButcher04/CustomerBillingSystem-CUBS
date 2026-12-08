@@ -17,9 +17,9 @@
       fx:controller="com.cubs.iam.audit.ui.AuditTrailController"
       styleClass="page">
 
-    <Label text="ADMINISTRATION" styleClass="page-eyebrow"/>
-    <Label text="Audit Trail" styleClass="page-h1"/>
-    <Label styleClass="page-lede" wrapText="true" prefWidth="900"
+    <Label text="ADMINISTRATION" styleClass="page-eyebrow" managed="false" visible="false"/>
+    <Label text="Audit Trail" styleClass="page-h1" managed="false" visible="false"/>
+    <Label styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="900"
            text="Every sign-in, failure, password change, account change and access-control change, read-only and kept for twelve months. No user can modify or delete a recorded action."/>
 
     <VBox spacing="6" styleClass="toolbar">

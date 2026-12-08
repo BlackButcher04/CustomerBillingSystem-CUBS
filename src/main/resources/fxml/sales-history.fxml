@@ -16,9 +16,9 @@
       fx:controller="com.cubs.reporting.history.ui.SalesHistoryController"
       styleClass="page">
 
-    <Label text="SALES" styleClass="page-eyebrow"/>
-    <Label text="Sales History" styleClass="page-h1"/>
-    <Label styleClass="page-lede" wrapText="true" prefWidth="1000"
+    <Label text="SALES" styleClass="page-eyebrow" managed="false" visible="false"/>
+    <Label text="Sales History" styleClass="page-h1" managed="false" visible="false"/>
+    <Label styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="1000"
            text="Every quotation, cash sale and payment in one read-only record. Nothing can be modified or deleted from this page."/>
 
     <VBox spacing="6" styleClass="toolbar">

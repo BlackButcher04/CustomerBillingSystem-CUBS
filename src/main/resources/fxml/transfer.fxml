@@ -14,9 +14,9 @@
       fx:controller="com.cubs.sales.transfer.ui.TransferController"
       styleClass="page" prefWidth="820" prefHeight="640">
 
-    <Label text="QUOTATION" styleClass="page-eyebrow"/>
-    <Label fx:id="titleLabel" styleClass="page-h1" text="Transfer to Cash Sales"/>
-    <Label fx:id="subtitleLabel" styleClass="page-lede" wrapText="true" prefWidth="760"/>
+    <Label text="QUOTATION" styleClass="page-eyebrow" managed="false" visible="false"/>
+    <Label fx:id="titleLabel" styleClass="page-h1" managed="false" visible="false" text="Transfer to Cash Sales"/>
+    <Label fx:id="subtitleLabel" styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="760"/>
 
     <HBox spacing="12" alignment="CENTER_LEFT" styleClass="toolbar">
         <Label text="Transfer mode" styleClass="field-label"/>

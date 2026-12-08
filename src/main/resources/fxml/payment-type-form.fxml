@@ -16,9 +16,9 @@
 
     <VBox styleClass="page">
 
-        <Label text="PAYMENT TYPE" styleClass="page-eyebrow"/>
-        <Label fx:id="titleLabel" styleClass="page-h1" text="New payment type"/>
-        <Label fx:id="subtitleLabel" styleClass="page-lede" wrapText="true" prefWidth="900"/>
+        <Label text="PAYMENT TYPE" styleClass="page-eyebrow" managed="false" visible="false"/>
+        <Label fx:id="titleLabel" styleClass="page-h1" managed="false" visible="false" text="New payment type"/>
+        <Label fx:id="subtitleLabel" styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="900"/>
         <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
                managed="false" visible="false"/>
 

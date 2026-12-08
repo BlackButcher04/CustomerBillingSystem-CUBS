@@ -14,9 +14,9 @@
       fx:controller="com.cubs.sales.payment.ui.PaymentController"
       styleClass="page">
 
-    <Label text="SALES" styleClass="page-eyebrow"/>
-    <Label text="Payments" styleClass="page-h1"/>
-    <Label styleClass="page-lede" wrapText="true" prefWidth="1000"
+    <Label text="SALES" styleClass="page-eyebrow" managed="false" visible="false"/>
+    <Label text="Payments" styleClass="page-h1" managed="false" visible="false"/>
+    <Label styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="1000"
            text="A payment knocks off the bills it was applied to. Open one to print its receipt, or to delete it and reverse the amount."/>
 
     <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">

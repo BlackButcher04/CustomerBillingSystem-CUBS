@@ -17,9 +17,9 @@
 
     <VBox styleClass="page">
 
-        <Label text="ADMINISTRATION" styleClass="page-eyebrow"/>
-        <Label text="Company Profile" styleClass="page-h1"/>
-        <Label styleClass="page-lede" wrapText="true" prefWidth="900"
+        <Label text="ADMINISTRATION" styleClass="page-eyebrow" managed="false" visible="false"/>
+        <Label text="Company Profile" styleClass="page-h1" managed="false" visible="false"/>
+        <Label styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="900"
                text="The name, registration number, address, phone, e-mail and logo printed on every quotation, cash sale and receipt. A change applies only to documents printed afterwards."/>
 
         <HBox spacing="16" alignment="TOP_LEFT">
@@ -50,10 +50,9 @@
                 </HBox>
 
                 <Label text="Actions" styleClass="card-title"/>
-                <HBox spacing="8" styleClass="form-actions">
-                    <Button fx:id="saveButton" text="Save profile" styleClass="button-primary" onAction="#onSave"/>
-                    <Button text="Reload" styleClass="button-secondary" onAction="#onReload"/>
-                </HBox>
+                <Button fx:id="saveButton" text="Save profile" styleClass="button-primary"
+                        onAction="#onSave" maxWidth="9999"/>
+                <Button text="Reload" styleClass="button-secondary" onAction="#onReload" maxWidth="9999"/>
             </VBox>
 
             <VBox spacing="16" HBox.hgrow="ALWAYS">

@@ -10,9 +10,9 @@
             fitToWidth="true" styleClass="page-scroll">
 
     <VBox styleClass="page">
-        <Label fx:id="eyebrow" styleClass="page-eyebrow"/>
-        <Label fx:id="title" styleClass="page-h1"/>
-        <Label fx:id="description" styleClass="page-lede" wrapText="true" prefWidth="900"/>
+        <Label fx:id="eyebrow" styleClass="page-eyebrow" managed="false" visible="false"/>
+        <Label fx:id="title" styleClass="page-h1" managed="false" visible="false"/>
+        <Label fx:id="description" styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="900"/>
 
         <VBox styleClass="card">
             <Label text="Not built yet" styleClass="card-title"/>

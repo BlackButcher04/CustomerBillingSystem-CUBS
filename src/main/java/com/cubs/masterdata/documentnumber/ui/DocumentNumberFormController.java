@@ -59,6 +59,12 @@ public class DocumentNumberFormController {
         prefixField.textProperty().addListener((observable, previous, next) -> refreshPreview());
     }
 
+    /** Keeps the shell header in step with the record on screen. */
+    private void refreshHeader() {
+        String title = titleLabel == null ? "" : titleLabel.getText();
+        String detail = subtitleLabel == null ? "" : subtitleLabel.getText();
+        router.updateHeader(title, detail);
+    }
     public void startNew() {
         editing = null;
         titleLabel.setText("New number format");
@@ -72,6 +78,7 @@ public class DocumentNumberFormController {
         refreshPreview();
         hideAlert();
         saveButton.setDisable(!session.canAdd(ModuleCode.DOCUMENT_NUMBER));
+        refreshHeader();
     }
 
     public void startEdit(DocumentNumberSetting setting) {
@@ -88,6 +95,7 @@ public class DocumentNumberFormController {
         refreshPreview();
         hideAlert();
         saveButton.setDisable(!session.canEdit(ModuleCode.DOCUMENT_NUMBER));
+        refreshHeader();
     }
 
     private void refreshPreview() {

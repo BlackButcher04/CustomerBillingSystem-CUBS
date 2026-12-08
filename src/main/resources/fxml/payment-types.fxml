@@ -13,9 +13,9 @@
       fx:controller="com.cubs.masterdata.paymenttype.ui.PaymentTypeListController"
       styleClass="page">
 
-    <Label text="ADMINISTRATION" styleClass="page-eyebrow"/>
-    <Label text="Payment Types" styleClass="page-h1"/>
-    <Label styleClass="page-lede" wrapText="true" prefWidth="1000"
+    <Label text="ADMINISTRATION" styleClass="page-eyebrow" managed="false" visible="false"/>
+    <Label text="Payment Types" styleClass="page-h1" managed="false" visible="false"/>
+    <Label styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="1000"
            text="The payment methods offered when a bill is knocked off. A type used by a payment is deactivated, never deleted."/>
 
     <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">

@@ -20,9 +20,9 @@
 
     <VBox styleClass="page" spacing="16" prefWidth="760">
 
-        <Label text="DATABASE" styleClass="page-eyebrow"/>
-        <Label text="Backup and restore" styleClass="page-h1"/>
-        <Label fx:id="ledeLabel" styleClass="page-lede" wrapText="true"/>
+        <Label text="DATABASE" styleClass="page-eyebrow" managed="false" visible="false"/>
+        <Label text="Backup and restore" styleClass="page-h1" managed="false" visible="false"/>
+        <Label fx:id="ledeLabel" styleClass="page-lede" managed="false" visible="false" wrapText="true"/>
         <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
                managed="false" visible="false"/>
 

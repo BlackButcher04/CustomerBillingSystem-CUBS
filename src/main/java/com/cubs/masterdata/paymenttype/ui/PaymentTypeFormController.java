@@ -42,6 +42,12 @@ public class PaymentTypeFormController {
         this.errors = errors;
     }
 
+    /** Keeps the shell header in step with the record on screen. */
+    private void refreshHeader() {
+        String title = titleLabel == null ? "" : titleLabel.getText();
+        String detail = subtitleLabel == null ? "" : subtitleLabel.getText();
+        router.updateHeader(title, detail);
+    }
     public void startNew() {
         editing = null;
         titleLabel.setText("New payment type");
@@ -53,6 +59,7 @@ public class PaymentTypeFormController {
         metaLabel.setText("");
         hideAlert();
         saveButton.setDisable(!session.canAdd(ModuleCode.PAYMENT_TYPE));
+        refreshHeader();
         codeField.requestFocus();
     }
 
@@ -67,6 +74,7 @@ public class PaymentTypeFormController {
         metaLabel.setText("Status " + type.getStatus().label());
         hideAlert();
         saveButton.setDisable(!session.canEdit(ModuleCode.PAYMENT_TYPE));
+        refreshHeader();
     }
 
     @FXML

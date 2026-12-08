@@ -13,9 +13,9 @@
       fx:controller="com.cubs.masterdata.documentnumber.ui.DocumentNumberListController"
       styleClass="page">
 
-    <Label text="ADMINISTRATION" styleClass="page-eyebrow"/>
-    <Label text="Document Numbers" styleClass="page-h1"/>
-    <Label styleClass="page-lede" wrapText="true" prefWidth="1000"
+    <Label text="ADMINISTRATION" styleClass="page-eyebrow" managed="false" visible="false"/>
+    <Label text="Document Numbers" styleClass="page-h1" managed="false" visible="false"/>
+    <Label styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="1000"
            text="How each document type is numbered. A running counter is never reused, so a number already issued cannot come back."/>
 
     <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">

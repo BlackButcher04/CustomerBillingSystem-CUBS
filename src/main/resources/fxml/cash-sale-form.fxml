@@ -20,9 +20,9 @@
 
     <VBox styleClass="page">
 
-        <Label text="CASH SALE" styleClass="page-eyebrow"/>
-        <Label fx:id="titleLabel" styleClass="page-h1" text="New cash sale"/>
-        <Label fx:id="subtitleLabel" styleClass="page-lede" wrapText="true" prefWidth="900"/>
+        <Label text="CASH SALE" styleClass="page-eyebrow" managed="false" visible="false"/>
+        <Label fx:id="titleLabel" styleClass="page-h1" managed="false" visible="false" text="New cash sale"/>
+        <Label fx:id="subtitleLabel" styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="900"/>
         <Label fx:id="modeLabel" styleClass="hint" wrapText="true" prefWidth="900" managed="false" visible="false"/>
         <Label fx:id="transferLabel" styleClass="hint" wrapText="true" prefWidth="900"/>
         <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
@@ -32,24 +32,6 @@
 
             <VBox fx:id="formBody" spacing="16" HBox.hgrow="ALWAYS">
 
-                <VBox styleClass="card" spacing="4">
-                    <Label text="Document" styleClass="card-title"/>
-                    <HBox spacing="12">
-                        <VBox spacing="2" HBox.hgrow="ALWAYS">
-                            <Label text="Document number" styleClass="field-label"/>
-                            <TextField fx:id="numberField" promptText="Generated if left empty"/>
-                        </VBox>
-                        <VBox spacing="2">
-                            <Label text="Date" styleClass="field-label"/>
-                            <DatePicker fx:id="dateField"/>
-                        </VBox>
-                        <VBox spacing="2">
-                            <Label text="Status" styleClass="field-label"/>
-                            <CheckBox fx:id="cancelledField" text="Cancelled"
-                                      onAction="#onToggleCancelled"/>
-                        </VBox>
-                    </HBox>
-                </VBox>
 
                 <VBox styleClass="card" spacing="4">
                     <Label text="Customer" styleClass="card-title"/>
@@ -91,6 +73,14 @@
             </VBox>
 
             <VBox spacing="16" prefWidth="280" minWidth="280">
+                <VBox styleClass="card" spacing="4">
+                    <Label text="Document" styleClass="card-title"/>
+                    <Label text="Document number" styleClass="field-label"/>
+                    <TextField fx:id="numberField" promptText="Generated if left empty"/>
+                    <Label text="Date" styleClass="field-label"/>
+                    <DatePicker fx:id="dateField" maxWidth="9999"/>
+                    <CheckBox fx:id="cancelledField" text="Cancelled" onAction="#onToggleCancelled"/>
+                </VBox>
 
                 <VBox styleClass="card" spacing="6">
                     <Label text="Totals" styleClass="card-title"/>

@@ -110,6 +110,18 @@ public class SceneRouter {
         return loaded.controller();
     }
 
+    /**
+     * Refreshes the shell header when the record on screen changes, so the title never names a
+     * document the form has moved away from. Used by forms after New, Edit and save.
+     */
+    public void updateHeader(String title, String subtitle) {
+        if (shell != null) {
+            shell.setPageHeader(title, subtitle);
+        }
+        if (stage != null) {
+            stage.setTitle(AppInfo.NAME + " - " + title);
+        }
+    }
     public void showModule(ModuleCode module) {
         Objects.requireNonNull(module, "module");
         if (shell == null) {

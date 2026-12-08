@@ -25,9 +25,9 @@
 
     <VBox styleClass="page">
 
-        <Label text="PAYMENT" styleClass="page-eyebrow"/>
-        <Label fx:id="titleLabel" styleClass="page-h1" text="New payment"/>
-        <Label fx:id="subtitleLabel" styleClass="page-lede" wrapText="true" prefWidth="900"/>
+        <Label text="PAYMENT" styleClass="page-eyebrow" managed="false" visible="false"/>
+        <Label fx:id="titleLabel" styleClass="page-h1" managed="false" visible="false" text="New payment"/>
+        <Label fx:id="subtitleLabel" styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="900"/>
         <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
                managed="false" visible="false"/>
 
@@ -35,27 +35,11 @@
 
             <VBox fx:id="formBody" spacing="16" HBox.hgrow="ALWAYS">
 
+
                 <VBox styleClass="card" spacing="4">
-                    <Label text="Receipt" styleClass="card-title"/>
-                    <HBox spacing="12">
-                        <VBox spacing="2" HBox.hgrow="ALWAYS">
-                            <Label text="Customer" styleClass="field-label"/>
-                            <ComboBox fx:id="customerField" promptText="Choose a customer"
-                                      maxWidth="9999"/>
-                        </VBox>
-                        <VBox spacing="2">
-                            <Label text="Payment type" styleClass="field-label"/>
-                            <ComboBox fx:id="typeField" prefWidth="180"/>
-                        </VBox>
-                        <VBox spacing="2">
-                            <Label text="Date" styleClass="field-label"/>
-                            <DatePicker fx:id="dateField"/>
-                        </VBox>
-                    </HBox>
                     <Label text="Description" styleClass="field-label"/>
                     <TextField fx:id="descriptionField" promptText="Payments"/>
                 </VBox>
-
                 <VBox styleClass="card" spacing="4" VBox.vgrow="ALWAYS">
                     <Label text="Knock off bills" styleClass="card-title"/>
                     <Label styleClass="hint" wrapText="true"
@@ -77,6 +61,16 @@
             </VBox>
 
             <VBox spacing="16" prefWidth="280" minWidth="280">
+                <VBox styleClass="card" spacing="4">
+                    <Label text="Receipt" styleClass="card-title"/>
+                    <Label text="Customer" styleClass="field-label"/>
+                    <ComboBox fx:id="customerField" promptText="Choose a customer" maxWidth="9999"/>
+                    <Label text="Payment type" styleClass="field-label"/>
+                    <ComboBox fx:id="typeField" maxWidth="9999"/>
+                    <Label text="Date" styleClass="field-label"/>
+                    <DatePicker fx:id="dateField" maxWidth="9999"/>
+
+                </VBox>
 
                 <VBox styleClass="card" spacing="6">
                     <Label text="Amount" styleClass="card-title"/>
@@ -92,14 +86,12 @@
 
                 <VBox styleClass="card" spacing="8">
                     <Label text="Actions" styleClass="card-title"/>
-                    <HBox spacing="6">
-                        <Button fx:id="newButton" text="New" styleClass="button-secondary"
-                                onAction="#onNewDocument" HBox.hgrow="ALWAYS" maxWidth="9999"/>
-                        <Button fx:id="editButton" text="Edit" styleClass="button-secondary"
-                                onAction="#onEditDocument" HBox.hgrow="ALWAYS" maxWidth="9999"/>
-                        <Button fx:id="cancelButton" text="Cancel" styleClass="button-ghost"
-                                onAction="#onCancelEdit" HBox.hgrow="ALWAYS" maxWidth="9999"/>
-                    </HBox>
+                    <Button fx:id="newButton" text="New" styleClass="button-secondary"
+                            onAction="#onNewDocument" maxWidth="9999"/>
+                    <Button fx:id="editButton" text="Edit" styleClass="button-secondary"
+                            onAction="#onEditDocument" maxWidth="9999"/>
+                    <Button fx:id="cancelButton" text="Cancel" styleClass="button-ghost"
+                            onAction="#onCancelEdit" maxWidth="9999"/>
                     <Button fx:id="saveButton" text="Save payment" styleClass="button-primary"
                             onAction="#onSave" maxWidth="9999"/>
                     <Button fx:id="printButton" text="Print" styleClass="button-secondary"
@@ -114,11 +106,6 @@
                             maxWidth="9999"/>
                 </VBox>
 
-                <VBox styleClass="card" spacing="6">
-                    <Label text="Applicable rules" styleClass="card-title"/>
-                    <Label styleClass="hint" wrapText="true"
-                           text="Only the bill outstanding is recorded. Anything above it is change handed back, so the payment can never exceed what is owed. A payment needs a type, an amount and at least one ticked bill."/>
-                </VBox>
             </VBox>
         </HBox>
     </VBox>

@@ -20,9 +20,9 @@
 
     <VBox styleClass="page">
 
-        <Label text="CUSTOMER" styleClass="page-eyebrow"/>
-        <Label fx:id="titleLabel" styleClass="page-h1" text="New customer"/>
-        <Label fx:id="subtitleLabel" styleClass="page-lede" wrapText="true" prefWidth="900"/>
+        <Label text="CUSTOMER" styleClass="page-eyebrow" managed="false" visible="false"/>
+        <Label fx:id="titleLabel" styleClass="page-h1" managed="false" visible="false" text="New customer"/>
+        <Label fx:id="subtitleLabel" styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="900"/>
 
         <HBox spacing="16" alignment="TOP_LEFT">
 
@@ -75,7 +75,7 @@
                 <Label text="Actions" styleClass="card-title"/>
                 <Button fx:id="saveButton" text="Save customer" styleClass="button-primary"
                         onAction="#onSave" maxWidth="9999"/>
-                <Button text="Cancel" styleClass="button-secondary" onAction="#onCancel" maxWidth="9999"/>
+                <Button text="Back to list" styleClass="button-ghost" onAction="#onCancel" maxWidth="9999"/>
             </VBox>
 
             <VBox styleClass="card" spacing="6">
