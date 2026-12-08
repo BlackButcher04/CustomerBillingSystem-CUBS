@@ -7,6 +7,7 @@ import com.cubs.core.security.ModuleCode;
 import com.cubs.core.security.SessionContext;
 import com.cubs.core.ui.Dialogs;
 import com.cubs.core.ui.Formats;
+import com.cubs.core.ui.Modals;
 import com.cubs.core.ui.SceneRouter;
 import com.cubs.masterdata.customer.Customer;
 import com.cubs.masterdata.customer.CustomerService;
@@ -16,6 +17,9 @@ import com.cubs.core.print.DocumentPrinter;
 import com.cubs.masterdata.documentnumber.DocumentType;
 import com.cubs.masterdata.documentnumber.NumberGenerator;
 import com.cubs.reporting.print.DocumentPrintService;
+import com.cubs.reporting.template.ReportTemplate;
+import com.cubs.reporting.template.ReportTemplateKey;
+import com.cubs.reporting.template.ReportTemplateService;
 import com.cubs.sales.cashsale.CashSale;
 import com.cubs.sales.cashsale.CashSaleService;
 import com.cubs.sales.payment.Payment;
@@ -123,6 +127,8 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     private final DocumentPrinter documentPrinter;
     private final Errors errors;
     private final NumberGenerator numberGenerator;
+    private final ReportTemplateService templateService;
+    private final Modals modals;
 
     private Payment editing;
     private Stage stage;
@@ -135,7 +141,8 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     public PaymentFormController(PaymentService paymentService, CashSaleService cashSaleService,
                                  CustomerService customerService, PaymentTypeService paymentTypeService,
                                  SessionContext session, SceneRouter router,
-                                 DocumentPrintService printService, DocumentPrinter documentPrinter, Errors errors, NumberGenerator numberGenerator) {
+                                 DocumentPrintService printService, DocumentPrinter documentPrinter, Errors errors, NumberGenerator numberGenerator,
+                                   ReportTemplateService templateService, Modals modals) {
         this.paymentService = paymentService;
         this.cashSaleService = cashSaleService;
         this.customerService = customerService;
@@ -146,6 +153,8 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         this.documentPrinter = documentPrinter;
         this.errors = errors;
         this.numberGenerator = numberGenerator;
+        this.templateService = templateService;
+        this.modals = modals;
     }
 
     @FXML
@@ -349,6 +358,19 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         router.updateHeader(title, detail);
     }
     /** Shows the number that saving will issue, without consuming it. */
+    /** Asks which format to use, then runs the action with it. */
+    private void withChosenFormat(ReportTemplateKey key, String documentName,
+                                  java.util.function.Consumer<Integer> action) {
+        java.util.List<ReportTemplate> options = templateService.forType(key, session.require().userId());
+        if (options.isEmpty()) {
+            action.accept(null);
+            return;
+        }
+        modals.open(stage, "/fxml/print-format.fxml", "Choose a format",
+                (com.cubs.reporting.print.ui.PrintFormatController dialog) ->
+                        dialog.start(documentName, options, null,
+                                chosen -> action.accept(chosen.getTemplateId())));
+    }
     private void showNextNumber(DocumentType type) {
         String prompt = "Generated if left empty";
         try {
@@ -468,28 +490,34 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     @FXML
     private void onPrint() {
         if (editing == null) { showAlert("Save the payment before printing the receipt."); return; }
-        try {
-            java.nio.file.Path pdf = java.nio.file.Files.createTempFile("cubs-print-", ".pdf");
-            printService.printReceipt(editing.getPaymentId(), pdf);
-            documentPrinter.print(pdf, owner());
-        } catch (java.io.IOException failure) {
-            showAlert("The document could not be printed: " + failure.getMessage());
-        } catch (RuntimeException failure) {
-            showAlert(errors.text("error.unexpected"));
-        }
+        Integer paymentId = editing.getPaymentId();
+        withChosenFormat(ReportTemplateKey.PAYMENT_RECEIPT, "Payment receipt", templateId -> {
+            try {
+                java.nio.file.Path pdf = java.nio.file.Files.createTempFile("cubs-print-", ".pdf");
+                printService.printReceipt(paymentId, pdf, templateId);
+                documentPrinter.print(pdf, owner());
+            } catch (java.io.IOException failure) {
+                showAlert("The document could not be printed: " + failure.getMessage());
+            } catch (RuntimeException failure) {
+                showAlert(errors.text("error.unexpected"));
+            }
+        });
     }
 
     /** Opens the document so it can be read, and printed from the viewer if wanted. */
     @FXML
     private void onPreview() {
         if (editing == null) { showAlert("Save the payment before printing the receipt."); return; }
-        try {
-            documentPrinter.preview(printService.previewReceipt(editing.getPaymentId()));
-        } catch (java.io.IOException failure) {
-            showAlert("The preview could not be shown: " + failure.getMessage());
-        } catch (RuntimeException failure) {
-            showAlert(errors.text("error.unexpected"));
-        }
+        Integer paymentId = editing.getPaymentId();
+        withChosenFormat(ReportTemplateKey.PAYMENT_RECEIPT, "Payment receipt", templateId -> {
+            try {
+                documentPrinter.preview(printService.previewReceipt(paymentId, templateId));
+            } catch (java.io.IOException failure) {
+                showAlert("The preview could not be shown: " + failure.getMessage());
+            } catch (RuntimeException failure) {
+                showAlert(errors.text("error.unexpected"));
+            }
+        });
     }
 
     @FXML

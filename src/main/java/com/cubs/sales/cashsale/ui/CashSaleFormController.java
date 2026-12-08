@@ -15,6 +15,9 @@ import com.cubs.core.print.DocumentPrinter;
 import com.cubs.masterdata.documentnumber.DocumentType;
 import com.cubs.masterdata.documentnumber.NumberGenerator;
 import com.cubs.reporting.print.DocumentPrintService;
+import com.cubs.reporting.template.ReportTemplate;
+import com.cubs.reporting.template.ReportTemplateKey;
+import com.cubs.reporting.template.ReportTemplateService;
 import com.cubs.sales.cashsale.CashSale;
 import com.cubs.sales.cashsale.CashSaleService;
 import com.cubs.sales.document.ItemInput;
@@ -97,6 +100,7 @@ public class CashSaleFormController {
     private final DocumentPrinter documentPrinter;
     private final Errors errors;
     private final NumberGenerator numberGenerator;
+    private final ReportTemplateService templateService;
 
     private final ObservableList<ItemInput> items = FXCollections.observableArrayList();
     private CashSale editing;
@@ -104,7 +108,8 @@ public class CashSaleFormController {
     public CashSaleFormController(CashSaleService cashSaleService, CustomerService customerService,
                                   SessionContext session, SceneRouter router, Modals modals,
                                   TransferService transferService,
-                                  DocumentPrintService printService, DocumentPrinter documentPrinter, Errors errors, NumberGenerator numberGenerator) {
+                                  DocumentPrintService printService, DocumentPrinter documentPrinter, Errors errors, NumberGenerator numberGenerator,
+                              ReportTemplateService templateService) {
         this.cashSaleService = cashSaleService;
         this.customerService = customerService;
         this.session = session;
@@ -115,6 +120,7 @@ public class CashSaleFormController {
         this.documentPrinter = documentPrinter;
         this.errors = errors;
         this.numberGenerator = numberGenerator;
+        this.templateService = templateService;
     }
 
     @FXML
@@ -325,6 +331,19 @@ public class CashSaleFormController {
         router.updateHeader(title, detail);
     }
     /** Shows the number that saving will issue, without consuming it. */
+    /** Asks which format to use, then runs the action with it. */
+    private void withChosenFormat(ReportTemplateKey key, String documentName,
+                                  java.util.function.Consumer<Integer> action) {
+        java.util.List<ReportTemplate> options = templateService.forType(key, session.require().userId());
+        if (options.isEmpty()) {
+            action.accept(null);
+            return;
+        }
+        modals.open(owner(), "/fxml/print-format.fxml", "Choose a format",
+                (com.cubs.reporting.print.ui.PrintFormatController dialog) ->
+                        dialog.start(documentName, options, null,
+                                chosen -> action.accept(chosen.getTemplateId())));
+    }
     private void showNextNumber(DocumentType type) {
         String prompt = "Generated if left empty";
         try {
@@ -439,28 +458,34 @@ public class CashSaleFormController {
     @FXML
     private void onPrint() {
         if (editing == null) { showAlert("Save the cash sale before printing it."); return; }
-        try {
-            java.nio.file.Path pdf = java.nio.file.Files.createTempFile("cubs-print-", ".pdf");
-            printService.printCashSale(editing.getDocumentId(), pdf);
-            documentPrinter.print(pdf, owner());
-        } catch (java.io.IOException failure) {
-            showAlert("The document could not be printed: " + failure.getMessage());
-        } catch (RuntimeException failure) {
-            showAlert(errors.text("error.unexpected"));
-        }
+        Integer documentId = editing.getDocumentId();
+        withChosenFormat(ReportTemplateKey.CASH_SALE, editing.getDocumentNumber(), templateId -> {
+            try {
+                java.nio.file.Path pdf = java.nio.file.Files.createTempFile("cubs-print-", ".pdf");
+                printService.printCashSale(documentId, pdf, templateId);
+                documentPrinter.print(pdf, owner());
+            } catch (java.io.IOException failure) {
+                showAlert("The document could not be printed: " + failure.getMessage());
+            } catch (RuntimeException failure) {
+                showAlert(errors.text("error.unexpected"));
+            }
+        });
     }
 
     /** Opens the document so it can be read, and printed from the viewer if wanted. */
     @FXML
     private void onPreview() {
         if (editing == null) { showAlert("Save the cash sale before printing it."); return; }
-        try {
-            documentPrinter.preview(printService.previewCashSale(editing.getDocumentId()));
-        } catch (java.io.IOException failure) {
-            showAlert("The preview could not be shown: " + failure.getMessage());
-        } catch (RuntimeException failure) {
-            showAlert(errors.text("error.unexpected"));
-        }
+        Integer documentId = editing.getDocumentId();
+        withChosenFormat(ReportTemplateKey.CASH_SALE, editing.getDocumentNumber(), templateId -> {
+            try {
+                documentPrinter.preview(printService.previewCashSale(documentId, templateId));
+            } catch (java.io.IOException failure) {
+                showAlert("The preview could not be shown: " + failure.getMessage());
+            } catch (RuntimeException failure) {
+                showAlert(errors.text("error.unexpected"));
+            }
+        });
     }
 
     @FXML

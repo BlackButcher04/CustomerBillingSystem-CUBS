@@ -78,6 +78,52 @@ public class DocumentPrintService {
         this.clock = clock;
     }
 
+    /** Prints with an explicitly chosen format instead of the user's default. */
+    public Path printQuotation(Integer documentId, Path target, Integer templateId) throws IOException {
+        return withFormat(templateId, () -> printQuotation(documentId, target));
+    }
+
+    public Path previewQuotation(Integer documentId, Integer templateId) throws IOException {
+        return withFormat(templateId, () -> previewQuotation(documentId));
+    }
+
+    public Path printCashSale(Integer documentId, Path target, Integer templateId) throws IOException {
+        return withFormat(templateId, () -> printCashSale(documentId, target));
+    }
+
+    public Path previewCashSale(Integer documentId, Integer templateId) throws IOException {
+        return withFormat(templateId, () -> previewCashSale(documentId));
+    }
+
+    public Path printReceipt(Integer paymentId, Path target, Integer templateId) throws IOException {
+        return withFormat(templateId, () -> printReceipt(paymentId, target));
+    }
+
+    public Path previewReceipt(Integer paymentId, Integer templateId) throws IOException {
+        return withFormat(templateId, () -> previewReceipt(paymentId));
+    }
+
+    /** Runs one print inside the chosen format, then puts the default back. */
+    private Path withFormat(Integer templateId, IoCall call) throws IOException {
+        ReportTemplate previous = chosenFormat.get();
+        try {
+            if (templateId != null) {
+                chosenFormat.set(templates.load(templateId));
+            }
+            return call.run();
+        } finally {
+            if (previous == null) {
+                chosenFormat.remove();
+            } else {
+                chosenFormat.set(previous);
+            }
+        }
+    }
+
+    @FunctionalInterface
+    private interface IoCall {
+        Path run() throws IOException;
+    }
     @Transactional
     public Path printQuotation(Integer documentId, Path target) throws IOException {
         return renderQuotation(documentId, target, true);
@@ -269,7 +315,14 @@ public class DocumentPrintService {
                 List.of(new PdfDocumentRenderer.MetaLine("Total", Formats.money(document.getTotalAmount()))));
     }
 
+    /** The format chosen for the current print or preview, if the operator picked one. */
+    private final ThreadLocal<ReportTemplate> chosenFormat = new ThreadLocal<>();
+
     private ReportTemplate effective(ReportTemplateKey key) {
+        ReportTemplate chosen = chosenFormat.get();
+        if (chosen != null) {
+            return chosen;
+        }
         Integer userId = session.current().map(user -> user.userId()).orElse(null);
         return templates.effective(key, userId);
     }
