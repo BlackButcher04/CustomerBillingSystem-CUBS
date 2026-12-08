@@ -12,6 +12,8 @@ import com.cubs.masterdata.customer.Customer;
 import com.cubs.masterdata.customer.CustomerService;
 import com.cubs.masterdata.customer.ui.CustomerFormController;
 import com.cubs.core.print.DocumentPrinter;
+import com.cubs.masterdata.documentnumber.DocumentType;
+import com.cubs.masterdata.documentnumber.NumberGenerator;
 import com.cubs.reporting.print.DocumentPrintService;
 import com.cubs.sales.document.ItemInput;
 import com.cubs.sales.quotation.Quotation;
@@ -104,6 +106,7 @@ public class QuotationFormController {
     private final DocumentPrintService printService;
     private final DocumentPrinter documentPrinter;
     private final Errors errors;
+    private final NumberGenerator numberGenerator;
 
     private final ObservableList<ItemInput> items = FXCollections.observableArrayList();
     private Quotation editing;
@@ -111,7 +114,7 @@ public class QuotationFormController {
     public QuotationFormController(QuotationService quotationService, CustomerService customerService,
                                    SessionContext session, SceneRouter router, Modals modals,
                                    TransferService transferService,
-                                   DocumentPrintService printService, DocumentPrinter documentPrinter, Errors errors) {
+                                   DocumentPrintService printService, DocumentPrinter documentPrinter, Errors errors, NumberGenerator numberGenerator) {
         this.quotationService = quotationService;
         this.customerService = customerService;
         this.session = session;
@@ -121,6 +124,7 @@ public class QuotationFormController {
         this.printService = printService;
         this.documentPrinter = documentPrinter;
         this.errors = errors;
+        this.numberGenerator = numberGenerator;
     }
 
     @FXML
@@ -152,8 +156,9 @@ public class QuotationFormController {
         reloadCustomers();
         customerField.setValue(null);
         numberField.clear();
+        showNextNumber(DocumentType.QUOTATION);
         numberField.setDisable(false);
-        dateField.setValue(null);
+        dateField.setValue(java.time.LocalDate.now());
         validUntilField.setValue(null);
         ref1Field.clear();
         ref2Field.clear();
@@ -312,6 +317,16 @@ public class QuotationFormController {
         String title = titleLabel == null ? "" : titleLabel.getText();
         String detail = subtitleLabel == null ? "" : subtitleLabel.getText();
         router.updateHeader(title, detail);
+    }
+    /** Shows the number that saving will issue, without consuming it. */
+    private void showNextNumber(DocumentType type) {
+        String prompt = "Generated if left empty";
+        try {
+            prompt = "Next: " + numberGenerator.previewNext(type);
+        } catch (RuntimeException unavailable) {
+            // no format defined yet: fall back to the neutral prompt rather than an error
+        }
+                numberField.setPromptText(prompt);
     }
     private void applyMode() {
         refreshHeader();

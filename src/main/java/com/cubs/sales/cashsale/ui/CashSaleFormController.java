@@ -12,6 +12,8 @@ import com.cubs.masterdata.customer.Customer;
 import com.cubs.masterdata.customer.CustomerService;
 import com.cubs.masterdata.customer.ui.CustomerFormController;
 import com.cubs.core.print.DocumentPrinter;
+import com.cubs.masterdata.documentnumber.DocumentType;
+import com.cubs.masterdata.documentnumber.NumberGenerator;
 import com.cubs.reporting.print.DocumentPrintService;
 import com.cubs.sales.cashsale.CashSale;
 import com.cubs.sales.cashsale.CashSaleService;
@@ -94,6 +96,7 @@ public class CashSaleFormController {
     private final DocumentPrintService printService;
     private final DocumentPrinter documentPrinter;
     private final Errors errors;
+    private final NumberGenerator numberGenerator;
 
     private final ObservableList<ItemInput> items = FXCollections.observableArrayList();
     private CashSale editing;
@@ -101,7 +104,7 @@ public class CashSaleFormController {
     public CashSaleFormController(CashSaleService cashSaleService, CustomerService customerService,
                                   SessionContext session, SceneRouter router, Modals modals,
                                   TransferService transferService,
-                                  DocumentPrintService printService, DocumentPrinter documentPrinter, Errors errors) {
+                                  DocumentPrintService printService, DocumentPrinter documentPrinter, Errors errors, NumberGenerator numberGenerator) {
         this.cashSaleService = cashSaleService;
         this.customerService = customerService;
         this.session = session;
@@ -111,6 +114,7 @@ public class CashSaleFormController {
         this.printService = printService;
         this.documentPrinter = documentPrinter;
         this.errors = errors;
+        this.numberGenerator = numberGenerator;
     }
 
     @FXML
@@ -140,8 +144,9 @@ public class CashSaleFormController {
         reloadCustomers();
         customerField.setValue(null);
         numberField.clear();
+        showNextNumber(DocumentType.CASH_SALE);
         numberField.setDisable(false);
-        dateField.setValue(null);
+        dateField.setValue(java.time.LocalDate.now());
         items.clear();
         if (transferLabel != null) {
             transferLabel.setText("");
@@ -318,6 +323,16 @@ public class CashSaleFormController {
         String title = titleLabel == null ? "" : titleLabel.getText();
         String detail = subtitleLabel == null ? "" : subtitleLabel.getText();
         router.updateHeader(title, detail);
+    }
+    /** Shows the number that saving will issue, without consuming it. */
+    private void showNextNumber(DocumentType type) {
+        String prompt = "Generated if left empty";
+        try {
+            prompt = "Next: " + numberGenerator.previewNext(type);
+        } catch (RuntimeException unavailable) {
+            // no format defined yet: fall back to the neutral prompt rather than an error
+        }
+                numberField.setPromptText(prompt);
     }
     private void applyMode() {
         refreshHeader();

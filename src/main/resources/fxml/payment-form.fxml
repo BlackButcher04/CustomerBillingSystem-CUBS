@@ -68,7 +68,7 @@
                     <Label text="Payment type" styleClass="field-label"/>
                     <ComboBox fx:id="typeField" maxWidth="9999"/>
                     <Label text="Date" styleClass="field-label"/>
-                    <DatePicker fx:id="dateField" maxWidth="9999"/>
+                    <DatePicker fx:id="dateField" maxWidth="9999"/>                    <Label fx:id="nextNumberLabel" styleClass="hint" wrapText="true"/>
 
                 </VBox>
 

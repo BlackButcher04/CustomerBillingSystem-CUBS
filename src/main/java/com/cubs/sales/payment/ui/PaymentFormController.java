@@ -13,6 +13,8 @@ import com.cubs.masterdata.customer.CustomerService;
 import com.cubs.masterdata.paymenttype.PaymentType;
 import com.cubs.masterdata.paymenttype.PaymentTypeService;
 import com.cubs.core.print.DocumentPrinter;
+import com.cubs.masterdata.documentnumber.DocumentType;
+import com.cubs.masterdata.documentnumber.NumberGenerator;
 import com.cubs.reporting.print.DocumentPrintService;
 import com.cubs.sales.cashsale.CashSale;
 import com.cubs.sales.cashsale.CashSaleService;
@@ -89,6 +91,7 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     @FXML private ComboBox<Customer> customerField;
     @FXML private ComboBox<PaymentType> typeField;
     @FXML private DatePicker dateField;
+    @FXML private Label nextNumberLabel;
     @FXML private TextField descriptionField;
     @FXML private TableView<BillRow> billTable;
     @FXML private TableColumn<BillRow, Boolean> colPick;
@@ -119,6 +122,7 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     private final DocumentPrintService printService;
     private final DocumentPrinter documentPrinter;
     private final Errors errors;
+    private final NumberGenerator numberGenerator;
 
     private Payment editing;
     private Stage stage;
@@ -131,7 +135,7 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     public PaymentFormController(PaymentService paymentService, CashSaleService cashSaleService,
                                  CustomerService customerService, PaymentTypeService paymentTypeService,
                                  SessionContext session, SceneRouter router,
-                                 DocumentPrintService printService, DocumentPrinter documentPrinter, Errors errors) {
+                                 DocumentPrintService printService, DocumentPrinter documentPrinter, Errors errors, NumberGenerator numberGenerator) {
         this.paymentService = paymentService;
         this.cashSaleService = cashSaleService;
         this.customerService = customerService;
@@ -141,6 +145,7 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         this.printService = printService;
         this.documentPrinter = documentPrinter;
         this.errors = errors;
+        this.numberGenerator = numberGenerator;
     }
 
     @FXML
@@ -167,7 +172,8 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         reloadCustomers();
         customerField.setValue(null);
         typeField.setValue(typeField.getItems().isEmpty() ? null : typeField.getItems().get(0));
-        dateField.setValue(null);
+        dateField.setValue(java.time.LocalDate.now());
+        showNextNumber(DocumentType.PAYMENT);
         // CUBS_05 rule: the description is filled in automatically with "Payments".
         descriptionField.setText("Payments");
         amountField.clear();
@@ -341,6 +347,16 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         String title = titleLabel == null ? "" : titleLabel.getText();
         String detail = subtitleLabel == null ? "" : subtitleLabel.getText();
         router.updateHeader(title, detail);
+    }
+    /** Shows the number that saving will issue, without consuming it. */
+    private void showNextNumber(DocumentType type) {
+        String prompt = "Generated if left empty";
+        try {
+            prompt = "Next: " + numberGenerator.previewNext(type);
+        } catch (RuntimeException unavailable) {
+            // no format defined yet: fall back to the neutral prompt rather than an error
+        }
+                if (nextNumberLabel != null) { nextNumberLabel.setText(prompt); }
     }
     private void applyMode() {
         refreshHeader();
