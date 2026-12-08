@@ -18,7 +18,7 @@
     <Label text="SALES" styleClass="page-eyebrow"/>
     <Label text="Customers" styleClass="page-h1"/>
     <Label styleClass="page-lede" wrapText="true" prefWidth="1000"
-           text="Only the customer name is required. Customers are deactivated, never deleted, so documents that refer to them keep reading correctly."/>
+           text="Name and phone are required; the rest is optional. Customers are deactivated, never deleted, so documents that refer to them keep reading correctly."/>
 
     <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">
         <TextField fx:id="searchField" promptText="Search name, phone or attention"

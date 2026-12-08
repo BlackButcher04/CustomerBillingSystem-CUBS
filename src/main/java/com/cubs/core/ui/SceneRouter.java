@@ -34,8 +34,7 @@ public class SceneRouter {
             "/css/tokens.css",
             "/css/base.css",
             "/css/components.css",
-            "/css/screens.css",
-            "/css/classic.css");
+            "/css/screens.css");
 
     private static final double DEFAULT_WIDTH = 1440;
     private static final double DEFAULT_HEIGHT = 900;

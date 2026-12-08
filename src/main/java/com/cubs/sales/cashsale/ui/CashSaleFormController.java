@@ -16,7 +16,6 @@ import com.cubs.reporting.print.DocumentPrintService;
 import com.cubs.sales.cashsale.CashSale;
 import com.cubs.sales.cashsale.CashSaleService;
 import com.cubs.sales.document.ItemInput;
-import com.cubs.sales.document.ui.LineRow;
 import com.cubs.sales.document.SalesDocumentStatus;
 import com.cubs.sales.transfer.TransferService;
 import javafx.beans.property.SimpleStringProperty;
@@ -57,23 +56,22 @@ public class CashSaleFormController {
     @FXML private TextField customerNameField;
     @FXML private Label customerDetailsLabel;
     @FXML private Label customerHintLabel;
-    @FXML private TableView<LineRow> itemTable;
-    @FXML private TableColumn<LineRow, String> colLineNo;
-    @FXML private TableColumn<LineRow, String> colItemDescription;
-    @FXML private TableColumn<LineRow, String> colItemUom;
-    @FXML private TableColumn<LineRow, String> colItemQty;
-    @FXML private TableColumn<LineRow, String> colItemPrice;
-    @FXML private TableColumn<LineRow, String> colItemTotal;
-    @FXML private Label lineCountLabel;
-    @FXML private Button addLineButton;
-    @FXML private Button removeLineButton;
+    @FXML private TextField itemDescriptionField;
+    @FXML private TextField itemUomField;
+    @FXML private TextField itemQuantityField;
+    @FXML private TextField itemPriceField;
+    @FXML private TableView<ItemInput> itemTable;
+    @FXML private TableColumn<ItemInput, String> colLineNo;
+    @FXML private TableColumn<ItemInput, String> colItemDescription;
+    @FXML private TableColumn<ItemInput, String> colItemUom;
+    @FXML private TableColumn<ItemInput, String> colItemQty;
+    @FXML private TableColumn<ItemInput, String> colItemPrice;
+    @FXML private TableColumn<ItemInput, String> colItemTotal;
     @FXML private Label totalLabel;
     @FXML private Label outstandingLabel;
     @FXML private Label statusLabel;
     @FXML private Button saveButton;
     @FXML private Button printButton;
-    @FXML private Button previewButton;
-    @FXML private Button savePdfButton;
     @FXML private Button deleteButton;
     @FXML private Button newButton;
     @FXML private Button editButton;
@@ -93,8 +91,7 @@ public class CashSaleFormController {
     private final DocumentPrinter documentPrinter;
     private final Errors errors;
 
-    /** Editable rows; converted to ItemInput only when the document is saved. */
-    private final ObservableList<LineRow> rows = FXCollections.observableArrayList();
+    private final ObservableList<ItemInput> items = FXCollections.observableArrayList();
     private CashSale editing;
 
     public CashSaleFormController(CashSaleService cashSaleService, CustomerService customerService,
@@ -116,20 +113,16 @@ public class CashSaleFormController {
     private void initialize() {
         customerField.setConverter(customerConverter());
         colLineNo.setCellValueFactory(cell -> new SimpleStringProperty(
-                String.valueOf(rows.indexOf(cell.getValue()) + 1)));
-
-        editableText(colItemDescription, "description");
-        editableText(colItemQty, "quantity");
-        editableText(colItemUom, "uom");
-        editableText(colItemPrice, "unitPrice");
-
-        colItemTotal.setCellValueFactory(cell -> cell.getValue().lineTotalBinding());
-        colItemTotal.setEditable(false);
-
-        itemTable.setItems(rows);
-        itemTable.setEditable(true);
-
-        applyIcons();
+                String.valueOf(items.indexOf(cell.getValue()) + 1)));
+        colItemDescription.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().description()));
+        colItemUom.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().uom()));
+        colItemQty.setCellValueFactory(cell -> new SimpleStringProperty(
+                Formats.quantity(cell.getValue().quantity())));
+        colItemPrice.setCellValueFactory(cell -> new SimpleStringProperty(
+                Formats.money(cell.getValue().unitPrice())));
+        colItemTotal.setCellValueFactory(cell -> new SimpleStringProperty(
+                Formats.money(lineTotal(cell.getValue()))));
+        itemTable.setItems(items);
 
         addCustomerButton.setDisable(!session.canAdd(ModuleCode.CUSTOMER));
         customerField.valueProperty().addListener((observable, previous, next) -> showCustomer(next));
@@ -145,8 +138,7 @@ public class CashSaleFormController {
         numberField.clear();
         numberField.setDisable(false);
         dateField.setValue(null);
-        rows.clear();
-        addBlankRow();
+        items.clear();
         if (transferLabel != null) {
             transferLabel.setText("");
         }
@@ -171,8 +163,8 @@ public class CashSaleFormController {
         numberField.setText(sale.getDocumentNumber());
         numberField.setDisable(true);
         dateField.setValue(sale.getDocumentDate());
-        rows.setAll(sale.getItems().stream()
-                .map(line -> new LineRow(line.getDescription(), line.getUom(),
+        items.setAll(sale.getItems().stream()
+                .map(line -> new ItemInput(line.getDescription(), line.getUom(),
                         line.getQuantity(), line.getUnitPrice()))
                 .toList());
         customerHintLabel.setText("Issued under '" + sale.displayCustomerName() + "'.");
@@ -260,43 +252,28 @@ public class CashSaleFormController {
         }
     }
 
-    /** Icon glyphs, so the toolbars read like the reference screenshots. */
-    private void applyIcons() {
-        addLineButton.setGraphic(icon("fas-plus"));
-        removeLineButton.setGraphic(icon("fas-minus"));
-
-        newButton.setGraphic(icon("fas-file"));
-        editButton.setGraphic(icon("fas-pen"));
-        cancelButton.setGraphic(icon("fas-undo"));
-        saveButton.setGraphic(icon("fas-save"));
-        printButton.setGraphic(icon("fas-print"));
-        previewButton.setGraphic(icon("fas-eye"));
-        savePdfButton.setGraphic(icon("fas-file-pdf"));
-        deleteButton.setGraphic(icon("fas-trash"));
-    }
-
-    private static javafx.scene.Node icon(String literal) {
-        org.kordamp.ikonli.javafx.FontIcon glyph = new org.kordamp.ikonli.javafx.FontIcon(literal);
-        glyph.setIconSize(12);
-        return glyph;
-    }
     @FXML
     private void onAddItem() {
         hideAlert();
-        LineRow row = addBlankRow();
-        itemTable.getSelectionModel().select(row);
-        itemTable.getFocusModel().focus(rows.indexOf(row), colItemDescription);
-        itemTable.edit(rows.indexOf(row), colItemDescription);
+        try {
+            Integer quantity = Integer.valueOf(itemQuantityField.getText().trim());
+            BigDecimal price = new BigDecimal(itemPriceField.getText().trim());
+            items.add(new ItemInput(itemDescriptionField.getText(), itemUomField.getText(), quantity, price));
+            itemDescriptionField.clear();
+            itemQuantityField.clear();
+            itemPriceField.clear();
+            itemDescriptionField.requestFocus();
+            updateTotal();
+        } catch (NumberFormatException notANumber) {
+            showAlert("Enter a whole quantity and a price such as 12.50.");
+        }
     }
 
     @FXML
     private void onRemoveItem() {
-        LineRow selected = itemTable.getSelectionModel().getSelectedItem();
+        ItemInput selected = itemTable.getSelectionModel().getSelectedItem();
         if (selected != null) {
-            rows.remove(selected);
-            if (rows.isEmpty()) {
-                addBlankRow();
-            }
+            items.remove(selected);
             updateTotal();
         }
     }
@@ -385,7 +362,7 @@ public class CashSaleFormController {
                     customerNameField.getText());
 
             if (editing == null) {
-                CashSale created = cashSaleService.create(form, itemInputs());
+                CashSale created = cashSaleService.create(form, List.copyOf(items));
 
                 // POS flow: no "record a payment?" question. The payment form opens over this
                 // one, already ticked to the bill just saved.
@@ -396,11 +373,9 @@ public class CashSaleFormController {
                 // Stay on the cash sale, refreshed, rather than dropping the operator on a list.
                 startEdit(cashSaleService.load(created.getDocumentId()));
             } else {
-                cashSaleService.update(editing.getDocumentId(), form, itemInputs());
+                cashSaleService.update(editing.getDocumentId(), form, List.copyOf(items));
                 onBack();
             }
-        } catch (IllegalArgumentException badLine) {
-            showAlert(badLine.getMessage());
         } catch (CubsException failure) {
             showAlert(errors.describe(failure));
         } catch (RuntimeException unexpected) {
@@ -481,54 +456,17 @@ public class CashSaleFormController {
         router.showModule(ModuleCode.CASH_SALES);
     }
 
-    /** One editable column, fed from the row property and written back on commit. */
-    private void editableText(TableColumn<LineRow, String> column, String field) {
-        column.setCellFactory(javafx.scene.control.cell.TextFieldTableCell.forTableColumn());
-        column.setOnEditCommit(event -> {
-            LineRow row = event.getRowValue();
-            String value = event.getNewValue() == null ? "" : event.getNewValue();
-            switch (field) {
-                case "description" -> row.descriptionProperty().set(value);
-                case "quantity" -> row.quantityProperty().set(value);
-                case "uom" -> row.uomProperty().set(value);
-                case "unitPrice" -> row.unitPriceProperty().set(value);
-                default -> { }
-            }
-            updateTotal();
-        });
-    }
-
-    private LineRow addBlankRow() {
-        LineRow row = new LineRow();
-        rows.add(row);
-        return row;
-    }
-
-    /** Rows that hold something, converted for the service. */
-    private java.util.List<ItemInput> itemInputs() {
-        java.util.List<ItemInput> inputs = new java.util.ArrayList<>();
-        for (LineRow row : rows) {
-            if (!row.isBlank()) {
-                inputs.add(row.toItemInput());
-            }
+    private BigDecimal lineTotal(ItemInput item) {
+        if (item.quantity() == null || item.unitPrice() == null) {
+            return BigDecimal.ZERO;
         }
-        return inputs;
+        return item.unitPrice().multiply(BigDecimal.valueOf(item.quantity()));
     }
 
     private void updateTotal() {
-        BigDecimal total = BigDecimal.ZERO;
-        for (LineRow row : rows) {
-            Integer quantity = row.quantityValue();
-            BigDecimal price = row.priceValue();
-            if (quantity != null && price != null && !row.isBlank()) {
-                total = total.add(price.multiply(BigDecimal.valueOf(quantity)));
-            }
-        }
-        totalLabel.setText(Formats.money(total));
-        if (lineCountLabel != null) {
-            int filled = (int) rows.stream().filter(row -> !row.isBlank()).count();
-            lineCountLabel.setText(filled + (filled == 1 ? " line" : " lines"));
-        }
+        totalLabel.setText(Formats.money(items.stream()
+                .map(this::lineTotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)));
     }
 
     private void updateActions() {
