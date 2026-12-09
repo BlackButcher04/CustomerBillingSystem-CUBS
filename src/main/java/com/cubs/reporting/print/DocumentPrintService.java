@@ -105,17 +105,17 @@ public class DocumentPrintService {
 
     /** Runs one print inside the chosen format, then puts the default back. */
     private Path withFormat(Integer templateId, IoCall call) throws IOException {
-        ReportTemplate previous = chosenFormat.get();
+        Integer previous = chosenFormatId.get();
         try {
             if (templateId != null) {
-                chosenFormat.set(templates.load(templateId));
+                chosenFormatId.set(templateId);
             }
             return call.run();
         } finally {
             if (previous == null) {
-                chosenFormat.remove();
+                chosenFormatId.remove();
             } else {
-                chosenFormat.set(previous);
+                chosenFormatId.set(previous);
             }
         }
     }
@@ -315,13 +315,17 @@ public class DocumentPrintService {
                 List.of(new PdfDocumentRenderer.MetaLine("Total", Formats.money(document.getTotalAmount()))));
     }
 
-    /** The format chosen for the current print or preview, if the operator picked one. */
-    private final ThreadLocal<ReportTemplate> chosenFormat = new ThreadLocal<>();
+    /**
+     * The format chosen for the current print, as an id rather than an entity: a loaded template
+     * is detached, and its columns are lazy, so it must be re-read inside the transaction that
+     * renders the document.
+     */
+    private final ThreadLocal<Integer> chosenFormatId = new ThreadLocal<>();
 
     private ReportTemplate effective(ReportTemplateKey key) {
-        ReportTemplate chosen = chosenFormat.get();
+        Integer chosen = chosenFormatId.get();
         if (chosen != null) {
-            return chosen;
+            return templates.load(chosen);
         }
         Integer userId = session.current().map(user -> user.userId()).orElse(null);
         return templates.effective(key, userId);

@@ -99,8 +99,13 @@ public class ReportTemplateService {
 
     @Transactional(readOnly = true)
     public ReportTemplate load(Integer templateId) {
-        return templates.findById(templateId)
+        ReportTemplate template = templates.findById(templateId)
                 .orElseThrow(() -> new CubsException(ErrorCode.UNEXPECTED, "The template no longer exists."));
+        // Initialise the columns here, inside the transaction: callers hold the template after it
+        // is detached, and reading the layout outside a session threw LazyInitializationException
+        // the moment a document was printed with a chosen format.
+        template.getColumns().size();
+        return template;
     }
 
     /** The field keys a layout prints, falling back to the catalogue when it stores none. */

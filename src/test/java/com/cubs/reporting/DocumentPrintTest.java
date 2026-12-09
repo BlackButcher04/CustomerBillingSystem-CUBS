@@ -214,4 +214,20 @@ class DocumentPrintTest {
         }
         return header[0] == '%' && header[1] == 'P' && header[2] == 'D' && header[3] == 'F';
     }
-}
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
+    @DisplayName("An explicitly chosen format is used and recorded, not the default")
+    void printsWithAnExplicitFormat(@TempDir Path folder) throws Exception {
+        var sale = cashSales.create(
+                new CashSaleService.Form(customer.getCustomerId(), null, null),
+                List.of(new ItemInput("Service", "PCS", 1, new BigDecimal("99.00"))));
+        var chosen = templates.effective(ReportTemplateKey.CASH_SALE, session.require().userId());
+
+        Path target = folder.resolve("chosen.pdf");
+        printService.printCashSale(sale.getDocumentId(), target, chosen.getTemplateId());
+
+        assertThat(startsWithPdfMarker(target)).isTrue();
+        assertThat(snapshots.findByDocumentIdOrderByPrintedAtDesc(sale.getDocumentId()).get(0).getTemplateId())
+                .isEqualTo(chosen.getTemplateId());
+    }}
