@@ -96,6 +96,7 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     @FXML private ComboBox<PaymentType> typeField;
     @FXML private DatePicker dateField;
     @FXML private Label nextNumberLabel;
+    @FXML private TextField numberField;
     @FXML private TextField descriptionField;
     @FXML private TableView<BillRow> billTable;
     @FXML private TableColumn<BillRow, Boolean> colPick;
@@ -224,6 +225,9 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
 
     public void startEdit(Payment payment) {
         editing = payment;
+        if (numberField != null) {
+            numberField.setText(payment.getDocumentNumber());
+        }
         editingMode = false;
         heading("Payment " + payment.getDocumentNumber());
         headingDetail("Deleting this payment reverses the amount from the bills it knocked off.");
@@ -405,7 +409,7 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         } catch (RuntimeException unavailable) {
             // no format defined yet: fall back to the neutral prompt rather than an error
         }
-                if (nextNumberLabel != null) { nextNumberLabel.setText(prompt); }
+                if (numberField != null) { numberField.setText(prompt); }
     }
     private void applyMode() {
         refreshHeader();
@@ -419,6 +423,12 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         showIf(newButton, !editingMode);
         showIf(editButton, !editingMode);
         showIf(deleteButton, !editingMode);
+        if (deleteButton != null) {
+            deleteButton.setDisable(editing == null || !session.canEdit(ModuleCode.PAYMENT));
+        }
+        if (printButton != null) {
+            printButton.setDisable(editing == null);
+        }
         showIf(saveButton, editingMode);
         showIf(cancelButton, editingMode);
 

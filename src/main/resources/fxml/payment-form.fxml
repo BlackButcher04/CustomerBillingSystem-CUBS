@@ -72,12 +72,14 @@
 
                 <VBox styleClass="card" spacing="4">
                     <Label text="Receipt" styleClass="card-title"/>
+                    <Label text="Document number" styleClass="field-label"/>
+                    <TextField fx:id="numberField" text="Next: PM-" disable="true"/>
                     <Label text="Customer" styleClass="field-label"/>
                     <ComboBox fx:id="customerField" promptText="Choose a customer" maxWidth="9999"/>
                     <Label text="Payment type" styleClass="field-label"/>
                     <ComboBox fx:id="typeField" maxWidth="9999"/>
                     <Label text="Date" styleClass="field-label"/>
-                    <DatePicker fx:id="dateField" maxWidth="9999"/>                    <Label fx:id="nextNumberLabel" styleClass="hint" wrapText="true"/>
+                    <DatePicker fx:id="dateField" maxWidth="9999"/>
 
                 </VBox>
 
