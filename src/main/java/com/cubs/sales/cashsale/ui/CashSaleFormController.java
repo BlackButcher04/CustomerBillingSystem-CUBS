@@ -654,6 +654,6 @@ public class CashSaleFormController {
     }
 
     private Window owner() {
-        return titleLabel.getScene() == null ? null : titleLabel.getScene().getWindow();
+        return formBody == null || formBody.getScene() == null ? null : formBody.getScene().getWindow();
     }
 }
