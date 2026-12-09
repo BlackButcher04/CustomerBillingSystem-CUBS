@@ -184,6 +184,9 @@ public class CashSaleFormController {
                 .map(line -> new ItemInput(line.getDescription(), line.getUom(),
                         line.getQuantity(), line.getUnitPrice()))
                 .toList());
+        if (cancelledField != null) {
+            cancelledField.setDisable(!editingMode);
+        }
         if (ref1Field != null) {
             ref1Field.setText(sale.getRef1() == null ? "" : sale.getRef1());
             ref2Field.setText(sale.getRef2() == null ? "" : sale.getRef2());
@@ -403,7 +406,10 @@ public class CashSaleFormController {
         // an empty note still claims a line, so it appears only when it has something to say
         if (transferLabel != null) {
             showIf(transferLabel, transferLabel.getText() != null && !transferLabel.getText().isBlank());
-        }        if (ref1Field != null) {
+        }        if (cancelledField != null) {
+            cancelledField.setDisable(!editingMode);
+        }
+        if (ref1Field != null) {
             ref1Field.setDisable(!editingMode);
             ref2Field.setDisable(!editingMode);
         }
@@ -628,7 +634,10 @@ public class CashSaleFormController {
         // an empty note still claims a line, so it appears only when it has something to say
         if (transferLabel != null) {
             showIf(transferLabel, transferLabel.getText() != null && !transferLabel.getText().isBlank());
-        }        if (ref1Field != null) {
+        }        if (cancelledField != null) {
+            cancelledField.setDisable(!editingMode);
+        }
+        if (ref1Field != null) {
             ref1Field.setDisable(!editingMode);
             ref2Field.setDisable(!editingMode);
         }

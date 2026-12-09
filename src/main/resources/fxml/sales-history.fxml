@@ -7,6 +7,7 @@
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
@@ -22,15 +23,14 @@
            text="Every quotation, cash sale and payment in one read-only record. Nothing can be modified or deleted from this page."/>
 
     <VBox spacing="6" styleClass="toolbar">
-    <HBox spacing="10" alignment="CENTER_LEFT">
+    <FlowPane hgap="10" vgap="6" prefWrapLength="900">
         <DatePicker fx:id="fromField" promptText="From"/>
         <DatePicker fx:id="toField" promptText="To"/>
         <ComboBox fx:id="customerField" prefWidth="220"/>
         <ComboBox fx:id="typeField" prefWidth="150"/>
         <ComboBox fx:id="statusField" prefWidth="170"/>
-    </HBox>
+    </FlowPane>
     <HBox spacing="8" alignment="CENTER_LEFT">
-        <Region HBox.hgrow="ALWAYS"/>
         <Button text="Clear" styleClass="button-secondary" onAction="#onClear"/>
         <Button text="Search" styleClass="button-primary" onAction="#onSearch"/>
         <Button fx:id="downloadButton" text="Excel" styleClass="button-secondary" onAction="#onDownload"/>
