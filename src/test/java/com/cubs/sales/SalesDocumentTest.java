@@ -443,4 +443,17 @@ class SalesDocumentTest {
     private ItemInput item(String description, int quantity, String unitPrice) {
         return new ItemInput(description, "PCS", quantity, new BigDecimal(unitPrice));
     }
-}
+
+    @Test
+    @DisplayName("A cash sale keeps the references typed on it")
+    void cashSaleKeepsItsOwnReferences() {
+        var customer = customers.findAll().stream().findFirst().orElseThrow();
+        var sale = cashSaleService.create(
+                new CashSaleService.Form(customer.getCustomerId(), null, null, null, "PO-4711", "DO-22"),
+                List.of(new ItemInput("Service", "PCS", 1, new BigDecimal("10.00"))));
+
+        var loaded = cashSaleService.load(sale.getDocumentId());
+
+        assertThat(loaded.getRef1()).isEqualTo("PO-4711");
+        assertThat(loaded.getRef2()).isEqualTo("DO-22");
+    }}

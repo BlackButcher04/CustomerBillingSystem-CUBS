@@ -37,11 +37,17 @@ import java.util.List;
 public class CashSaleService {
 
     public record Form(Integer customerId, String documentNumber, LocalDate documentDate,
-                       String customerName) {
+                       String customerName, String ref1, String ref2) {
+
+        /** The shape used where the references are not captured. */
+        public Form(Integer customerId, String documentNumber, LocalDate documentDate,
+                    String customerName) {
+            this(customerId, documentNumber, documentDate, customerName, null, null);
+        }
 
         /** The shape used where the customer name is not overridden. */
         public Form(Integer customerId, String documentNumber, LocalDate documentDate) {
-            this(customerId, documentNumber, documentDate, null);
+            this(customerId, documentNumber, documentDate, null, null, null);
         }
     }
 
@@ -120,6 +126,8 @@ public class CashSaleService {
         sale.setCreatedAt(LocalDateTime.now(clock));
         sale.snapshotCustomer();
         sale.applyCustomerNameOverride(form.customerName());
+        sale.setRef1(form.ref1());
+        sale.setRef2(form.ref2());
         DocumentValidation.applyItems(sale, items);
         // Nothing has been paid yet, so the whole total is outstanding.
         sale.setOutstandingAmount(sale.getTotalAmount());
@@ -156,6 +164,8 @@ public class CashSaleService {
 
         sale.snapshotCustomer();
         sale.applyCustomerNameOverride(form.customerName());
+        sale.setRef1(form.ref1());
+        sale.setRef2(form.ref2());
         DocumentValidation.applyItems(sale, items);
         sale.setOutstandingAmount(sale.getTotalAmount());
         cashSales.save(sale);

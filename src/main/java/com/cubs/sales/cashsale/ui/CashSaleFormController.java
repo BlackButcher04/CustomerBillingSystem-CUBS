@@ -55,6 +55,8 @@ public class CashSaleFormController {
     @FXML private Label transferLabel;
     @FXML private Label alertLabel;
     @FXML private TextField numberField;
+    @FXML private TextField ref1Field;
+    @FXML private TextField ref2Field;
     @FXML private DatePicker dateField;
     @FXML private CheckBox cancelledField;
     @FXML private ComboBox<Customer> customerField;
@@ -182,6 +184,10 @@ public class CashSaleFormController {
                 .map(line -> new ItemInput(line.getDescription(), line.getUom(),
                         line.getQuantity(), line.getUnitPrice()))
                 .toList());
+        if (ref1Field != null) {
+            ref1Field.setText(sale.getRef1() == null ? "" : sale.getRef1());
+            ref2Field.setText(sale.getRef2() == null ? "" : sale.getRef2());
+        }
         customerHintLabel.setText("Issued under '" + sale.displayCustomerName() + "'.");
         statusLabel.setText("Status " + sale.getStatus().label());
         cancelledField.setSelected(sale.getStatus() == SalesDocumentStatus.CANCELLED);
@@ -397,7 +403,11 @@ public class CashSaleFormController {
         // an empty note still claims a line, so it appears only when it has something to say
         if (transferLabel != null) {
             showIf(transferLabel, transferLabel.getText() != null && !transferLabel.getText().isBlank());
-        }        showIf(newButton, !editingMode);
+        }        if (ref1Field != null) {
+            ref1Field.setDisable(!editingMode);
+            ref2Field.setDisable(!editingMode);
+        }
+        showIf(newButton, !editingMode);
         showIf(editButton, !editingMode);
         showIf(deleteButton, !editingMode);
         showIf(saveButton, editingMode);
@@ -452,7 +462,9 @@ public class CashSaleFormController {
                     customerField.getValue() == null ? null : customerField.getValue().getCustomerId(),
                     numberField.isDisabled() ? null : numberField.getText(),
                     dateField.getValue(),
-                    customerNameField.getText());
+                    customerNameField.getText(),
+            ref1Field == null ? null : ref1Field.getText(),
+            ref2Field == null ? null : ref2Field.getText());
 
             if (editing == null) {
                 CashSale created = cashSaleService.create(form, List.copyOf(items));
@@ -612,7 +624,11 @@ public class CashSaleFormController {
         // an empty note still claims a line, so it appears only when it has something to say
         if (transferLabel != null) {
             showIf(transferLabel, transferLabel.getText() != null && !transferLabel.getText().isBlank());
-        }        showIf(newButton, !editingMode);
+        }        if (ref1Field != null) {
+            ref1Field.setDisable(!editingMode);
+            ref2Field.setDisable(!editingMode);
+        }
+        showIf(newButton, !editingMode);
         showIf(editButton, !editingMode);
         showIf(deleteButton, !editingMode);
         showIf(saveButton, editingMode);

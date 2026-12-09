@@ -88,6 +88,10 @@
                     <TextField fx:id="numberField" promptText="Generated if left empty"/>
                     <Label text="Date" styleClass="field-label"/>
                     <DatePicker fx:id="dateField" maxWidth="9999"/>
+                    <Label text="Reference 1" styleClass="field-label"/>
+                    <TextField fx:id="ref1Field" promptText="Optional"/>
+                    <Label text="Reference 2" styleClass="field-label"/>
+                    <TextField fx:id="ref2Field" promptText="Optional"/>
                     <CheckBox fx:id="cancelledField" text="Cancelled" onAction="#onToggleCancelled"/>
                 </VBox>
 

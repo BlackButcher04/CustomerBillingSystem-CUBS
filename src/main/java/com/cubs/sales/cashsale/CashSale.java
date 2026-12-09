@@ -20,8 +20,31 @@ public class CashSale extends SalesDocument {
     @Column(name = "source_quotation_id")
     private Integer sourceQuotationId;
 
+    /** References typed on the bill itself. Not copied from a quotation: a bill has its own. */
+    @Column(name = "ref_1", length = 100)
+    private String ref1;
+
+    @Column(name = "ref_2", length = 100)
+    private String ref2;
+
     @Column(name = "outstanding_amount", nullable = false)
     private BigDecimal outstandingAmount = BigDecimal.ZERO;
+
+    public String getRef1() {
+        return ref1;
+    }
+
+    public void setRef1(String ref1) {
+        this.ref1 = ref1;
+    }
+
+    public String getRef2() {
+        return ref2;
+    }
+
+    public void setRef2(String ref2) {
+        this.ref2 = ref2;
+    }
 
     public Integer getSourceQuotationId() {
         return sourceQuotationId;

@@ -187,3 +187,14 @@ action as supported.
 **Change:** pages are rasterised with PDFBox and printed through JavaFX, and the preview renders
 inside the application. A PDF association can no longer break either one. The print dialog is
 shown so the printer, copies and page range can be chosen.
+## V9 — references on a cash sale
+
+**Departure:** the ERD defines `ref_1` and `ref_2` on the quotation table only. A cash sale raised
+directly has no way to record the customer's own order or reference.
+
+**Decision:** both columns are added to `sales_document`, nullable. They are **not copied from a
+quotation** when one is transferred: a bill carries the references typed on it, the same way the
+quotation carries its own.
+
+**Migration:** `V9__cash_sale_references.sql`, additive and nullable, so existing bills and every
+report that ignores the columns are unaffected.
