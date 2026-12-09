@@ -230,4 +230,24 @@ class DocumentPrintTest {
         assertThat(startsWithPdfMarker(target)).isTrue();
         assertThat(snapshots.findByDocumentIdOrderByPrintedAtDesc(sale.getDocumentId()).get(0).getTemplateId())
                 .isEqualTo(chosen.getTemplateId());
+    }
+    @Test
+    @DisplayName("The simple trade quotation renders")
+    void rendersSimpleQuotation() throws Exception {
+        var quotation = quotations.create(
+                new com.cubs.sales.quotation.QuotationService.Form(customer.getCustomerId(),
+                        "PO-4711", "OUR-88", java.time.LocalDate.now().plusDays(7), null,
+                        java.time.LocalDate.now(), null, "30 Days", "Ex works", "Valid within 1 WEEK from date issued.",
+                        "Prices are subject to change without prior notice."),
+                List.of(new ItemInput("Creative Curvy Modern Style Eames Chair (Black)", "UNIT", 2, new BigDecimal("85.00")),
+                        new ItemInput("Premium Fabric 2 Seater Sofa", "UNIT", 1, new BigDecimal("1200.00"))));
+
+        var simple = templates.forType(ReportTemplateKey.QUOTATION, session.require().userId()).stream()
+                .filter(template -> template.getTemplateName().startsWith("Simple"))
+                .findFirst().orElseThrow();
+
+        Path target = Path.of("target", "simple-quotation.pdf");
+        printService.printQuotation(quotation.getDocumentId(), target, simple.getTemplateId());
+
+        assertThat(startsWithPdfMarker(target)).isTrue();
     }}

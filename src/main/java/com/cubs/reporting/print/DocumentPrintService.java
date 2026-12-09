@@ -2,6 +2,7 @@ package com.cubs.reporting.print;
 
 import com.cubs.core.security.SessionContext;
 import com.cubs.core.ui.Formats;
+import com.cubs.masterdata.companyprofile.CompanyProfile;
 import com.cubs.masterdata.companyprofile.CompanyProfileService;
 import com.cubs.reporting.history.SalesHistoryRow;
 import com.cubs.reporting.history.SalesHistoryService;
@@ -50,6 +51,7 @@ public class DocumentPrintService {
             "billNumber", "knockedOff", "remaining");
 
     private final PdfDocumentRenderer renderer;
+    private final SimpleLayoutRenderer simple;
     private final ReportTemplateService templates;
     private final CompanyProfileService companyProfile;
     private final QuotationService quotations;
@@ -60,13 +62,15 @@ public class DocumentPrintService {
     private final SessionContext session;
     private final Clock clock;
 
-    public DocumentPrintService(PdfDocumentRenderer renderer, ReportTemplateService templates,
+    public DocumentPrintService(PdfDocumentRenderer renderer, SimpleLayoutRenderer simple,
+                                  ReportTemplateService templates,
                                 CompanyProfileService companyProfile, QuotationService quotations,
                                 CashSaleService cashSales, PaymentService payments,
                                 SalesHistoryService history,
                                 DocumentPrintSnapshotRepository snapshots,
                                 SessionContext session, Clock clock) {
         this.renderer = renderer;
+        this.simple = simple;
         this.templates = templates;
         this.companyProfile = companyProfile;
         this.quotations = quotations;
@@ -135,8 +139,78 @@ public class DocumentPrintService {
         return renderQuotation(documentId, tempPdf(), false);
     }
 
+    /** True when the chosen format is one of the simple trade layouts. */
+    private boolean simpleLayout(ReportTemplateKey key) {
+        ReportTemplate template = effective(key);
+        return template.getTemplateName() != null
+                && template.getTemplateName().toLowerCase(java.util.Locale.ROOT).startsWith("simple");
+    }
+
+    /** The simple quotation: letterhead, party block, lines, typed terms, two signatures. */
+    @Transactional
+    public Path printSimpleQuotation(Integer documentId, Path target) throws IOException {
+        Quotation quotation = quotations.load(documentId);
+        CompanyProfile company = companyProfile.get();
+        int pages = simple.render(PaperSize.A4, quotationContent(quotation, company), target);
+        recordSimpleSnapshot(ReportTemplateKey.QUOTATION, documentId, null, target, pages);
+        return target;
+    }
+
+    private SimpleLayoutRenderer.Content quotationContent(Quotation quotation, CompanyProfile company) {
+        List<List<String>> rows = new ArrayList<>();
+        for (DocumentLineItem item : quotation.getItems()) {
+            rows.add(List.of(
+                    String.valueOf(item.getLineNo()),
+                    nullToEmpty(item.getDescription()),
+                    item.getQuantity() == null ? "" : String.valueOf(item.getQuantity()),
+                    Formats.money(item.getUnitPrice()),
+                    "",
+                    Formats.money(item.getTotalPrice())));
+        }
+        List<SimpleLayoutRenderer.Meta> right = List.of(
+                new SimpleLayoutRenderer.Meta("Your Ref", nullToEmpty(quotation.getRef1())),
+                new SimpleLayoutRenderer.Meta("Our Ref", nullToEmpty(quotation.getRef2())),
+                new SimpleLayoutRenderer.Meta("Date", Formats.date(quotation.getDocumentDate())),
+                new SimpleLayoutRenderer.Meta("Page", "1 of 1"));
+        List<SimpleLayoutRenderer.Meta> terms = List.of(
+                new SimpleLayoutRenderer.Meta("Validity", nullToEmpty(quotation.getValidityText())),
+                new SimpleLayoutRenderer.Meta("Delivery Term", nullToEmpty(quotation.getDeliveryTerms())),
+                new SimpleLayoutRenderer.Meta("Payment Term", nullToEmpty(quotation.getPaymentTerms())));
+        return new SimpleLayoutRenderer.Content(
+                company.getCompanyName(), company.getRegistrationNumber(), company.getAddress(),
+                company.getPhoneNumber(), company.getEmail(), company.getLogoData(),
+                "QUOTATION", quotation.getDocumentNumber(),
+                quotation.displayCustomerName(), quotation.displayCustomerAddress(),
+                quotation.displayCustomerAttention(), "", "",
+                List.of(), right,
+                "Thank you for your inquiry. We are pleased to submit our quote as follows:",
+                List.of("Item", "Description", "Qty", "Unit Price", "Disc", "Amount"),
+                rows,
+                "Total (MYR)", Formats.money(quotation.getTotalAmount()), "",
+                terms, nullToEmpty(quotation.getNotesText()),
+                "We hope that our quotation is favourable to you and looking forward to receive your valued orders in due course.\nThank and regards.\nYours faithfully,",
+                "We confirm the order by accepting the terms & conditions stated above.",
+                "", "Person incharge :\nDate :", "");
+    }
+
+    /** A print still leaves a snapshot, so the layout can be identified later. */
+    private void recordSimpleSnapshot(ReportTemplateKey key, Integer documentId, Integer paymentId,
+                                      Path target, int pages) {
+        PdfDocumentRenderer.PrintRequest request = new PdfDocumentRenderer.PrintRequest(
+                PaperSize.A4, key.label(), "", "", companyProfile.get(), List.of(), List.of(),
+                List.of(), List.of());
+        recordSnapshot(key, request, documentId, paymentId, target, pages);
+    }
+
     private Path renderQuotation(Integer documentId, Path target, boolean snapshot) throws IOException {
         Quotation quotation = quotations.load(documentId);
+        if (simpleLayout(ReportTemplateKey.QUOTATION)) {
+            int pages = simple.render(PaperSize.A4, quotationContent(quotation, companyProfile.get()), target);
+            if (snapshot) {
+                recordSimpleSnapshot(ReportTemplateKey.QUOTATION, documentId, null, target, pages);
+            }
+            return target;
+        }
         PdfDocumentRenderer.PrintRequest request = documentRequest(quotation, ReportTemplateKey.QUOTATION);
         return snapshot
                 ? print(ReportTemplateKey.QUOTATION, request, documentId, null, target)
