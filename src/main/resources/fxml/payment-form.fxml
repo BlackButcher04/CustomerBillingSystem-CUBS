@@ -64,6 +64,9 @@
                     <Label styleClass="hint" wrapText="true"
                            text="Bills that still owe money, oldest first. Tick the ones this payment settles."/>
                     <TableView fx:id="billTable" prefHeight="300" VBox.vgrow="ALWAYS">
+                        <columnResizePolicy>
+                            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                        </columnResizePolicy>
                         
                     <placeholder>
                         <Label text="No outstanding bills for this customer." styleClass="hint" wrapText="true"/>
