@@ -105,14 +105,6 @@
                     </HBox>
                     <Label fx:id="statusLabel" styleClass="hint" wrapText="true"/>
                 </VBox>
-
-                
-
-                <VBox styleClass="card" spacing="6">
-                    <Label text="Applicable rules" styleClass="card-title"/>
-                    <Label styleClass="hint" wrapText="true"
-                           text="A cash sale that a payment has knocked off cannot be deleted, only viewed. Outstanding reduces as payments are applied."/>
-                </VBox>
             </VBox>
         </HBox>
     </VBox>

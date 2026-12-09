@@ -121,14 +121,6 @@
                         <Label fx:id="totalLabel" styleClass="preview-number-ok" text="RM 0.00"/>
                     </HBox>
                 </VBox>
-
-                
-
-                <VBox styleClass="card" spacing="6">
-                    <Label text="Applicable rules" styleClass="card-title"/>
-                    <Label styleClass="hint" wrapText="true"
-                           text="Editable only while the status is Quotation. A transfer creates a cash sale and reduces the remaining quantity. Tax is fixed at RM 0.00 because the specification defines no tax rule."/>
-                </VBox>
             </VBox>
         </HBox>
     </VBox>
