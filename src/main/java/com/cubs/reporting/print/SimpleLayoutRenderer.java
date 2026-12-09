@@ -77,13 +77,24 @@ public class SimpleLayoutRenderer {
 
     /** Writes the layout and returns the pages produced. */
     public int render(PaperSize paper, Content content, Path target) throws IOException {
+        return render(paper, content, target, false);
+    }
+
+    /**
+     * @param landscape true for the half-page layouts, which are half of A4 - 210 x 148 mm - and
+     *                  therefore wider than they are tall
+     */
+    public int render(PaperSize paper, Content content, Path target, boolean landscape) throws IOException {
         Rectangle page = paper == PaperSize.A5 ? PageSize.A5 : PageSize.A4;
+        if (landscape) {
+            page = page.rotate();
+        }
         Document document = new Document(page, MARGIN, MARGIN, MARGIN, MARGIN);
         try {
             PdfWriter.getInstance(document, Files.newOutputStream(target));
             document.open();
             writeLetterhead(document, content);
-            writeBlocks(document, content, paper == PaperSize.A5);
+            writeBlocks(document, content, paper == PaperSize.A5 && !landscape);
             writeIntro(document, content);
             writeTable(document, content);
             writeDetail(document, content);

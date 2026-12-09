@@ -344,7 +344,7 @@ public class DocumentPrintService {
             String name = effective(ReportTemplateKey.CASH_SALE).getTemplateName();
             boolean half = name != null && name.toLowerCase(java.util.Locale.ROOT).contains("half");
             PaperSize paper = half ? PaperSize.A5 : PaperSize.A4;
-            int pages = simple.render(paper, cashSaleContent(sale, companyProfile.get(), half), target);
+            int pages = simple.render(paper, cashSaleContent(sale, companyProfile.get(), half), target, half);
             if (snapshot) {
                 recordSimpleSnapshot(ReportTemplateKey.CASH_SALE, documentId, null, target, pages);
             }
@@ -369,7 +369,7 @@ public class DocumentPrintService {
     private Path renderReceipt(Integer paymentId, Path target, boolean snapshot) throws IOException {
         Payment payment = payments.load(paymentId);
         if (simpleLayout(ReportTemplateKey.PAYMENT_RECEIPT)) {
-            int pages = simple.render(PaperSize.A5, receiptContent(payment, companyProfile.get()), target);
+            int pages = simple.render(PaperSize.A5, receiptContent(payment, companyProfile.get()), target, true);
             if (snapshot) {
                 recordSimpleSnapshot(ReportTemplateKey.PAYMENT_RECEIPT, null, paymentId, target, pages);
             }
