@@ -57,6 +57,8 @@ public class SimpleLayoutRenderer {
             String introLine,
             List<String> columns,
             List<List<String>> rows,
+            List<String> detailColumns,
+            List<List<String>> detailRows,
             String totalLabel,
             String totalValue,
             String amountInWords,
@@ -84,6 +86,7 @@ public class SimpleLayoutRenderer {
             writeBlocks(document, content, paper == PaperSize.A5);
             writeIntro(document, content);
             writeTable(document, content);
+            writeDetail(document, content);
             writeTotals(document, content);
             writeClosing(document, content);
             document.close();
@@ -204,6 +207,37 @@ public class SimpleLayoutRenderer {
         document.add(table);
     }
 
+    /** The allocation detail under the lines: which bills, when, and how much of each. */
+    private void writeDetail(Document document, Content content) throws DocumentException {
+        if (content.detailColumns() == null || content.detailColumns().isEmpty()) {
+            return;
+        }
+        float[] widths = new float[content.detailColumns().size()];
+        for (int index = 0; index < widths.length; index++) {
+            widths[index] = index == 0 ? 26f : 24f;
+        }
+        PdfPTable table = new PdfPTable(widths);
+        table.setWidthPercentage(100);
+        for (int index = 0; index < widths.length; index++) {
+            PdfPCell header = new PdfPCell(new Phrase(content.detailColumns().get(index), font(8, Color.BLACK)));
+            header.setBorder(Rectangle.TOP | Rectangle.BOTTOM);
+            header.setBorderColor(RULE);
+            header.setPadding(2);
+            header.setHorizontalAlignment(index >= 2 ? Element.ALIGN_RIGHT : Element.ALIGN_LEFT);
+            table.addCell(header);
+        }
+        for (List<String> row : content.detailRows()) {
+            for (int index = 0; index < widths.length; index++) {
+                String value = index < row.size() ? row.get(index) : "";
+                PdfPCell cell = new PdfPCell(new Phrase(value == null ? "" : value, font(8, Color.BLACK)));
+                cell.setBorder(Rectangle.NO_BORDER);
+                cell.setPadding(2);
+                cell.setHorizontalAlignment(index >= 2 ? Element.ALIGN_RIGHT : Element.ALIGN_LEFT);
+                table.addCell(cell);
+            }
+        }
+        document.add(table);
+    }
     private void writeTotals(Document document, Content content) throws DocumentException {
         PdfPTable footer = new PdfPTable(new float[]{62f, 38f});
         footer.setWidthPercentage(100);
@@ -280,7 +314,7 @@ public class SimpleLayoutRenderer {
     // ------------------------------------------------------------------ helpers
 
     private PdfPTable metaTable(List<Meta> lines) {
-        PdfPTable table = new PdfPTable(new float[]{34f, 66f});
+        PdfPTable table = new PdfPTable(new float[]{40f, 60f});
         table.setWidthPercentage(100);
         for (Meta line : lines) {
             if (!notBlank(line.value())) {
@@ -305,10 +339,12 @@ public class SimpleLayoutRenderer {
 
     private float[] columnWidths(int columns) {
         // description takes the room; the numeric columns are equal and right-aligned
-        if (columns == 6) {
-            return new float[]{8f, 42f, 12f, 14f, 10f, 14f};
-        }
-        return new float[]{10f, 44f, 12f, 14f, 10f, 10f};
+        return switch (columns) {
+            case 3 -> new float[]{18f, 62f, 20f};
+            case 4 -> new float[]{28f, 24f, 24f, 24f};
+            case 6 -> new float[]{8f, 42f, 12f, 14f, 10f, 14f};
+            default -> new float[]{10f, 44f, 12f, 14f, 10f, 10f};
+        };
     }
 
     private void addLines(PdfPCell cell, String text, int size) {

@@ -139,6 +139,45 @@ public class DocumentPrintService {
         return renderQuotation(documentId, tempPdf(), false);
     }
 
+    /** The official receipt: who paid, what for, and the bills the money settled. */
+    private SimpleLayoutRenderer.Content receiptContent(Payment payment, CompanyProfile company) {
+        List<List<String>> rows = new ArrayList<>();
+        rows.add(List.of("", nullToEmpty(payment.getCustomer().getCustomerName()),
+                Formats.money(payment.getAmount())));
+
+        List<List<String>> detail = new ArrayList<>();
+        for (var knockoff : payments.knockoffsOf(payment.getPaymentId())) {
+            CashSale bill = cashSales.load(knockoff.getCashSaleId());
+            detail.add(List.of(
+                    nullToEmpty(bill.getDocumentNumber()),
+                    Formats.date(bill.getDocumentDate()),
+                    Formats.money(bill.getTotalAmount()),
+                    Formats.money(knockoff.getKnockedOffAmount())));
+        }
+
+        return new SimpleLayoutRenderer.Content(
+                company.getCompanyName(), company.getRegistrationNumber(), company.getAddress(),
+                company.getPhoneNumber(), company.getEmail(), company.getLogoData(),
+                "Official Receipt", payment.getDocumentNumber(),
+                payment.getCustomer() == null ? "" : payment.getCustomer().getCustomerName(),
+                payment.getCustomer() == null ? "" : nullToEmpty(payment.getCustomer().getAddress()), "", "", "",
+                List.of(), List.of(
+                    new SimpleLayoutRenderer.Meta("Date", Formats.date(payment.getPaymentDate())),
+                    new SimpleLayoutRenderer.Meta("Received In",
+                            payment.getPaymentType() == null ? "" : payment.getPaymentType().getTypeName()),
+                    new SimpleLayoutRenderer.Meta("Page", "1 of 1")),
+                "",
+                List.of("A/C", "Description", "Amount(MYR)"),
+                rows,
+                List.of("Doc No.", "Doc Date", "Org. Amt", "Paid Amt"),
+                detail,
+                "Total", Formats.money(payment.getAmount()),
+                AmountInWords.ringgit(payment.getAmount()),
+                List.of(),
+                "N.B. Validity of This Receipt, Subject to Clearing of Cheque.",
+                "", "",
+                "", "For " + nullToEmpty(company.getCompanyName()), "");
+    }
     /** True when the chosen format is one of the simple trade layouts. */
     private boolean simpleLayout(ReportTemplateKey key) {
         ReportTemplate template = effective(key);
@@ -203,7 +242,7 @@ public class DocumentPrintService {
                 "",
                 half ? List.of("Item", "Description", "Qty", "Price/Unit", "Disc", "Total")
                      : List.of("Item", "Description", "Qty", "Price/Unit", "Discount", "Amount"),
-                rows,
+                rows, List.of(), List.of(),
                 half ? "Total Payable" : "Total (MYR)",
                 Formats.money(sale.getTotalAmount()),
                 AmountInWords.ringgit(sale.getTotalAmount()),
@@ -251,7 +290,7 @@ public class DocumentPrintService {
                 List.of(), right,
                 "Thank you for your inquiry. We are pleased to submit our quote as follows:",
                 List.of("Item", "Description", "Qty", "Unit Price", "Disc", "Amount"),
-                rows,
+                rows, List.of(), List.of(),
                 "Total (MYR)", Formats.money(quotation.getTotalAmount()), "",
                 terms, nullToEmpty(quotation.getNotesText()),
                 "We hope that our quotation is favourable to you and looking forward to receive your valued orders in due course.\nThank and regards.\nYours faithfully,",
@@ -323,6 +362,13 @@ public class DocumentPrintService {
 
     private Path renderReceipt(Integer paymentId, Path target, boolean snapshot) throws IOException {
         Payment payment = payments.load(paymentId);
+        if (simpleLayout(ReportTemplateKey.PAYMENT_RECEIPT)) {
+            int pages = simple.render(PaperSize.A5, receiptContent(payment, companyProfile.get()), target);
+            if (snapshot) {
+                recordSimpleSnapshot(ReportTemplateKey.PAYMENT_RECEIPT, null, paymentId, target, pages);
+            }
+            return target;
+        }
         ReportTemplate template = effective(ReportTemplateKey.PAYMENT_RECEIPT);
         List<String> printed = templates.printedFields(template);
 

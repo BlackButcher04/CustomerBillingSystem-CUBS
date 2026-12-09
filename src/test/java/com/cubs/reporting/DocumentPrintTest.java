@@ -16,6 +16,7 @@ import com.cubs.reporting.template.ReportTemplateService;
 import com.cubs.sales.cashsale.CashSaleService;
 import com.cubs.sales.document.ItemInput;
 import com.cubs.sales.quotation.Quotation;
+import com.cubs.sales.payment.PaymentService;
 import com.cubs.sales.quotation.QuotationService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,6 +56,8 @@ class DocumentPrintTest {
     @Autowired private ReportTemplateService templates;
     @Autowired private QuotationService quotations;
     @Autowired private CashSaleService cashSales;
+    @Autowired private PaymentService payments;
+    @Autowired private com.cubs.masterdata.paymenttype.PaymentTypeService paymentTypeService;
     @Autowired private SalesHistoryService history;
     @Autowired private CustomerRepository customers;
     @Autowired private SessionContext session;
@@ -268,4 +271,26 @@ class DocumentPrintTest {
             printService.printCashSale(sale.getDocumentId(), target, template.getTemplateId());
             assertThat(startsWithPdfMarker(target)).isTrue();
         }
+    }
+    @Test
+    @DisplayName("The simple official receipt renders with its allocation detail")
+    void rendersSimpleReceipt() throws Exception {
+        var sale = cashSales.create(
+                new CashSaleService.Form(customer.getCustomerId(), null, null),
+                List.of(new ItemInput("Creative Curvy Modern Style Eames Chair (White)", "UNIT", 1, new BigDecimal("85.00")),
+                        new ItemInput("Good Quality Stackable Wood Stool Chairs (Black)", "UNIT", 1, new BigDecimal("50.00"))));
+
+        var type = paymentTypeService.active().stream().findFirst().orElseThrow();
+        var payment = payments.create(new PaymentService.Form(customer.getCustomerId(),
+                type.getPaymentTypeId(), java.time.LocalDate.now(), new BigDecimal("135.00"), null, null),
+                List.of(sale.getDocumentId()));
+
+        var template = templates.forType(ReportTemplateKey.PAYMENT_RECEIPT, session.require().userId()).stream()
+                .filter(candidate -> candidate.getTemplateName().startsWith("Simple"))
+                .findFirst().orElseThrow();
+
+        Path target = Path.of("target", "simple-receipt.pdf");
+        printService.printReceipt(payment.getPaymentId(), target, template.getTemplateId());
+
+        assertThat(startsWithPdfMarker(target)).isTrue();
     }}
