@@ -6,6 +6,8 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.Tooltip?>
@@ -52,7 +54,9 @@
 
                 <!-- Customer -->
                 <VBox styleClass="card" spacing="4">
-                    <Label text="Customer" styleClass="card-title"/>
+                    <TabPane tabClosingPolicy="UNAVAILABLE">
+                        <Tab text="Customer">
+                            <VBox spacing="4">
                     <HBox spacing="8" alignment="CENTER_LEFT">
                         <ComboBox fx:id="customerField" prefWidth="420"/>
                         <Button fx:id="addCustomerButton" text="+ New customer"
@@ -65,10 +69,9 @@
                     <Label fx:id="customerDetailsLabel" styleClass="hint" wrapText="true"/>
                     <Label fx:id="customerHintLabel" styleClass="hint" wrapText="true"/>
                 </VBox>
-
-                <!-- Lines -->
-                <VBox styleClass="card" spacing="4">
-                    <Label text="Printed terms" styleClass="card-title"/>
+                        </Tab>
+                        <Tab text="Terms">
+                            <VBox spacing="4">
                     <HBox spacing="10">
                         <VBox spacing="2" HBox.hgrow="ALWAYS">
                             <Label text="Payment terms" styleClass="field-label"/>
@@ -89,6 +92,9 @@
                             <TextField fx:id="notesTextField" promptText="Printed under the lines"/>
                         </VBox>
                     </HBox>
+                </VBox>
+                        </Tab>
+                    </TabPane>
                 </VBox>
 
                 <VBox styleClass="card" spacing="4">

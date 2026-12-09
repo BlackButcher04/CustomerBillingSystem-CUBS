@@ -483,3 +483,39 @@
     -fx-font-weight: bold;
     -fx-text-fill: -cubs-ink;
 }
+/* ---------------------------------------------------------------- tabs inside a card */
+
+.card .tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: transparent;
+}
+
+.card .tab-pane > .tab-header-area {
+    -fx-padding: 0 0 4 0;
+}
+
+.card .tab-pane > .tab-header-area > .headers-region > .tab {
+    -fx-background-color: transparent;
+    -fx-padding: 2 10 2 10;
+    -fx-background-radius: 0;
+}
+
+.card .tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label {
+    -fx-text-fill: #64748B;
+    -fx-font-size: 12px;
+}
+
+.card .tab-pane > .tab-header-area > .headers-region > .tab:selected {
+    -fx-background-color: transparent;
+    -fx-border-color: #1E46B3;
+    -fx-border-width: 0 0 2 0;
+}
+
+.card .tab-pane > .tab-header-area > .headers-region > .tab:selected > .tab-container > .tab-label {
+    -fx-text-fill: #1E46B3;
+    -fx-font-weight: bold;
+}
+
+.card .tab-pane > .tab-content-area {
+    -fx-background-color: transparent;
+    -fx-padding: 4 0 0 0;
+}
