@@ -624,7 +624,7 @@ public class QuotationFormController {
         boolean mayEdit = session.canEdit(ModuleCode.QUOTATION);
 
         saveButton.setDisable(editing == null ? !mayAdd : !mayEdit);
-        deleteButton.setDisable(editing == null || !mayEdit);
+        deleteButton.setDisable(editing == null || !session.canDelete(ModuleCode.QUOTATION));
         printButton.setDisable(editing == null);
         transferButton.setDisable(editing == null || !session.canAdd(ModuleCode.CASH_SALES));
         applyMode();

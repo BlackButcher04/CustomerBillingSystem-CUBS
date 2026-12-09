@@ -424,7 +424,7 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         showIf(editButton, !editingMode);
         showIf(deleteButton, !editingMode);
         if (deleteButton != null) {
-            deleteButton.setDisable(editing == null || !session.canEdit(ModuleCode.PAYMENT));
+            deleteButton.setDisable(editing == null || !session.canDelete(ModuleCode.PAYMENT));
         }
         if (printButton != null) {
             printButton.setDisable(editing == null);
@@ -615,7 +615,7 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
 
     private void updateActions() {
         saveButton.setDisable(!session.canAdd(ModuleCode.PAYMENT));
-        deleteButton.setDisable(editing == null || !session.canEdit(ModuleCode.PAYMENT));
+        deleteButton.setDisable(editing == null || !session.canDelete(ModuleCode.PAYMENT));
         printButton.setDisable(editing == null);
     }
 

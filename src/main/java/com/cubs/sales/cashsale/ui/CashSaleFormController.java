@@ -621,7 +621,7 @@ public class CashSaleFormController {
         boolean mayEdit = session.canEdit(ModuleCode.CASH_SALES);
         boolean cancelled = editing != null && editing.getStatus() == SalesDocumentStatus.CANCELLED;
         saveButton.setDisable(editing == null ? !mayAdd : (!mayEdit || cancelled));
-        deleteButton.setDisable(editing == null || !mayEdit);
+        deleteButton.setDisable(editing == null || !session.canDelete(ModuleCode.CASH_SALES));
         printButton.setDisable(editing == null);
         applyMode();
     }
