@@ -49,8 +49,8 @@ class FormatsTest {
     @Test
     @DisplayName("Dates use the design's dd MMM yyyy form")
     void datesMatchTheDesign() {
-        assertThat(Formats.date(LocalDate.of(2026, 12, 5))).isEqualTo("05 Dec 2026");
+        assertThat(Formats.date(LocalDate.of(2026, 12, 5))).isEqualTo("05/12/2026");
         assertThat(Formats.dateTime(LocalDateTime.of(2026, 12, 5, 21, 6)))
-                .isEqualTo("05 Dec 2026, 21:06");
+                .isEqualTo("05/12/2026, 21:06");
     }
 }

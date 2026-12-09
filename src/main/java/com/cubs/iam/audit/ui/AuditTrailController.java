@@ -3,6 +3,7 @@ package com.cubs.iam.audit.ui;
 import com.cubs.core.error.Errors;
 import com.cubs.core.security.ModuleCode;
 import com.cubs.core.ui.Dialogs;
+import com.cubs.core.ui.Dates;
 import com.cubs.core.ui.Formats;
 import com.cubs.reporting.export.ExcelExporter;
 import com.cubs.core.print.DocumentPrinter;
@@ -77,6 +78,8 @@ public class AuditTrailController {
 
     @FXML
     private void initialize() {
+        Dates.apply(fromField);
+        Dates.apply(toField);
         bindColumns();
         bindFilters();
         search();

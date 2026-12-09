@@ -6,6 +6,7 @@ import com.cubs.core.error.Errors;
 import com.cubs.core.security.ModuleCode;
 import com.cubs.core.security.SessionContext;
 import com.cubs.core.ui.Dialogs;
+import com.cubs.core.ui.Dates;
 import com.cubs.core.ui.Formats;
 import com.cubs.core.ui.Modals;
 import com.cubs.core.ui.SceneRouter;
@@ -160,6 +161,7 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
 
     @FXML
     private void initialize() {
+        Dates.apply(dateField);
         bindBillTable();
         customerField.setConverter(customerConverter());
         customerField.valueProperty().addListener((observable, previous, next) -> loadBills());

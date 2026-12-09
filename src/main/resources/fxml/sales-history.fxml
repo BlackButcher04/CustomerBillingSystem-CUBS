@@ -51,7 +51,7 @@
                 <TableColumn fx:id="colCustomer" text="Customer" prefWidth="230"/>
                 <TableColumn fx:id="colType" text="Type" prefWidth="110"/>
                 <TableColumn fx:id="colDescription" text="Description" prefWidth="240"/>
-                <TableColumn fx:id="colTotal" text="Total" prefWidth="130"/>
+                <TableColumn fx:id="colTotal" text="Total (RM)" prefWidth="130"/>
                 <TableColumn fx:id="colStatus" text="Status" prefWidth="160"/>
             </columns>
         </TableView>
@@ -62,7 +62,7 @@
         <HBox spacing="12" alignment="CENTER_LEFT" styleClass="row-actions">
             <Label fx:id="countLabel" styleClass="hint"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Label text="Total" styleClass="field-label"/>
+            <Label text="Total (RM)" styleClass="field-label"/>
             <Label fx:id="totalLabel" styleClass="preview-number-ok" text="RM 0.00"/>
         </HBox>
     </VBox>

@@ -67,7 +67,7 @@ public class QuotationController {
         colRef.setCellValueFactory(cell -> new SimpleStringProperty(
                 cell.getValue().getRef1() == null ? "" : cell.getValue().getRef1()));
         colTotal.setCellValueFactory(cell -> new SimpleStringProperty(
-                Formats.money(cell.getValue().getTotalAmount())));
+                Formats.amount(cell.getValue().getTotalAmount())));
         colStatus.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getStatus().label()));
 
         statusFilter.setItems(FXCollections.observableArrayList(

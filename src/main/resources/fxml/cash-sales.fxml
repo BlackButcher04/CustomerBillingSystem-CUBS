@@ -42,8 +42,8 @@
                 <TableColumn fx:id="colNumber" text="Number" prefWidth="180"/>
                 <TableColumn fx:id="colDate" text="Date" prefWidth="110"/>
                 <TableColumn fx:id="colCustomer" text="Customer" prefWidth="250"/>
-                <TableColumn fx:id="colTotal" text="Total" prefWidth="130"/>
-                <TableColumn fx:id="colOutstanding" text="Outstanding" prefWidth="130"/>
+                <TableColumn fx:id="colTotal" text="Total (RM)" prefWidth="130"/>
+                <TableColumn fx:id="colOutstanding" text="Outstanding (RM)" prefWidth="130"/>
                 <TableColumn fx:id="colStatus" text="Status" prefWidth="140"/>
             </columns>
         </TableView>

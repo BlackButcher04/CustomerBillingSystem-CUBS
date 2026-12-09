@@ -143,7 +143,7 @@ public class DocumentPrintService {
     private SimpleLayoutRenderer.Content receiptContent(Payment payment, CompanyProfile company) {
         List<List<String>> rows = new ArrayList<>();
         rows.add(List.of("", nullToEmpty(payment.getCustomer().getCustomerName()),
-                Formats.money(payment.getAmount())));
+                Formats.amount(payment.getAmount())));
 
         List<List<String>> detail = new ArrayList<>();
         for (var knockoff : payments.knockoffsOf(payment.getPaymentId())) {
@@ -151,8 +151,8 @@ public class DocumentPrintService {
             detail.add(List.of(
                     nullToEmpty(bill.getDocumentNumber()),
                     Formats.date(bill.getDocumentDate()),
-                    Formats.money(bill.getTotalAmount()),
-                    Formats.money(knockoff.getKnockedOffAmount())));
+                    Formats.amount(bill.getTotalAmount()),
+                    Formats.amount(knockoff.getKnockedOffAmount())));
         }
 
         return new SimpleLayoutRenderer.Content(
@@ -167,11 +167,11 @@ public class DocumentPrintService {
                             payment.getPaymentType() == null ? "" : payment.getPaymentType().getTypeName()),
                     new SimpleLayoutRenderer.Meta("Page", "1 of 1")),
                 "",
-                List.of("A/C", "Description", "Amount(MYR)"),
+                List.of("A/C", "Description", "Amount (RM)"),
                 rows,
-                List.of("Doc No.", "Doc Date", "Org. Amt", "Paid Amt"),
+                List.of("Doc No.", "Doc Date", "Org. Amt (RM)", "Paid Amt (RM)"),
                 detail,
-                "Total", Formats.money(payment.getAmount()),
+                "Total (RM)", Formats.amount(payment.getAmount()),
                 AmountInWords.ringgit(payment.getAmount()),
                 List.of(),
                 "N.B. Validity of This Receipt, Subject to Clearing of Cheque.",
@@ -205,9 +205,9 @@ public class DocumentPrintService {
                     String.valueOf(item.getLineNo()),
                     nullToEmpty(item.getDescription()),
                     item.getQuantity() == null ? "" : String.valueOf(item.getQuantity()),
-                    Formats.money(item.getUnitPrice()),
+                    Formats.amount(item.getUnitPrice()),
                     "",
-                    Formats.money(item.getTotalPrice())));
+                    Formats.amount(item.getTotalPrice())));
         }
         String fromDoc = "";
         if (sale.getSourceQuotationId() != null) {
@@ -240,11 +240,11 @@ public class DocumentPrintService {
                 sale.displayCustomerAttention(), "", "",
                 List.of(), right,
                 "",
-                half ? List.of("Item", "Description", "Qty", "Price/Unit", "Disc", "Total")
-                     : List.of("Item", "Description", "Qty", "Price/Unit", "Discount", "Amount"),
+                half ? List.of("Item", "Description", "Qty", "Price/Unit (RM)", "Disc", "Total (RM)")
+                     : List.of("Item", "Description", "Qty", "Price/Unit (RM)", "Discount", "Amount (RM)"),
                 rows, List.of(), List.of(),
-                half ? "Total Payable" : "Total (MYR)",
-                Formats.money(sale.getTotalAmount()),
+                half ? "Total Payable (RM)" : "Total (RM)",
+                Formats.amount(sale.getTotalAmount()),
                 AmountInWords.ringgit(sale.getTotalAmount()),
                 List.of(),
                 nullToEmpty(sale.getNotesText()),
@@ -268,9 +268,9 @@ public class DocumentPrintService {
                     String.valueOf(item.getLineNo()),
                     nullToEmpty(item.getDescription()),
                     item.getQuantity() == null ? "" : String.valueOf(item.getQuantity()),
-                    Formats.money(item.getUnitPrice()),
+                    Formats.amount(item.getUnitPrice()),
                     "",
-                    Formats.money(item.getTotalPrice())));
+                    Formats.amount(item.getTotalPrice())));
         }
         List<SimpleLayoutRenderer.Meta> right = List.of(
                 new SimpleLayoutRenderer.Meta("Your Ref", nullToEmpty(quotation.getRef1())),
@@ -289,9 +289,9 @@ public class DocumentPrintService {
                 quotation.displayCustomerAttention(), "", "",
                 List.of(), right,
                 "Thank you for your inquiry. We are pleased to submit our quote as follows:",
-                List.of("Item", "Description", "Qty", "Unit Price", "Disc", "Amount"),
+                List.of("Item", "Description", "Qty", "Unit Price (RM)", "Disc", "Amount (RM)"),
                 rows, List.of(), List.of(),
-                "Total (MYR)", Formats.money(quotation.getTotalAmount()), "",
+                "Total (RM)", Formats.amount(quotation.getTotalAmount()), "",
                 terms, nullToEmpty(quotation.getNotesText()),
                 "We hope that our quotation is favourable to you and looking forward to receive your valued orders in due course.\nThank and regards.\nYours faithfully,",
                 "We confirm the order by accepting the terms & conditions stated above.",
@@ -409,7 +409,7 @@ public class DocumentPrintService {
                 meta,
                 columns,
                 rows,
-                List.of(new PdfDocumentRenderer.MetaLine("Amount paid", Formats.money(payment.getAmount()))));
+                List.of(new PdfDocumentRenderer.MetaLine("Amount paid", Formats.amount(payment.getAmount()))));
 
         return snapshot
                 ? print(ReportTemplateKey.PAYMENT_RECEIPT, request, null, paymentId, target)
@@ -567,7 +567,7 @@ public class DocumentPrintService {
             case "customer" -> payment.getCustomer().getCustomerName();
             case "paymentType" -> payment.getPaymentType().getTypeName();
             case "description" -> payment.getDescription();
-            case "amount" -> Formats.money(payment.getAmount());
+            case "amount" -> Formats.amount(payment.getAmount());
             default -> "";
         };
     }
@@ -575,7 +575,7 @@ public class DocumentPrintService {
     private String knockoffValue(String fieldKey, PaymentKnockoff knockoff) {
         return switch (fieldKey) {
             case "billNumber" -> "#" + knockoff.getCashSaleId();
-            case "knockedOff" -> Formats.money(knockoff.getKnockedOffAmount());
+            case "knockedOff" -> Formats.amount(knockoff.getKnockedOffAmount());
             case "remaining" -> Formats.money(knockoff.getRemainingBalance());
             default -> "";
         };

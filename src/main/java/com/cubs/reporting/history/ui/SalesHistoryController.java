@@ -3,6 +3,7 @@ package com.cubs.reporting.history.ui;
 import com.cubs.core.error.Errors;
 import com.cubs.core.ui.Dialogs;
 import com.cubs.core.ui.EnumLabels;
+import com.cubs.core.ui.Dates;
 import com.cubs.core.ui.Formats;
 import com.cubs.masterdata.customer.Customer;
 import com.cubs.masterdata.customer.CustomerService;
@@ -83,6 +84,8 @@ public class SalesHistoryController {
 
     @FXML
     private void initialize() {
+        Dates.apply(fromField);
+        Dates.apply(toField);
         bindColumns();
         bindFilters();
         search();
@@ -267,7 +270,7 @@ public class SalesHistoryController {
         colCustomer.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().customer()));
         colType.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().type()));
         colDescription.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().description()));
-        colTotal.setCellValueFactory(cell -> new SimpleStringProperty(Formats.money(cell.getValue().total())));
+        colTotal.setCellValueFactory(cell -> new SimpleStringProperty(Formats.amount(cell.getValue().total())));
         colStatus.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().status()));
     }
 

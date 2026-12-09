@@ -18,9 +18,9 @@ import java.util.Locale;
 public final class Formats {
 
     private static final String CURRENCY_PREFIX = "RM ";
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.ENGLISH);
     private static final DateTimeFormatter DATE_TIME =
-            DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", Locale.ENGLISH);
+            DateTimeFormatter.ofPattern("dd/MM/yyyy, HH:mm", Locale.ENGLISH);
 
     private Formats() {
         // Static helpers only.
@@ -29,6 +29,14 @@ public final class Formats {
     public static String money(BigDecimal amount) {
         BigDecimal value = amount == null ? BigDecimal.ZERO : amount;
         return CURRENCY_PREFIX + decimals().format(value);
+    }
+
+    /**
+     * The figure without its currency, for a column whose heading already carries it. "RM" belongs in
+     * the heading, once, not in every cell.
+     */
+    public static String amount(BigDecimal value) {
+        return decimals().format(value == null ? BigDecimal.ZERO : value);
     }
 
     /** Quantity is an integer in the schema (max 999,999), shown without decimals. */

@@ -41,7 +41,7 @@
                 <TableColumn fx:id="colDate" text="Date" prefWidth="110"/>
                 <TableColumn fx:id="colCustomer" text="Customer" prefWidth="280"/>
                 <TableColumn fx:id="colType" text="Payment type" prefWidth="160"/>
-                <TableColumn fx:id="colAmount" text="Amount" prefWidth="140"/>
+                <TableColumn fx:id="colAmount" text="Amount (RM)" prefWidth="140"/>
             </columns>
         </TableView>
         <HBox spacing="8" alignment="CENTER_LEFT" styleClass="row-actions">

@@ -43,7 +43,7 @@
                 <TableColumn fx:id="colDate" text="Date" prefWidth="110"/>
                 <TableColumn fx:id="colCustomer" text="Customer" prefWidth="260"/>
                 <TableColumn fx:id="colRef" text="Reference" prefWidth="160"/>
-                <TableColumn fx:id="colTotal" text="Total" prefWidth="130"/>
+                <TableColumn fx:id="colTotal" text="Total (RM)" prefWidth="130"/>
                 <TableColumn fx:id="colStatus" text="Status" prefWidth="160"/>
             </columns>
         </TableView>

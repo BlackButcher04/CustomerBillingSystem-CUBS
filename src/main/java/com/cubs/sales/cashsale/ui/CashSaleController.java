@@ -58,9 +58,9 @@ public class CashSaleController {
         colCustomer.setCellValueFactory(cell -> new SimpleStringProperty(
                 cell.getValue().displayCustomerName()));
         colTotal.setCellValueFactory(cell -> new SimpleStringProperty(
-                Formats.money(cell.getValue().getTotalAmount())));
+                Formats.amount(cell.getValue().getTotalAmount())));
         colOutstanding.setCellValueFactory(cell -> new SimpleStringProperty(
-                Formats.money(cell.getValue().getOutstandingAmount())));
+                Formats.amount(cell.getValue().getOutstandingAmount())));
         colStatus.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getStatus().label()));
 
         statusFilter.setItems(FXCollections.observableArrayList(

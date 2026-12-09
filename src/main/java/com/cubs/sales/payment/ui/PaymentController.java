@@ -53,7 +53,7 @@ public class PaymentController {
         colType.setCellValueFactory(cell -> new SimpleStringProperty(
                 cell.getValue().getPaymentType().getTypeName()));
         colAmount.setCellValueFactory(cell -> new SimpleStringProperty(
-                Formats.money(cell.getValue().getAmount())));
+                Formats.amount(cell.getValue().getAmount())));
 
         table.getSelectionModel().selectedItemProperty()
                 .addListener((observable, previous, next) -> updateActions());
