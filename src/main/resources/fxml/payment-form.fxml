@@ -45,6 +45,17 @@
 
 
                 <VBox styleClass="card" spacing="4">
+                    <Label text="Receipt" styleClass="card-title"/>
+                    <HBox spacing="10">
+                        <VBox spacing="2" HBox.hgrow="ALWAYS">
+                            <Label text="Customer" styleClass="field-label"/>
+                            <ComboBox fx:id="customerField" promptText="Choose a customer" maxWidth="9999"/>
+                        </VBox>
+                        <VBox spacing="2">
+                            <Label text="Payment type" styleClass="field-label"/>
+                            <ComboBox fx:id="typeField" prefWidth="200"/>
+                        </VBox>
+                    </HBox>
                     <Label text="Description" styleClass="field-label"/>
                     <TextField fx:id="descriptionField" promptText="Payments"/>
                 </VBox>
@@ -71,16 +82,11 @@
             <VBox spacing="16" prefWidth="280" minWidth="280">
 
                 <VBox styleClass="card" spacing="4">
-                    <Label text="Receipt" styleClass="card-title"/>
+                    <Label text="Document" styleClass="card-title"/>
                     <Label text="Document number" styleClass="field-label"/>
                     <TextField fx:id="numberField" text="Next: PM-" disable="true"/>
-                    <Label text="Customer" styleClass="field-label"/>
-                    <ComboBox fx:id="customerField" promptText="Choose a customer" maxWidth="9999"/>
-                    <Label text="Payment type" styleClass="field-label"/>
-                    <ComboBox fx:id="typeField" maxWidth="9999"/>
                     <Label text="Date" styleClass="field-label"/>
                     <DatePicker fx:id="dateField" maxWidth="9999"/>
-
                 </VBox>
 
                 <VBox styleClass="card" spacing="6">
