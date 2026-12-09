@@ -204,7 +204,7 @@ public class DocumentPrintService {
             rows.add(List.of(
                     String.valueOf(item.getLineNo()),
                     nullToEmpty(item.getDescription()),
-                    item.getQuantity() == null ? "" : String.valueOf(item.getQuantity()),
+                    quantityWithUom(item),
                     Formats.amount(item.getUnitPrice()),
                     "",
                     Formats.amount(item.getTotalPrice())));
@@ -261,13 +261,19 @@ public class DocumentPrintService {
         return target;
     }
 
+    /** Quantity and unit together, the way a trade document reads it: "2 UNIT". */
+    private String quantityWithUom(DocumentLineItem item) {
+        String quantity = item.getQuantity() == null ? "" : String.valueOf(item.getQuantity());
+        String uom = item.getUom() == null ? "" : item.getUom().trim();
+        return uom.isEmpty() ? quantity : quantity + " " + uom;
+    }
     private SimpleLayoutRenderer.Content quotationContent(Quotation quotation, CompanyProfile company) {
         List<List<String>> rows = new ArrayList<>();
         for (DocumentLineItem item : quotation.getItems()) {
             rows.add(List.of(
                     String.valueOf(item.getLineNo()),
                     nullToEmpty(item.getDescription()),
-                    item.getQuantity() == null ? "" : String.valueOf(item.getQuantity()),
+                    quantityWithUom(item),
                     Formats.amount(item.getUnitPrice()),
                     "",
                     Formats.amount(item.getTotalPrice())));
