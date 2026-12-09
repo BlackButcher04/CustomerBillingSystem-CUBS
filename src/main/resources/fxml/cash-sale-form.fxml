@@ -49,9 +49,7 @@
 
 
                 <VBox styleClass="card" spacing="4">
-                    <TabPane tabClosingPolicy="UNAVAILABLE">
-                        <Tab text="Customer">
-                            <VBox spacing="4">
+                    <Label text="Customer" styleClass="card-title"/>
                     <HBox spacing="8" alignment="CENTER_LEFT">
                         <ComboBox fx:id="customerField" prefWidth="520"/>
                         <Button fx:id="addCustomerButton" text="+ New customer"
@@ -63,33 +61,6 @@
                                promptText="Taken from the customer; you may change it for this document"/>
                     <Label fx:id="customerDetailsLabel" styleClass="hint" wrapText="true"/>
                     <Label fx:id="customerHintLabel" styleClass="hint" wrapText="true"/>
-                </VBox>
-                        </Tab>
-                        <Tab text="Terms">
-                            <VBox spacing="4">
-                    <HBox spacing="10">
-                        <VBox spacing="2" HBox.hgrow="ALWAYS">
-                            <Label text="Payment terms" styleClass="field-label"/>
-                            <TextField fx:id="paymentTermsField" promptText="For example 30 Days"/>
-                        </VBox>
-                        <VBox spacing="2" HBox.hgrow="ALWAYS">
-                            <Label text="Delivery terms" styleClass="field-label"/>
-                            <TextField fx:id="deliveryTermsField" promptText="Optional"/>
-                        </VBox>
-                    </HBox>
-                    <HBox spacing="10">
-                        <VBox spacing="2" HBox.hgrow="ALWAYS">
-                            <Label text="Validity" styleClass="field-label"/>
-                            <TextField fx:id="validityTextField" promptText="For example Valid within 1 WEEK from date issued."/>
-                        </VBox>
-                        <VBox spacing="2" HBox.hgrow="ALWAYS">
-                            <Label text="Notes" styleClass="field-label"/>
-                            <TextField fx:id="notesTextField" promptText="Printed under the lines"/>
-                        </VBox>
-                    </HBox>
-                </VBox>
-                        </Tab>
-                    </TabPane>
                 </VBox>
 
                 <VBox styleClass="card" spacing="4">

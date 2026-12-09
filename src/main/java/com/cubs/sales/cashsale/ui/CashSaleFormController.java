@@ -486,8 +486,7 @@ public class CashSaleFormController {
                     customerNameField.getText(),
             ref1Field == null ? null : ref1Field.getText(),
             ref2Field == null ? null : ref2Field.getText(),
-            paymentTermsField.getText(), deliveryTermsField.getText(),
-            validityTextField.getText(), notesTextField.getText());
+            null, null, null, null);
 
             if (editing == null) {
                 CashSale created = cashSaleService.create(form, List.copyOf(items));
