@@ -377,7 +377,10 @@ public class CashSaleFormController {
         }
         baseline = snapshot();
         // New and Edit give way to Save and Cancel while the record is being changed
-        showIf(newButton, !editingMode);
+        // an empty note still claims a line, so it appears only when it has something to say
+        if (transferLabel != null) {
+            showIf(transferLabel, transferLabel.getText() != null && !transferLabel.getText().isBlank());
+        }        showIf(newButton, !editingMode);
         showIf(editButton, !editingMode);
         showIf(deleteButton, !editingMode);
         showIf(saveButton, editingMode);
@@ -583,7 +586,10 @@ public class CashSaleFormController {
 
     private void updateActions() {
         // New and Edit give way to Save and Cancel while the record is being changed
-        showIf(newButton, !editingMode);
+        // an empty note still claims a line, so it appears only when it has something to say
+        if (transferLabel != null) {
+            showIf(transferLabel, transferLabel.getText() != null && !transferLabel.getText().isBlank());
+        }        showIf(newButton, !editingMode);
         showIf(editButton, !editingMode);
         showIf(deleteButton, !editingMode);
         showIf(saveButton, editingMode);
