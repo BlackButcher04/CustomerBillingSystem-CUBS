@@ -175,8 +175,8 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     public void startNew() {
         editing = null;
         editingMode = true;
-        setText(titleLabel, "New payment");
-        setText(subtitleLabel, "Tick the bills this payment settles. Bills appear oldest first.");
+        heading("New payment");
+        headingDetail("Tick the bills this payment settles. Bills appear oldest first.");
         // Without this the picker is empty on a new payment and no customer can be chosen.
         reloadCustomers();
         customerField.setValue(null);
@@ -206,8 +206,8 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         editingMode = true;
         CashSale bill = cashSaleService.load(cashSaleId);
 
-        setText(titleLabel, "Payment for " + bill.getDocumentNumber());
-        setText(subtitleLabel, "Cash received, change given. Only the outstanding is recorded against the bill.");
+        heading("Payment for " + bill.getDocumentNumber());
+        headingDetail("Cash received, change given. Only the outstanding is recorded against the bill.");
         customerField.setValue(bill.getCustomer());
         tickOnly(cashSaleId);
         amountField.requestFocus();
@@ -225,8 +225,8 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     public void startEdit(Payment payment) {
         editing = payment;
         editingMode = false;
-        setText(titleLabel, "Payment " + payment.getDocumentNumber());
-        setText(subtitleLabel, "Deleting this payment reverses the amount from the bills it knocked off.");
+        heading("Payment " + payment.getDocumentNumber());
+        headingDetail("Deleting this payment reverses the amount from the bills it knocked off.");
         reloadCustomers();
         customerField.setValue(payment.getCustomer());
         typeField.setValue(payment.getPaymentType());
@@ -364,11 +364,25 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
             node.setManaged(visible);
         }
     }
+    /** What the page is called, held here because the shell header is the only title left. */
+    private String headerTitle = "";
+    private String headerDetail = "";
+
+    private void heading(String title) {
+        headerTitle = title == null ? "" : title;
+        refreshHeader();
+    }
+
+    private void headingDetail(String detail) {
+        headerDetail = detail == null ? "" : detail;
+        refreshHeader();
+    }
+
     /** Keeps the shell header in step with the record on screen. */
     private void refreshHeader() {
-        String title = titleLabel == null ? "" : titleLabel.getText();
-        String detail = subtitleLabel == null ? "" : subtitleLabel.getText();
-        router.updateHeader(title, detail);
+        if (router != null) {
+            router.updateHeader(headerTitle, headerDetail);
+        }
     }
     /** Shows the number that saving will issue, without consuming it. */
     /** Asks which format to use, then runs the action with it. */

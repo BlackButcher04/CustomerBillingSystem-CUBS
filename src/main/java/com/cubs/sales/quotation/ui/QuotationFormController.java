@@ -157,8 +157,8 @@ public class QuotationFormController {
     public void startNew() {
         editing = null;
         editingMode = true;
-        setText(titleLabel, "New quotation");
-        setText(subtitleLabel, "A quotation may be edited or deleted until it is transferred to cash sales.");
+        heading("New quotation");
+        headingDetail("A quotation may be edited or deleted until it is transferred to cash sales.");
         reloadCustomers();
         customerField.setValue(null);
         numberField.clear();
@@ -183,8 +183,8 @@ public class QuotationFormController {
     public void startEdit(Quotation quotation) {
         editing = quotation;
         editingMode = false;
-        setText(titleLabel, "Quotation " + quotation.getDocumentNumber());
-        setText(subtitleLabel, "Transferring it creates a cash sale and reduces the remaining quantity.");
+        heading("Quotation " + quotation.getDocumentNumber());
+        headingDetail("Transferring it creates a cash sale and reduces the remaining quantity.");
         reloadCustomers();
         selectCustomer(quotation.getCustomer());
         numberField.setText(quotation.getDocumentNumber());
@@ -331,11 +331,25 @@ public class QuotationFormController {
             node.setManaged(visible);
         }
     }
+    /** What the page is called, held here because the shell header is the only title left. */
+    private String headerTitle = "";
+    private String headerDetail = "";
+
+    private void heading(String title) {
+        headerTitle = title == null ? "" : title;
+        refreshHeader();
+    }
+
+    private void headingDetail(String detail) {
+        headerDetail = detail == null ? "" : detail;
+        refreshHeader();
+    }
+
     /** Keeps the shell header in step with the record on screen. */
     private void refreshHeader() {
-        String title = titleLabel == null ? "" : titleLabel.getText();
-        String detail = subtitleLabel == null ? "" : subtitleLabel.getText();
-        router.updateHeader(title, detail);
+        if (router != null) {
+            router.updateHeader(headerTitle, headerDetail);
+        }
     }
     /** Shows the number that saving will issue, without consuming it. */
     /** Asks which format to use, then runs the action with it. */
