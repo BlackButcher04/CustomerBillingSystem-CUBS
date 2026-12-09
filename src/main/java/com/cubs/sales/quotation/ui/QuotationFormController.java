@@ -519,20 +519,24 @@ public class QuotationFormController {
             showAlert("Save the quotation before printing it.");
             return;
         }
-        FileChooser chooser = new FileChooser();
-        chooser.setTitle("Save the quotation as a PDF");
-        chooser.setInitialFileName(editing.getDocumentNumber() + ".pdf");
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF document", "*.pdf"));
-        File target = chooser.showSaveDialog(owner());
-        if (target == null) {
-            return;
-        }
-        try {
-            printService.printQuotation(editing.getDocumentId(), target.toPath());
-            Dialogs.info(owner(), "Print", "The PDF was saved to\n" + target.getAbsolutePath());
-        } catch (java.io.IOException failure) {
-            Dialogs.error(owner(), "Print", "The file could not be written: " + failure.getMessage());
-        }
+        Integer targetId = editing.getDocumentId();
+        String documentNumber = editing.getDocumentNumber();
+        withChosenFormat(ReportTemplateKey.QUOTATION, documentNumber, templateId -> {
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle("Save the quotation as a PDF");
+            chooser.setInitialFileName(documentNumber + ".pdf");
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF document", "*.pdf"));
+            File target = chooser.showSaveDialog(owner());
+            if (target == null) {
+                return;
+            }
+            try {
+                printService.printQuotation(targetId, target.toPath(), templateId);
+                Dialogs.info(owner(), "Print", "The PDF was saved to\n" + target.getAbsolutePath());
+            } catch (java.io.IOException failure) {
+                Dialogs.error(owner(), "Print", "The file could not be written: " + failure.getMessage());
+            }
+        });
     }
 
     @FXML

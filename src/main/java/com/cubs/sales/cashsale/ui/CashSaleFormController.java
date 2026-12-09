@@ -547,20 +547,24 @@ public class CashSaleFormController {
             showAlert("Save the cash sale before printing it.");
             return;
         }
-        FileChooser chooser = new FileChooser();
-        chooser.setTitle("Save the cash sale as a PDF");
-        chooser.setInitialFileName(editing.getDocumentNumber() + ".pdf");
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF document", "*.pdf"));
-        File target = chooser.showSaveDialog(owner());
-        if (target == null) {
-            return;
-        }
-        try {
-            printService.printCashSale(editing.getDocumentId(), target.toPath());
-            Dialogs.info(owner(), "Print", "The PDF was saved to\n" + target.getAbsolutePath());
-        } catch (java.io.IOException failure) {
-            Dialogs.error(owner(), "Print", "The file could not be written: " + failure.getMessage());
-        }
+        Integer targetId = editing.getDocumentId();
+        String documentNumber = editing.getDocumentNumber();
+        withChosenFormat(ReportTemplateKey.CASH_SALE, documentNumber, templateId -> {
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle("Save the cash sale as a PDF");
+            chooser.setInitialFileName(documentNumber + ".pdf");
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF document", "*.pdf"));
+            File target = chooser.showSaveDialog(owner());
+            if (target == null) {
+                return;
+            }
+            try {
+                printService.printCashSale(targetId, target.toPath(), templateId);
+                Dialogs.info(owner(), "Print", "The PDF was saved to\n" + target.getAbsolutePath());
+            } catch (java.io.IOException failure) {
+                Dialogs.error(owner(), "Print", "The file could not be written: " + failure.getMessage());
+            }
+        });
     }
 
     /** Everything the operator could lose, in one comparable string. */

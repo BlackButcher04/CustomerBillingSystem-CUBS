@@ -571,23 +571,27 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     @FXML
     private void onPrintPdf() {
         if (editing == null) {
-            showAlert("Save the payment before printing the receipt.");
+            showAlert("Save the payment before printing it.");
             return;
         }
-        FileChooser chooser = new FileChooser();
-        chooser.setTitle("Save the receipt as a PDF");
-        chooser.setInitialFileName(editing.getDocumentNumber() + ".pdf");
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF document", "*.pdf"));
-        File target = chooser.showSaveDialog(owner());
-        if (target == null) {
-            return;
-        }
-        try {
-            printService.printReceipt(editing.getPaymentId(), target.toPath());
-            Dialogs.info(owner(), "Print", "The PDF was saved to\n" + target.getAbsolutePath());
-        } catch (java.io.IOException failure) {
-            Dialogs.error(owner(), "Print", "The file could not be written: " + failure.getMessage());
-        }
+        Integer targetId = editing.getPaymentId();
+        String documentNumber = editing.getDocumentNumber();
+        withChosenFormat(ReportTemplateKey.PAYMENT_RECEIPT, documentNumber, templateId -> {
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle("Save the payment as a PDF");
+            chooser.setInitialFileName(documentNumber + ".pdf");
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF document", "*.pdf"));
+            File target = chooser.showSaveDialog(owner());
+            if (target == null) {
+                return;
+            }
+            try {
+                printService.printReceipt(targetId, target.toPath(), templateId);
+                Dialogs.info(owner(), "Print", "The PDF was saved to\n" + target.getAbsolutePath());
+            } catch (java.io.IOException failure) {
+                Dialogs.error(owner(), "Print", "The file could not be written: " + failure.getMessage());
+            }
+        });
     }
 
     @FXML

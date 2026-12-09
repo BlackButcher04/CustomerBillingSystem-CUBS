@@ -9,6 +9,7 @@
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
@@ -25,7 +26,11 @@
                managed="false" visible="false"/>
 
         <HBox spacing="8" alignment="CENTER_LEFT" styleClass="toolbar">
-            <Button text="Back to list" styleClass="button-ghost" onAction="#onBack"/>
+            <Button text="&#8592;" styleClass="button-secondary" onAction="#onBack" accessibleText="Back to list">
+                <tooltip>
+                    <Tooltip text="Back to list"/>
+                </tooltip>
+            </Button>
             <Button fx:id="printButton" text="Print" styleClass="button-secondary" onAction="#onPrint"/>
             <Button fx:id="previewButton" text="Preview" styleClass="button-secondary" onAction="#onPreview"/>
             <Button fx:id="savePdfButton" text="Save PDF" styleClass="button-secondary" onAction="#onPrintPdf"/>

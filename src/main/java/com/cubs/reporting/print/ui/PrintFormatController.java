@@ -87,11 +87,12 @@ public class PrintFormatController implements ModalController {
         if (chosen == null) {
             return;
         }
-        if (onChoose != null) {
-            onChoose.accept(chosen);
-        }
+        // close first: an action that opens a file chooser must not run under this modal
         if (stage != null) {
             stage.close();
+        }
+        if (onChoose != null) {
+            onChoose.accept(chosen);
         }
     }
 
