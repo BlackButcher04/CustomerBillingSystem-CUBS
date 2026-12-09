@@ -67,6 +67,10 @@ public class QuotationFormController {
     @FXML private ComboBox<Customer> customerField;
     @FXML private Button addCustomerButton;
     @FXML private TextField customerNameField;
+    @FXML private TextField paymentTermsField;
+    @FXML private TextField deliveryTermsField;
+    @FXML private TextField validityTextField;
+    @FXML private TextField notesTextField;
     @FXML private Label customerDetailsLabel;
     @FXML private Label customerHintLabel;
 
@@ -192,6 +196,12 @@ public class QuotationFormController {
         dateField.setValue(quotation.getDocumentDate());
         validUntilField.setValue(quotation.getValidUntil());
         ref1Field.setText(quotation.getRef1());
+        if (paymentTermsField != null) {
+            paymentTermsField.setText(nullToEmptyOf(editing.getPaymentTerms()));
+            deliveryTermsField.setText(nullToEmptyOf(editing.getDeliveryTerms()));
+            validityTextField.setText(nullToEmptyOf(editing.getValidityText()));
+            notesTextField.setText(nullToEmptyOf(editing.getNotesText()));
+        }
         ref2Field.setText(quotation.getRef2());
 
         items.setAll(quotation.getItems().stream()
@@ -324,6 +334,9 @@ public class QuotationFormController {
             label.setText(text);
         }
     }
+    private static String nullToEmptyOf(String value) {
+        return value == null ? "" : value;
+    }
     /** Shows or hides without leaving a gap, for the buttons that swap with the mode. */
     private static void showIf(javafx.scene.Node node, boolean visible) {
         if (node != null) {
@@ -445,7 +458,10 @@ public class QuotationFormController {
                     customerField.getValue() == null ? null : customerField.getValue().getCustomerId(),
                     ref1Field.getText(), ref2Field.getText(), validUntilField.getValue(),
                     numberField.isDisabled() ? null : numberField.getText(),
-                    dateField.getValue());
+                    dateField.getValue(),
+                      customerNameField.getText(),
+                      paymentTermsField.getText(), deliveryTermsField.getText(),
+                      validityTextField.getText(), notesTextField.getText());
 
             if (editing == null) {
                 quotationService.create(form, List.copyOf(items));

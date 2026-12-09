@@ -62,6 +62,10 @@ public class CashSaleFormController {
     @FXML private ComboBox<Customer> customerField;
     @FXML private Button addCustomerButton;
     @FXML private TextField customerNameField;
+    @FXML private TextField paymentTermsField;
+    @FXML private TextField deliveryTermsField;
+    @FXML private TextField validityTextField;
+    @FXML private TextField notesTextField;
     @FXML private Label customerDetailsLabel;
     @FXML private Label customerHintLabel;
     @FXML private TextField itemDescriptionField;
@@ -189,6 +193,12 @@ public class CashSaleFormController {
         }
         if (ref1Field != null) {
             ref1Field.setText(sale.getRef1() == null ? "" : sale.getRef1());
+        if (paymentTermsField != null) {
+            paymentTermsField.setText(nullToEmptyOf(editing.getPaymentTerms()));
+            deliveryTermsField.setText(nullToEmptyOf(editing.getDeliveryTerms()));
+            validityTextField.setText(nullToEmptyOf(editing.getValidityText()));
+            notesTextField.setText(nullToEmptyOf(editing.getNotesText()));
+        }
             ref2Field.setText(sale.getRef2() == null ? "" : sale.getRef2());
         }
         customerHintLabel.setText("Issued under '" + sale.displayCustomerName() + "'.");
@@ -339,6 +349,9 @@ public class CashSaleFormController {
             label.setText(text);
         }
     }
+    private static String nullToEmptyOf(String value) {
+        return value == null ? "" : value;
+    }
     /** Shows or hides without leaving a gap, for the buttons that swap with the mode. */
     private static void showIf(javafx.scene.Node node, boolean visible) {
         if (node != null) {
@@ -470,7 +483,9 @@ public class CashSaleFormController {
                     dateField.getValue(),
                     customerNameField.getText(),
             ref1Field == null ? null : ref1Field.getText(),
-            ref2Field == null ? null : ref2Field.getText());
+            ref2Field == null ? null : ref2Field.getText(),
+            paymentTermsField.getText(), deliveryTermsField.getText(),
+            validityTextField.getText(), notesTextField.getText());
 
             if (editing == null) {
                 CashSale created = cashSaleService.create(form, List.copyOf(items));

@@ -97,6 +97,19 @@ public abstract class SalesDocument {
     @Column(name = "status", nullable = false, length = 30)
     private SalesDocumentStatus status;
 
+    /** Free text printed under the lines. Per document: terms differ from one bill to the next. */
+    @Column(name = "payment_terms", length = 100)
+    private String paymentTerms;
+
+    @Column(name = "delivery_terms", length = 100)
+    private String deliveryTerms;
+
+    @Column(name = "validity_text", length = 150)
+    private String validityText;
+
+    @Column(name = "notes_text", length = 500)
+    private String notesText;
+
     @Column(name = "is_deleted", nullable = false)
     private boolean deleted;
 
@@ -291,5 +304,36 @@ public abstract class SalesDocument {
 
     public void clearItems() {
         items.clear();
+    }
+    public String getPaymentTerms() {
+        return paymentTerms;
+    }
+
+    public void setPaymentTerms(String paymentTerms) {
+        this.paymentTerms = paymentTerms;
+    }
+
+    public String getDeliveryTerms() {
+        return deliveryTerms;
+    }
+
+    public void setDeliveryTerms(String deliveryTerms) {
+        this.deliveryTerms = deliveryTerms;
+    }
+
+    public String getValidityText() {
+        return validityText;
+    }
+
+    public void setValidityText(String validityText) {
+        this.validityText = validityText;
+    }
+
+    public String getNotesText() {
+        return notesText;
+    }
+
+    public void setNotesText(String notesText) {
+        this.notesText = notesText;
     }
 }

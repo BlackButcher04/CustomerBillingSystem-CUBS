@@ -37,12 +37,21 @@ import java.util.List;
 public class QuotationService {
 
     public record Form(Integer customerId, String ref1, String ref2, LocalDate validUntil,
-                       String documentNumber, LocalDate documentDate, String customerName) {
+                       String documentNumber, LocalDate documentDate, String customerName,
+                       String paymentTerms, String deliveryTerms, String validityText, String notesText) {
+
+        /** The shape used where no printed terms are captured. */
+        public Form(Integer customerId, String ref1, String ref2, LocalDate validUntil,
+                    String documentNumber, LocalDate documentDate, String customerName) {
+            this(customerId, ref1, ref2, validUntil, documentNumber, documentDate, customerName,
+                    null, null, null, null);
+        }
 
         /** The shape used where the customer name is not overridden. */
         public Form(Integer customerId, String ref1, String ref2, LocalDate validUntil,
                     String documentNumber, LocalDate documentDate) {
-            this(customerId, ref1, ref2, validUntil, documentNumber, documentDate, null);
+            this(customerId, ref1, ref2, validUntil, documentNumber, documentDate, null,
+                    null, null, null, null);
         }
     }
 
@@ -126,6 +135,10 @@ public class QuotationService {
         quotation.setCreatedAt(LocalDateTime.now(clock));
         quotation.snapshotCustomer();
         quotation.applyCustomerNameOverride(form.customerName());
+        quotation.setPaymentTerms(trimToNull(form.paymentTerms()));
+        quotation.setDeliveryTerms(trimToNull(form.deliveryTerms()));
+        quotation.setValidityText(trimToNull(form.validityText()));
+        quotation.setNotesText(trimToNull(form.notesText()));
         DocumentValidation.applyItems(quotation, items);
         quotations.save(quotation);
 
@@ -165,6 +178,10 @@ public class QuotationService {
 
         quotation.snapshotCustomer();
         quotation.applyCustomerNameOverride(form.customerName());
+        quotation.setPaymentTerms(trimToNull(form.paymentTerms()));
+        quotation.setDeliveryTerms(trimToNull(form.deliveryTerms()));
+        quotation.setValidityText(trimToNull(form.validityText()));
+        quotation.setNotesText(trimToNull(form.notesText()));
         DocumentValidation.applyItems(quotation, items);
         quotations.save(quotation);
 

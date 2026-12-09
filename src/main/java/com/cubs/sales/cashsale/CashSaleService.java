@@ -37,17 +37,26 @@ import java.util.List;
 public class CashSaleService {
 
     public record Form(Integer customerId, String documentNumber, LocalDate documentDate,
-                       String customerName, String ref1, String ref2) {
+                       String customerName, String ref1, String ref2, String paymentTerms,
+                       String deliveryTerms, String validityText, String notesText) {
+
+        public Form(Integer customerId, String documentNumber, LocalDate documentDate,
+                    String customerName, String ref1, String ref2) {
+            this(customerId, documentNumber, documentDate, customerName, ref1, ref2,
+                    null, null, null, null);
+        }
 
         /** The shape used where the references are not captured. */
         public Form(Integer customerId, String documentNumber, LocalDate documentDate,
                     String customerName) {
-            this(customerId, documentNumber, documentDate, customerName, null, null);
+            this(customerId, documentNumber, documentDate, customerName, null, null,
+                    null, null, null, null);
         }
 
         /** The shape used where the customer name is not overridden. */
         public Form(Integer customerId, String documentNumber, LocalDate documentDate) {
-            this(customerId, documentNumber, documentDate, null, null, null);
+            this(customerId, documentNumber, documentDate, null, null, null,
+                    null, null, null, null);
         }
     }
 
@@ -126,6 +135,10 @@ public class CashSaleService {
         sale.setCreatedAt(LocalDateTime.now(clock));
         sale.snapshotCustomer();
         sale.applyCustomerNameOverride(form.customerName());
+        sale.setPaymentTerms(form.paymentTerms());
+        sale.setDeliveryTerms(form.deliveryTerms());
+        sale.setValidityText(form.validityText());
+        sale.setNotesText(form.notesText());
         sale.setRef1(form.ref1());
         sale.setRef2(form.ref2());
         DocumentValidation.applyItems(sale, items);
@@ -164,6 +177,10 @@ public class CashSaleService {
 
         sale.snapshotCustomer();
         sale.applyCustomerNameOverride(form.customerName());
+        sale.setPaymentTerms(form.paymentTerms());
+        sale.setDeliveryTerms(form.deliveryTerms());
+        sale.setValidityText(form.validityText());
+        sale.setNotesText(form.notesText());
         sale.setRef1(form.ref1());
         sale.setRef2(form.ref2());
         DocumentValidation.applyItems(sale, items);

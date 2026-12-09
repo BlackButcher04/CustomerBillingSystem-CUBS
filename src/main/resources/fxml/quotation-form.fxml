@@ -93,6 +93,30 @@
                     </HBox>
                 </VBox>
             </VBox>
+                <VBox styleClass="card" spacing="4">
+                    <Label text="Printed terms" styleClass="card-title"/>
+                    <HBox spacing="10">
+                        <VBox spacing="2" HBox.hgrow="ALWAYS">
+                            <Label text="Payment terms" styleClass="field-label"/>
+                            <TextField fx:id="paymentTermsField" promptText="For example 30 Days"/>
+                        </VBox>
+                        <VBox spacing="2" HBox.hgrow="ALWAYS">
+                            <Label text="Delivery terms" styleClass="field-label"/>
+                            <TextField fx:id="deliveryTermsField" promptText="Optional"/>
+                        </VBox>
+                    </HBox>
+                    <HBox spacing="10">
+                        <VBox spacing="2" HBox.hgrow="ALWAYS">
+                            <Label text="Validity" styleClass="field-label"/>
+                            <TextField fx:id="validityTextField" promptText="For example Valid within 1 WEEK from date issued."/>
+                        </VBox>
+                        <VBox spacing="2" HBox.hgrow="ALWAYS">
+                            <Label text="Notes" styleClass="field-label"/>
+                            <TextField fx:id="notesTextField" promptText="Printed under the lines"/>
+                        </VBox>
+                    </HBox>
+                </VBox>
+
 
             <!-- Action rail -->
             <VBox spacing="16" prefWidth="280" minWidth="280">
