@@ -22,15 +22,24 @@
             fitToWidth="true" styleClass="page-scroll">
 
     <VBox styleClass="page">
-
-        <Label text="QUOTATION" styleClass="page-eyebrow" managed="false" visible="false"/>
-        <Label fx:id="titleLabel" styleClass="page-h1" managed="false" visible="false" text="New quotation"/>
-        <Label fx:id="subtitleLabel" styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="900"/>
-        <Label fx:id="modeLabel" styleClass="hint" wrapText="true" prefWidth="900" managed="false" visible="false"/>
+        <!-- the read-only state is visible in the greyed fields and the disabled Save -->
         <Label fx:id="transferLabel" styleClass="hint" wrapText="true" prefWidth="900"/>
         <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
                managed="false" visible="false"/>
 
+        <HBox spacing="8" alignment="CENTER_LEFT" styleClass="toolbar">
+            <Button text="Back to list" styleClass="button-ghost" onAction="#onBack"/>
+            <Button fx:id="printButton" text="Print" styleClass="button-secondary" onAction="#onPrint"/>
+            <Button fx:id="previewButton" text="Preview" styleClass="button-secondary" onAction="#onPreview"/>
+            <Button fx:id="savePdfButton" text="Save PDF" styleClass="button-secondary" onAction="#onPrintPdf"/>
+            <Button fx:id="transferButton" text="Transfer to cash sales" styleClass="button-secondary" onAction="#onTransfer"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="newButton" text="New" styleClass="button-secondary" onAction="#onNewDocument"/>
+            <Button fx:id="editButton" text="Edit" styleClass="button-secondary" onAction="#onEditDocument"/>
+            <Button fx:id="deleteButton" text="Delete" styleClass="button-secondary" onAction="#onDelete"/>
+            <Button fx:id="saveButton" text="Save quotation" styleClass="button-primary" onAction="#onSave" managed="false" visible="false"/>
+            <Button fx:id="cancelButton" text="Cancel" styleClass="button-ghost" onAction="#onCancelEdit" managed="false" visible="false"/>
+        </HBox>
         <HBox spacing="16" alignment="TOP_LEFT">
 
             <VBox fx:id="formBody" spacing="16" HBox.hgrow="ALWAYS">
@@ -79,6 +88,7 @@
 
             <!-- Action rail -->
             <VBox spacing="16" prefWidth="280" minWidth="280">
+
                 <VBox styleClass="card" spacing="4">
                     <Label text="Document" styleClass="card-title"/>
                     <Label text="Document number" styleClass="field-label"/>
@@ -112,28 +122,7 @@
                     </HBox>
                 </VBox>
 
-                <VBox styleClass="card" spacing="8">
-                    <Label text="Actions" styleClass="card-title"/>
-                    <Button fx:id="newButton" text="New" styleClass="button-secondary"
-                            onAction="#onNewDocument" maxWidth="9999"/>
-                    <Button fx:id="editButton" text="Edit" styleClass="button-secondary"
-                            onAction="#onEditDocument" maxWidth="9999"/>
-                    <Button fx:id="cancelButton" text="Cancel" styleClass="button-ghost"
-                            onAction="#onCancelEdit" maxWidth="9999"/>
-                    <Button fx:id="saveButton" text="Save quotation" styleClass="button-primary"
-                            onAction="#onSave" maxWidth="9999"/>
-                    <Button fx:id="printButton" text="Print" styleClass="button-secondary"
-                            onAction="#onPrint" maxWidth="9999"/>
-                    <Button fx:id="previewButton" text="Preview" styleClass="button-secondary"
-                            onAction="#onPreview" maxWidth="9999"/>
-                    <Button fx:id="savePdfButton" text="Save PDF" styleClass="button-ghost"
-                            onAction="#onPrintPdf" maxWidth="9999"/>
-                    <Button fx:id="transferButton" text="Transfer to cash sales" styleClass="button-secondary"
-                            onAction="#onTransfer" maxWidth="9999"/>
-                    <Button fx:id="deleteButton" text="Delete" styleClass="button-secondary"
-                            onAction="#onDelete" maxWidth="9999"/>
-                    <Button text="Back to list" styleClass="button-ghost" onAction="#onBack" maxWidth="9999"/>
-                </VBox>
+                
 
                 <VBox styleClass="card" spacing="6">
                     <Label text="Applicable rules" styleClass="card-title"/>

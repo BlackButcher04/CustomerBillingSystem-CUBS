@@ -175,8 +175,8 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     public void startNew() {
         editing = null;
         editingMode = true;
-        titleLabel.setText("New payment");
-        subtitleLabel.setText("Tick the bills this payment settles. Bills appear oldest first.");
+        setText(titleLabel, "New payment");
+        setText(subtitleLabel, "Tick the bills this payment settles. Bills appear oldest first.");
         // Without this the picker is empty on a new payment and no customer can be chosen.
         reloadCustomers();
         customerField.setValue(null);
@@ -206,8 +206,8 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         editingMode = true;
         CashSale bill = cashSaleService.load(cashSaleId);
 
-        titleLabel.setText("Payment for " + bill.getDocumentNumber());
-        subtitleLabel.setText("Cash received, change given. Only the outstanding is recorded against the bill.");
+        setText(titleLabel, "Payment for " + bill.getDocumentNumber());
+        setText(subtitleLabel, "Cash received, change given. Only the outstanding is recorded against the bill.");
         customerField.setValue(bill.getCustomer());
         tickOnly(cashSaleId);
         amountField.requestFocus();
@@ -225,8 +225,8 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     public void startEdit(Payment payment) {
         editing = payment;
         editingMode = false;
-        titleLabel.setText("Payment " + payment.getDocumentNumber());
-        subtitleLabel.setText("Deleting this payment reverses the amount from the bills it knocked off.");
+        setText(titleLabel, "Payment " + payment.getDocumentNumber());
+        setText(subtitleLabel, "Deleting this payment reverses the amount from the bills it knocked off.");
         reloadCustomers();
         customerField.setValue(payment.getCustomer());
         typeField.setValue(payment.getPaymentType());
@@ -351,6 +351,19 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     }
 
     /** Read-only until Edit is pressed, the same as every other transactional form. */
+    /** The page header labels are gone; the shell header carries the title now. */
+    private static void setText(javafx.scene.control.Label label, String text) {
+        if (label != null) {
+            label.setText(text);
+        }
+    }
+    /** Shows or hides without leaving a gap, for the buttons that swap with the mode. */
+    private static void showIf(javafx.scene.Node node, boolean visible) {
+        if (node != null) {
+            node.setVisible(visible);
+            node.setManaged(visible);
+        }
+    }
     /** Keeps the shell header in step with the record on screen. */
     private void refreshHeader() {
         String title = titleLabel == null ? "" : titleLabel.getText();
@@ -385,6 +398,13 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         if (formBody != null) {
             formBody.setDisable(!editingMode);
         }
+        // New and Edit give way to Save and Cancel while the record is being changed
+        showIf(newButton, !editingMode);
+        showIf(editButton, !editingMode);
+        showIf(deleteButton, !editingMode);
+        showIf(saveButton, editingMode);
+        showIf(cancelButton, editingMode);
+
         boolean mayAdd = session.canAdd(ModuleCode.PAYMENT);
         boolean mayEdit = session.canEdit(ModuleCode.PAYMENT);
 

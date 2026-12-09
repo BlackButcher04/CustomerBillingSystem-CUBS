@@ -145,8 +145,8 @@ public class CashSaleFormController {
     public void startNew() {
         editing = null;
         editingMode = true;
-        titleLabel.setText("New cash sale");
-        subtitleLabel.setText("A bill reduces the customer's outstanding balance only once payments are applied.");
+        setText(titleLabel, "New cash sale");
+        setText(subtitleLabel, "A bill reduces the customer's outstanding balance only once payments are applied.");
         reloadCustomers();
         customerField.setValue(null);
         numberField.clear();
@@ -171,8 +171,8 @@ public class CashSaleFormController {
     public void startEdit(CashSale sale) {
         editing = sale;
         editingMode = false;
-        titleLabel.setText("Cash sale " + sale.getDocumentNumber());
-        subtitleLabel.setText("A bill that a payment has knocked off cannot be deleted, only viewed.");
+        setText(titleLabel, "Cash sale " + sale.getDocumentNumber());
+        setText(subtitleLabel, "A bill that a payment has knocked off cannot be deleted, only viewed.");
         reloadCustomers();
         selectCustomer(sale.getCustomer());
         numberField.setText(sale.getDocumentNumber());
@@ -324,6 +324,19 @@ public class CashSaleFormController {
     }
 
     /** Read-only until Edit is pressed, which is the behaviour of the reference application. */
+    /** The page header labels are gone; the shell header carries the title now. */
+    private static void setText(javafx.scene.control.Label label, String text) {
+        if (label != null) {
+            label.setText(text);
+        }
+    }
+    /** Shows or hides without leaving a gap, for the buttons that swap with the mode. */
+    private static void showIf(javafx.scene.Node node, boolean visible) {
+        if (node != null) {
+            node.setVisible(visible);
+            node.setManaged(visible);
+        }
+    }
     /** Keeps the shell header in step with the record on screen. */
     private void refreshHeader() {
         String title = titleLabel == null ? "" : titleLabel.getText();
@@ -363,6 +376,13 @@ public class CashSaleFormController {
             modeLabel.setManaged(!editingMode);
         }
         baseline = snapshot();
+        // New and Edit give way to Save and Cancel while the record is being changed
+        showIf(newButton, !editingMode);
+        showIf(editButton, !editingMode);
+        showIf(deleteButton, !editingMode);
+        showIf(saveButton, editingMode);
+        showIf(cancelButton, editingMode);
+
         boolean mayAdd = session.canAdd(ModuleCode.CASH_SALES);
         boolean mayEdit = session.canEdit(ModuleCode.CASH_SALES);
         boolean cancelled = editing != null && editing.getStatus() == SalesDocumentStatus.CANCELLED;
@@ -562,6 +582,13 @@ public class CashSaleFormController {
     }
 
     private void updateActions() {
+        // New and Edit give way to Save and Cancel while the record is being changed
+        showIf(newButton, !editingMode);
+        showIf(editButton, !editingMode);
+        showIf(deleteButton, !editingMode);
+        showIf(saveButton, editingMode);
+        showIf(cancelButton, editingMode);
+
         boolean mayAdd = session.canAdd(ModuleCode.CASH_SALES);
         boolean mayEdit = session.canEdit(ModuleCode.CASH_SALES);
         boolean cancelled = editing != null && editing.getStatus() == SalesDocumentStatus.CANCELLED;

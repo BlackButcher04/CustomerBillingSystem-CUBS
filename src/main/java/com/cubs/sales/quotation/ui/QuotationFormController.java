@@ -157,8 +157,8 @@ public class QuotationFormController {
     public void startNew() {
         editing = null;
         editingMode = true;
-        titleLabel.setText("New quotation");
-        subtitleLabel.setText("A quotation may be edited or deleted until it is transferred to cash sales.");
+        setText(titleLabel, "New quotation");
+        setText(subtitleLabel, "A quotation may be edited or deleted until it is transferred to cash sales.");
         reloadCustomers();
         customerField.setValue(null);
         numberField.clear();
@@ -183,8 +183,8 @@ public class QuotationFormController {
     public void startEdit(Quotation quotation) {
         editing = quotation;
         editingMode = false;
-        titleLabel.setText("Quotation " + quotation.getDocumentNumber());
-        subtitleLabel.setText("Transferring it creates a cash sale and reduces the remaining quantity.");
+        setText(titleLabel, "Quotation " + quotation.getDocumentNumber());
+        setText(subtitleLabel, "Transferring it creates a cash sale and reduces the remaining quantity.");
         reloadCustomers();
         selectCustomer(quotation.getCustomer());
         numberField.setText(quotation.getDocumentNumber());
@@ -318,6 +318,19 @@ public class QuotationFormController {
     // ------------------------------------------------------------------ actions
 
     /** Read-only until Edit is pressed, which is the behaviour of the reference application. */
+    /** The page header labels are gone; the shell header carries the title now. */
+    private static void setText(javafx.scene.control.Label label, String text) {
+        if (label != null) {
+            label.setText(text);
+        }
+    }
+    /** Shows or hides without leaving a gap, for the buttons that swap with the mode. */
+    private static void showIf(javafx.scene.Node node, boolean visible) {
+        if (node != null) {
+            node.setVisible(visible);
+            node.setManaged(visible);
+        }
+    }
     /** Keeps the shell header in step with the record on screen. */
     private void refreshHeader() {
         String title = titleLabel == null ? "" : titleLabel.getText();
@@ -357,6 +370,13 @@ public class QuotationFormController {
             modeLabel.setManaged(!editingMode);
         }
         baseline = snapshot();
+        // New and Edit give way to Save and Cancel while the record is being changed
+        showIf(newButton, !editingMode);
+        showIf(editButton, !editingMode);
+        showIf(deleteButton, !editingMode);
+        showIf(saveButton, editingMode);
+        showIf(cancelButton, editingMode);
+
         boolean mayAdd = session.canAdd(ModuleCode.QUOTATION);
         boolean mayEdit = session.canEdit(ModuleCode.QUOTATION);
 
@@ -565,6 +585,13 @@ public class QuotationFormController {
     }
 
     private void updateActions() {
+        // New and Edit give way to Save and Cancel while the record is being changed
+        showIf(newButton, !editingMode);
+        showIf(editButton, !editingMode);
+        showIf(deleteButton, !editingMode);
+        showIf(saveButton, editingMode);
+        showIf(cancelButton, editingMode);
+
         boolean mayAdd = session.canAdd(ModuleCode.QUOTATION);
         boolean mayEdit = session.canEdit(ModuleCode.QUOTATION);
 
