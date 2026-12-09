@@ -22,19 +22,23 @@
     <Label styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="1000"
            text="Every quotation, cash sale and payment in one read-only record. Nothing can be modified or deleted from this page."/>
 
-    <FlowPane hgap="10" vgap="6" styleClass="toolbar">
-        <DatePicker fx:id="fromField" promptText="From" prefWidth="170"/>
-        <DatePicker fx:id="toField" promptText="To" prefWidth="170"/>
-        <ComboBox fx:id="customerField" prefWidth="200"/>
-        <ComboBox fx:id="typeField" prefWidth="130"/>
-        <ComboBox fx:id="statusField" prefWidth="150"/>
-        <Button text="Clear" styleClass="button-secondary" onAction="#onClear"/>
-        <Button text="Search" styleClass="button-primary" onAction="#onSearch"/>
-        <Button fx:id="downloadButton" text="Excel" styleClass="button-secondary" onAction="#onDownload"/>
-        <Button fx:id="downloadPdfButton" text="PDF" styleClass="button-secondary" onAction="#onDownloadPdf"/>
-        <Button fx:id="printButton" text="Print" styleClass="button-secondary" onAction="#onPrint"/>
-        <Button fx:id="previewButton" text="Preview" styleClass="button-secondary" onAction="#onPreview"/>
-    </FlowPane>
+    <VBox spacing="6" styleClass="toolbar">
+        <FlowPane hgap="10" vgap="6">
+            <DatePicker fx:id="fromField" promptText="From" prefWidth="170"/>
+            <DatePicker fx:id="toField" promptText="To" prefWidth="170"/>
+            <ComboBox fx:id="customerField" prefWidth="200"/>
+            <ComboBox fx:id="typeField" prefWidth="130"/>
+            <ComboBox fx:id="statusField" prefWidth="150"/>
+            <Button text="Clear" styleClass="button-secondary" onAction="#onClear"/>
+            <Button text="Search" styleClass="button-primary" onAction="#onSearch"/>
+        </FlowPane>
+        <HBox spacing="8" alignment="CENTER_LEFT">
+            <Button fx:id="downloadButton" text="Excel" styleClass="button-secondary" onAction="#onDownload"/>
+            <Button fx:id="downloadPdfButton" text="PDF" styleClass="button-secondary" onAction="#onDownloadPdf"/>
+            <Button fx:id="printButton" text="Print" styleClass="button-secondary" onAction="#onPrint"/>
+            <Button fx:id="previewButton" text="Preview" styleClass="button-secondary" onAction="#onPreview"/>
+        </HBox>
+    </VBox>
 
     <VBox styleClass="card" VBox.vgrow="ALWAYS">
         <TableView fx:id="table" VBox.vgrow="ALWAYS">
