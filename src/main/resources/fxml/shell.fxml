@@ -33,7 +33,7 @@
             </ScrollPane>
 
             <VBox styleClass="sidebar-footer">
-                <Label fx:id="versionLabel" styleClass="sidebar-foot"/>
+                <Label fx:id="versionLabel" styleClass="sidebar-foot" wrapText="true"/>
             </VBox>
         </VBox>
     </left>

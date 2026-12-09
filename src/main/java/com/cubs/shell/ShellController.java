@@ -60,7 +60,9 @@ public class ShellController implements ShellView {
 
     @FXML
     private void initialize() {
-        versionLabel.setText(AppInfo.displayVersion() + " · Firebird 5");
+        versionLabel.setText(AppInfo.displayVersion() + " " + (char) 183 + " Firebird 5"
+                + "\nJava " + System.getProperty("java.version", "?")
+                + " " + (char) 183 + " JavaFX " + System.getProperty("javafx.runtime.version", "?"));
 
         session.current().ifPresent(user -> {
             userNameLabel.setText(user.fullName());

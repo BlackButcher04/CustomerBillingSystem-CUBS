@@ -23,12 +23,42 @@ public class DashboardController {
 
     @FXML private HBox statRow;
     @FXML private VBox healthBox;
-    @FXML private VBox buildBox;
+
 
     private final SchemaHealthService healthService;
+    private final com.cubs.core.ui.SceneRouter router;
 
-    public DashboardController(SchemaHealthService healthService) {
+    public DashboardController(SchemaHealthService healthService, com.cubs.core.ui.SceneRouter router) {
         this.healthService = healthService;
+        this.router = router;
+    }
+
+    @FXML
+    private void onCreateCustomer() {
+        com.cubs.masterdata.customer.ui.CustomerFormController form = router.showView("/fxml/customer-form.fxml", "New customer",
+                "Create a customer. They become available on quotations and cash sales immediately.");
+        form.startNew();
+    }
+
+    @FXML
+    private void onCreateQuotation() {
+        com.cubs.sales.quotation.ui.QuotationFormController form = router.showView("/fxml/quotation-form.fxml", "New quotation",
+                "A quotation may be edited or deleted until it is transferred to cash sales.");
+        form.startNew();
+    }
+
+    @FXML
+    private void onCreateCashSale() {
+        com.cubs.sales.cashsale.ui.CashSaleFormController form = router.showView("/fxml/cash-sale-form.fxml", "New cash sale",
+                "A bill reduces the customer outstanding balance once payments are applied.");
+        form.startNew();
+    }
+
+    @FXML
+    private void onCreatePayment() {
+        com.cubs.sales.payment.ui.PaymentFormController form = router.showView("/fxml/payment-form.fxml", "New payment",
+                "Tick the bills this payment settles. Bills appear oldest first.");
+        form.startNew();
     }
 
     @FXML
@@ -54,12 +84,6 @@ public class DashboardController {
         healthBox.getChildren().add(row("Latest migration", health.latestMigration() == null ? "none" : health.latestMigration()));
         healthBox.getChildren().add(row("Migrations applied", String.valueOf(health.migrationCount())));
         healthBox.getChildren().add(row("Schema expected by this build", health.schemaReady() ? "present" : "incomplete"));
-
-        buildBox.getChildren().clear();
-        buildBox.getChildren().add(row("Application", AppInfo.displayVersion()));
-        buildBox.getChildren().add(row("Java runtime", System.getProperty("java.version", "?")));
-        buildBox.getChildren().add(row("JavaFX runtime", System.getProperty("javafx.runtime.version", "?")));
-        buildBox.getChildren().add(row("Use cases implemented", "1 of 14 (CUBS_01)"));
     }
 
     private Region statCard(String label, String value) {
