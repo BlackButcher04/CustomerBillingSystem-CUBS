@@ -384,6 +384,9 @@ public class QuotationFormController {
             modeLabel.setManaged(!editingMode);
         }
         baseline = snapshot();
+        // the sidebar must not take the operator away from a half-written document
+        router.setEditInProgress(editingMode ? () -> Boolean.TRUE : null);
+
         // New and Edit give way to Save and Cancel while the record is being changed
         // an empty note still claims a line, so it appears only when it has something to say
         if (transferLabel != null) {
@@ -602,6 +605,9 @@ public class QuotationFormController {
     }
 
     private void updateActions() {
+        // the sidebar must not take the operator away from a half-written document
+        router.setEditInProgress(editingMode ? () -> Boolean.TRUE : null);
+
         // New and Edit give way to Save and Cancel while the record is being changed
         // an empty note still claims a line, so it appears only when it has something to say
         if (transferLabel != null) {

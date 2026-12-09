@@ -122,7 +122,20 @@ public class SceneRouter {
             stage.setTitle(AppInfo.NAME + " - " + title);
         }
     }
+    /** Set by a form while a document is being created or edited. */
+    private java.util.function.Supplier<Boolean> editInProgress;
+
+    /** The shell asks before it navigates away from a document that is being written. */
+    public void setEditInProgress(java.util.function.Supplier<Boolean> guard) {
+        this.editInProgress = guard;
+    }
+
     public void showModule(ModuleCode module) {
+        if (editInProgress != null && Boolean.TRUE.equals(editInProgress.get())) {
+            Dialogs.warning(stage, "Finish this document first",
+                    "Save or cancel the current document before opening another screen.");
+            return;
+        }
         Objects.requireNonNull(module, "module");
         if (shell == null) {
             return;

@@ -412,6 +412,9 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         if (formBody != null) {
             formBody.setDisable(!editingMode);
         }
+        // the sidebar must not take the operator away from a half-written document
+        router.setEditInProgress(editingMode ? () -> Boolean.TRUE : null);
+
         // New and Edit give way to Save and Cancel while the record is being changed
         showIf(newButton, !editingMode);
         showIf(editButton, !editingMode);
