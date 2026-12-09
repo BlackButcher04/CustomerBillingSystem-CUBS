@@ -198,3 +198,25 @@ quotation carries its own.
 
 **Migration:** `V9__cash_sale_references.sql`, additive and nullable, so existing bills and every
 report that ignores the columns are unaffected.
+
+## V10 - the printed terms belong to the document
+
+**Departure:** the ERD has no place for payment terms, delivery terms, a validity statement or free
+notes, and the samples print all four.
+
+**Decision:** four nullable text columns on `sales_document`, entered on the document itself. They are
+per document because one quotation may be valid a week and the next a month. The cash sale does not
+capture them: a bill carries no printed terms.
+
+## V11, V12, V13 - the simple layouts are seeded as templates
+
+**Decision:** rather than replace the report engine, the four trade layouts are ordinary
+`report_template` rows. That way the format dialog lists them beside the existing layouts, nothing is
+forced on the operator, and the old layouts keep working unchanged.
+
+`SimpleLayoutRenderer` draws them, because their furniture - the boxed party block, the amount in
+words, the two signature areas, the receipt's allocation detail - is not a column list.
+
+**Known divergence:** the half-page templates store `A5` but print rotated, so they produce
+210 x 148 mm - half of A4 - rather than portrait A5. The supplied samples are Letter halved
+(216 x 140 mm); the application is A4 based.

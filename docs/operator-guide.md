@@ -22,7 +22,7 @@ Before running it, confirm the file is the one that was published: open
 `SHA256SUMS.txt` from the same release and compare with the file's hash:
 
 ```powershell
-Get-FileHash .\CUBS-0.9.4.exe -Algorithm SHA256
+Get-FileHash .\CUBS-0.9.40.exe -Algorithm SHA256
 ```
 
 CUBS installs per user into `%LOCALAPPDATA%\CUBS`. It does not need administrator rights and does
@@ -98,3 +98,42 @@ counts in every table, and the application started against it.
   purges older rows yet, by decision, because destroying audit data should be deliberate.
 - **No tax, no credit notes, no multi-currency.** The specification defines none of these, so they
   are absent rather than hidden.
+## Choosing a print format
+
+**Preview**, **Print** and **Save PDF** all ask which format to use first. The window lists the
+layouts available for that document type, marks the default, and remembers nothing between clicks:
+choose each time.
+
+  Simple Quotation                                  A4
+  Simple Cash Sale                                  A4
+  Simple Cash Sale - Half                           A5, landscape - half of A4
+  Simple Official Receipt                           A5, landscape - with the bills it settled
+
+The older layouts remain in the list, so a document printed last month can be reprinted in the shape
+it was issued. Whatever is chosen is recorded with the print.
+
+## Printed terms
+
+A quotation carries its own **Printed terms** - payment terms, delivery terms, validity and notes -
+on the **Terms** tab beside Customer. They print on the simple quotation layout and differ from one
+quotation to the next. A cash sale has no such tab: a bill states what is owed, not the terms of an
+offer. A bill transferred from a quotation does **not** inherit that quotation's terms.
+
+## The dashboard
+
+The counts show what the workspace holds. The four tiles start the work most often begun here:
+Create Customer, Create Quotation, Create Cash Sales and Knockoff Bill. Each opens the form already
+in a new document, so nothing has to be found in a list first.
+
+The version, Firebird, Java and JavaFX versions sit at the foot of the sidebar.
+
+## Closing the application
+
+Closing asks before it goes:
+
+- **Close** - leaves.
+- **Backup...** - writes a gbak file where you choose, confirms the path, and **stays open**. Use it
+  when the reminder to back up catches you unprepared.
+- **Cancel** - returns to the work.
+
+If the application will not close, press Cancel and use Backup... first; nothing is lost by staying.

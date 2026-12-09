@@ -4,7 +4,7 @@ Every use case in `Use Case Spec.docx` maps to one package, design frames, and a
 proves it. Frame IDs are from the approved Figma file `v3yyb7IsxMpyLmb5Vu9zc7`.
 
 Status: **all fourteen use cases are implemented and covered by the suite.**
-Current version **0.9.4**; the suite totals **170 tests**. Counts below are per class, taken
+Current version **0.9.39**; the suite totals **175 tests**. Counts below are per class, taken
 from `target/surefire-reports`, not estimated.
 
 | Use case | Package | Design frames | Tests | Status |
@@ -42,6 +42,12 @@ the owner's request and are part of the delivered system. Each has a record wher
 | **Printing** rasterises the PDF and sends it through JavaFX, with a printer chooser and an in-app preview | 0.8.0 | `DocumentPrinter`, `DocumentPrintService` |
 | **Discard guard** on Cancel and Back; a view-only line on locked documents | 0.9.3 | `docs/usability-evaluation.md` |
 | **Empty states, toolbar layout and copy** fixes from the usability evaluation | 0.9.3, 0.9.4 | `docs/usability-evaluation.md` |
+| **Terms on a document**: payment terms, delivery terms, validity and notes, printed by the simple layouts | 0.9.29 (V10) | `deviations.md` |
+| **Four simple trade layouts** — quotation A4, cash sale A4, cash sale half (A5 landscape), official receipt — chosen in the format dialog | 0.9.29 - 0.9.39 | `SimpleLayoutRenderer`, `deviations.md` |
+| **Format dialog** before Preview, Print and Save PDF | 0.9.9 | `PrintFormatController` |
+| **Cash sale references** beside the number and date | 0.9.22 (V9) | `deviations.md` |
+| **Dates as dd/MM/yyyy** and the currency named once in a column heading | 0.9.32 | `Formats` |
+| **Dashboard quick actions** and the closing prompt with Backup / Close / Cancel | 0.9.37, 0.9.38 | this file, section below |
 
 ## Interface history — read this before restyling
 
@@ -164,3 +170,8 @@ without the other.
 | V6 | Negative unit price, so a discount is a line |
 | V7 | Transfer provenance between a quotation and its bills |
 | V8 | `CANCELLED` added to the status constraint |
+| V9 | `ref_1`, `ref_2` on `cash_sale` |
+| V10 | `payment_terms`, `delivery_terms`, `validity_text`, `notes_text` on `sales_document` |
+| V11 | `Simple Quotation` template |
+| V12 | `Simple Cash Sale` and `Simple Cash Sale - Half` templates |
+| V13 | `Simple Official Receipt` template |
