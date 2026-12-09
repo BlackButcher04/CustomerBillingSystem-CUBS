@@ -146,6 +146,72 @@ public class DocumentPrintService {
                 && template.getTemplateName().toLowerCase(java.util.Locale.ROOT).startsWith("simple");
     }
 
+    /** The simple cash sale, on A4 or the half page depending on the chosen format. */
+    @Transactional
+    public Path printSimpleCashSale(Integer documentId, Path target) throws IOException {
+        CashSale sale = cashSales.load(documentId);
+        CompanyProfile company = companyProfile.get();
+        boolean half = effective(ReportTemplateKey.CASH_SALE).getTemplateName() != null
+                && effective(ReportTemplateKey.CASH_SALE).getTemplateName().toLowerCase(java.util.Locale.ROOT).contains("half");
+        PaperSize paper = half ? PaperSize.A5 : PaperSize.A4;
+        int pages = simple.render(paper, cashSaleContent(sale, company, half), target);
+        recordSimpleSnapshot(ReportTemplateKey.CASH_SALE, documentId, null, target, pages);
+        return target;
+    }
+
+    private SimpleLayoutRenderer.Content cashSaleContent(CashSale sale, CompanyProfile company, boolean half) {
+        List<List<String>> rows = new ArrayList<>();
+        for (DocumentLineItem item : sale.getItems()) {
+            rows.add(List.of(
+                    String.valueOf(item.getLineNo()),
+                    nullToEmpty(item.getDescription()),
+                    item.getQuantity() == null ? "" : String.valueOf(item.getQuantity()),
+                    Formats.money(item.getUnitPrice()),
+                    "",
+                    Formats.money(item.getTotalPrice())));
+        }
+        String fromDoc = "";
+        if (sale.getSourceQuotationId() != null) {
+            fromDoc = quotations.load(sale.getSourceQuotationId()).getDocumentNumber();
+        }
+
+        List<SimpleLayoutRenderer.Meta> right = half
+                ? List.of(
+                    new SimpleLayoutRenderer.Meta("Date", Formats.date(sale.getDocumentDate())),
+                    new SimpleLayoutRenderer.Meta("Currency", "MYR"),
+                    new SimpleLayoutRenderer.Meta("Page", "1 of 1"))
+                : List.of(
+                    new SimpleLayoutRenderer.Meta("Your Ref", nullToEmpty(sale.getRef1())),
+                    new SimpleLayoutRenderer.Meta("From Doc No", fromDoc),
+                    new SimpleLayoutRenderer.Meta("Terms", nullToEmpty(sale.getPaymentTerms())),
+                    new SimpleLayoutRenderer.Meta("Date", Formats.date(sale.getDocumentDate())),
+                    new SimpleLayoutRenderer.Meta("Page", "1 of 1"));
+
+        String signatureLeft = half
+                ? "Authorised Signature\n" + nullToEmpty(company.getCompanyName())
+                    + (company.getRegistrationNumber() == null ? "" : " (" + company.getRegistrationNumber() + ")")
+                : nullToEmpty(sale.getPaymentTerms()) == null ? "" : "Authorised Signature";
+        String signatureRight = half ? "Customer Company Stamp & Signature" : "";
+
+        return new SimpleLayoutRenderer.Content(
+                company.getCompanyName(), company.getRegistrationNumber(), company.getAddress(),
+                company.getPhoneNumber(), company.getEmail(), company.getLogoData(),
+                "CASH SALES", sale.getDocumentNumber(),
+                sale.displayCustomerName(), sale.displayCustomerAddress(),
+                sale.displayCustomerAttention(), "", "",
+                List.of(), right,
+                "",
+                half ? List.of("Item", "Description", "Qty", "Price/Unit", "Disc", "Total")
+                     : List.of("Item", "Description", "Qty", "Price/Unit", "Discount", "Amount"),
+                rows,
+                half ? "Total Payable" : "Total (MYR)",
+                Formats.money(sale.getTotalAmount()),
+                AmountInWords.ringgit(sale.getTotalAmount()),
+                List.of(),
+                nullToEmpty(sale.getNotesText()),
+                "", "",
+                signatureLeft, signatureRight, "");
+    }
     /** The simple quotation: letterhead, party block, lines, typed terms, two signatures. */
     @Transactional
     public Path printSimpleQuotation(Integer documentId, Path target) throws IOException {
@@ -229,6 +295,16 @@ public class DocumentPrintService {
 
     private Path renderCashSale(Integer documentId, Path target, boolean snapshot) throws IOException {
         CashSale sale = cashSales.load(documentId);
+        if (simpleLayout(ReportTemplateKey.CASH_SALE)) {
+            String name = effective(ReportTemplateKey.CASH_SALE).getTemplateName();
+            boolean half = name != null && name.toLowerCase(java.util.Locale.ROOT).contains("half");
+            PaperSize paper = half ? PaperSize.A5 : PaperSize.A4;
+            int pages = simple.render(paper, cashSaleContent(sale, companyProfile.get(), half), target);
+            if (snapshot) {
+                recordSimpleSnapshot(ReportTemplateKey.CASH_SALE, documentId, null, target, pages);
+            }
+            return target;
+        }
         PdfDocumentRenderer.PrintRequest request = documentRequest(sale, ReportTemplateKey.CASH_SALE);
         return snapshot
                 ? print(ReportTemplateKey.CASH_SALE, request, documentId, null, target)

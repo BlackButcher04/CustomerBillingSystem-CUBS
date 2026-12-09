@@ -81,7 +81,7 @@ public class SimpleLayoutRenderer {
             PdfWriter.getInstance(document, Files.newOutputStream(target));
             document.open();
             writeLetterhead(document, content);
-            writeBlocks(document, content);
+            writeBlocks(document, content, paper == PaperSize.A5);
             writeIntro(document, content);
             writeTable(document, content);
             writeTotals(document, content);
@@ -129,7 +129,7 @@ public class SimpleLayoutRenderer {
         document.add(rule(1.4f, 6));
     }
 
-    private void writeBlocks(Document document, Content content) throws DocumentException {
+    private void writeBlocks(Document document, Content content, boolean narrow) throws DocumentException {
         PdfPTable blocks = new PdfPTable(new float[]{52f, 48f});
         blocks.setWidthPercentage(100);
         blocks.setSpacingAfter(4);
@@ -150,7 +150,13 @@ public class SimpleLayoutRenderer {
 
         PdfPCell title = new PdfPCell();
         title.setBorder(Rectangle.NO_BORDER);
-        title.addElement(bold(content.documentTitle() + " : " + content.documentNumber(), 13, Color.BLACK));
+        if (narrow) {
+            // the half page has no room for "CASH SALES : CS-202612-0037" on one line
+            title.addElement(bold(content.documentTitle() + " :", 11, Color.BLACK));
+            title.addElement(bold(content.documentNumber(), 11, Color.BLACK));
+        } else {
+            title.addElement(bold(content.documentTitle() + " : " + content.documentNumber(), 12, Color.BLACK));
+        }
         title.addElement(spacer());
         title.addElement(metaTable(content.rightMeta()));
         blocks.addCell(title);
@@ -212,9 +218,7 @@ public class SimpleLayoutRenderer {
                 terms.addElement(boldPair(term.label(), term.value()));
             }
         }
-        if (notBlank(content.note())) {
-            terms.addElement(new Paragraph(content.note(), font(8, Color.BLACK)));
-        }
+        addLines(terms, content.note(), 8);
         if (notBlank(content.amountInWords())) {
             terms.addElement(new Paragraph(content.amountInWords(), font(8, MUTED)));
         }
@@ -224,10 +228,10 @@ public class SimpleLayoutRenderer {
         total.setBorder(Rectangle.TOP);
         total.setBorderColor(RULE);
         total.setPaddingTop(4);
-        PdfPTable box = new PdfPTable(new float[]{55f, 45f});
+        PdfPTable box = new PdfPTable(new float[]{45f, 55f});
         box.setWidthPercentage(100);
         box.addCell(plain(content.totalLabel(), 10));
-        PdfPCell value = new PdfPCell(new Phrase(content.totalValue(), font(12, Color.BLACK)));
+        PdfPCell value = new PdfPCell(new Phrase(content.totalValue(), font(11, Color.BLACK)));
         value.setHorizontalAlignment(Element.ALIGN_RIGHT);
         value.setBorder(Rectangle.TOP | Rectangle.BOTTOM | Rectangle.LEFT | Rectangle.RIGHT);
         value.setBorderColor(RULE);
@@ -257,11 +261,11 @@ public class SimpleLayoutRenderer {
         PdfPCell right = new PdfPCell();
         right.setBorder(Rectangle.NO_BORDER);
         addLines(right, content.closingRight(), 9);
-        right.addElement(spacer());
-        right.addElement(spacer());
-        right.addElement(rule(0.8f, 2));
-        if (notBlank(content.signatureRight())) {
-            right.addElement(bold(content.signatureRight(), 9, Color.BLACK));
+        if (notBlank(content.closingRight()) || notBlank(content.signatureRight())) {
+            right.addElement(spacer());
+            right.addElement(spacer());
+            right.addElement(rule(0.8f, 2));
+            addLines(right, content.signatureRight(), 8);
         }
         closing.addCell(right);
         document.add(closing);

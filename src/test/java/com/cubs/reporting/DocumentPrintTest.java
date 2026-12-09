@@ -250,4 +250,22 @@ class DocumentPrintTest {
         printService.printQuotation(quotation.getDocumentId(), target, simple.getTemplateId());
 
         assertThat(startsWithPdfMarker(target)).isTrue();
+    }
+    @Test
+    @DisplayName("The simple cash sale renders on A4 and on the half page")
+    void rendersSimpleCashSale() throws Exception {
+        var sale = cashSales.create(
+                new CashSaleService.Form(customer.getCustomerId(), null, null, null, "PO-9", "R-2",
+                        "30 Days", "", "", "1. All cheques should be crossed and made payable to \\n   " ),
+                List.of(new ItemInput("Creative Curvy Modern Style Eames Chair (White)", "UNIT", 1, new BigDecimal("85.00")),
+                        new ItemInput("Good Quality Stackable Wood Stool Chairs (Black)", "UNIT", 1, new BigDecimal("50.00"))));
+
+        for (String wanted : List.of("Simple Cash Sale", "Simple Cash Sale - Half")) {
+            var template = templates.forType(ReportTemplateKey.CASH_SALE, session.require().userId()).stream()
+                    .filter(candidate -> candidate.getTemplateName().equals(wanted))
+                    .findFirst().orElseThrow();
+            Path target = Path.of("target", wanted.contains("Half") ? "simple-cash-sale-half.pdf" : "simple-cash-sale.pdf");
+            printService.printCashSale(sale.getDocumentId(), target, template.getTemplateId());
+            assertThat(startsWithPdfMarker(target)).isTrue();
+        }
     }}
