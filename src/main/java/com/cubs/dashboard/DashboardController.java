@@ -22,7 +22,7 @@ import java.util.Map;
 public class DashboardController {
 
     @FXML private HBox statRow;
-    @FXML private VBox healthBox;
+
 
 
     private final SchemaHealthService healthService;
@@ -69,21 +69,6 @@ public class DashboardController {
         for (Map.Entry<String, Long> entry : health.counts().entrySet()) {
             statRow.getChildren().add(statCard(entry.getKey(), String.valueOf(entry.getValue())));
         }
-
-        healthBox.getChildren().clear();
-        if (!health.reachable()) {
-            healthBox.getChildren().add(statusLine("Not reachable", health.detail(), "danger"));
-            return;
-        }
-
-        healthBox.getChildren().add(statusLine(
-                "Connected",
-                "Firebird " + health.engineVersion(),
-                health.schemaReady() ? "success" : "warning"));
-        healthBox.getChildren().add(row("Schema tables", String.valueOf(health.tableCount())));
-        healthBox.getChildren().add(row("Latest migration", health.latestMigration() == null ? "none" : health.latestMigration()));
-        healthBox.getChildren().add(row("Migrations applied", String.valueOf(health.migrationCount())));
-        healthBox.getChildren().add(row("Schema expected by this build", health.schemaReady() ? "present" : "incomplete"));
     }
 
     private Region statCard(String label, String value) {

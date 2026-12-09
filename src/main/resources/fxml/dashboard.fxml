@@ -6,37 +6,48 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- M0 dashboard. Replaced by the role-aware dashboard required by the design. -->
+<!-- Activity overview: what the workspace holds, and the four things most often started from here. -->
 <ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.cubs.dashboard.DashboardController"
             fitToWidth="true" styleClass="page-scroll">
 
-    <VBox styleClass="page">
-
-        <Label text="FOUNDATION CHECK" styleClass="page-eyebrow" managed="false" visible="false"/>
-        <Label text="Dashboard" styleClass="page-h1" managed="false" visible="false"/>
-        <Label styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="900"
-               text="What the workspace holds right now: customers, quotations, cash sales and payments, plus the state of the database and this build."/>
+    <VBox styleClass="page" spacing="16">
 
         <HBox fx:id="statRow" styleClass="stat-row"/>
 
-        <HBox styleClass="card-row" spacing="16">
-            <VBox styleClass="card" HBox.hgrow="ALWAYS">
-                <Label text="Database" styleClass="card-title"/>
-                <VBox fx:id="healthBox" spacing="6"/>
-            </VBox>
-            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="8">
-                <Label text="Quick actions" styleClass="card-title"/>
-                <Button text="Create Customer" styleClass="button-secondary"
-                        onAction="#onCreateCustomer" maxWidth="9999"/>
-                <Button text="Create Quotation" styleClass="button-secondary"
-                        onAction="#onCreateQuotation" maxWidth="9999"/>
-                <Button text="Create Cash Sales" styleClass="button-secondary"
-                        onAction="#onCreateCashSale" maxWidth="9999"/>
-                <Button text="Knockoff Bill" styleClass="button-secondary"
-                        onAction="#onCreatePayment" maxWidth="9999"/>
-            </VBox>
-        </HBox>
+        <VBox styleClass="card" spacing="10">
+            <Label text="Quick actions" styleClass="card-title"/>
+            <HBox spacing="12">
+
+                <Button text="Create Customer" styleClass="button-secondary" contentDisplay="TOP"
+                        onAction="#onCreateCustomer" maxWidth="9999" HBox.hgrow="ALWAYS">
+                    <graphic>
+                        <Label text="&#128100;" styleClass="action-icon"/>
+                    </graphic>
+                </Button>
+
+                <Button text="Create Quotation" styleClass="button-secondary" contentDisplay="TOP"
+                        onAction="#onCreateQuotation" maxWidth="9999" HBox.hgrow="ALWAYS">
+                    <graphic>
+                        <Label text="&#128196;" styleClass="action-icon"/>
+                    </graphic>
+                </Button>
+
+                <Button text="Create Cash Sales" styleClass="button-secondary" contentDisplay="TOP"
+                        onAction="#onCreateCashSale" maxWidth="9999" HBox.hgrow="ALWAYS">
+                    <graphic>
+                        <Label text="&#128181;" styleClass="action-icon"/>
+                    </graphic>
+                </Button>
+
+                <Button text="Knockoff Bill" styleClass="button-secondary" contentDisplay="TOP"
+                        onAction="#onCreatePayment" maxWidth="9999" HBox.hgrow="ALWAYS">
+                    <graphic>
+                        <Label text="&#128179;" styleClass="action-icon"/>
+                    </graphic>
+                </Button>
+            </HBox>
+        </VBox>
 
     </VBox>
 </ScrollPane>

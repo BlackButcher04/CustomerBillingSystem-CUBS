@@ -519,3 +519,12 @@
     -fx-background-color: transparent;
     -fx-padding: 4 0 0 0;
 }
+/* ---------------------------------------------------------------- dashboard actions */
+
+.action-icon {
+    -fx-font-size: 26px;
+}
+
+.card .button {
+    -fx-padding: 14 10 12 10;
+}
