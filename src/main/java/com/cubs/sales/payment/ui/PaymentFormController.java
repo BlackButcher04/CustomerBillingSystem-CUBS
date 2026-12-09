@@ -590,6 +590,8 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
             return;
         }
         stage = null;
+        // leaving deliberately releases the guard, or the way out is blocked by it
+        router.setEditInProgress(null);
         router.showModule(ModuleCode.PAYMENT);
     }
 

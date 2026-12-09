@@ -582,6 +582,8 @@ public class QuotationFormController {
         if (!confirmDiscard("Leaving this page")) {
             return;
         }
+        // leaving deliberately releases the guard, or the way out is blocked by it
+        router.setEditInProgress(null);
         router.showModule(ModuleCode.QUOTATION);
     }
 
