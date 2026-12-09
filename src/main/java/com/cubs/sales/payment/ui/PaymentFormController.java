@@ -517,6 +517,7 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     @FXML
     private void onDelete() {
         if (editing == null) {
+            showAlert("Open a saved payment before deleting it.");
             return;
         }
         if (!Dialogs.confirm(owner(), "Delete payment",

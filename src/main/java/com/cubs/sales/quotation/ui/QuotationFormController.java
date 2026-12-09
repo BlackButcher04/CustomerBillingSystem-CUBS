@@ -463,6 +463,7 @@ public class QuotationFormController {
     @FXML
     private void onDelete() {
         if (editing == null) {
+            showAlert("Open a saved quotation before deleting it.");
             return;
         }
         if (!Dialogs.confirm(owner(), "Delete quotation",

@@ -479,6 +479,7 @@ public class CashSaleFormController {
     @FXML
     private void onDelete() {
         if (editing == null) {
+            showAlert("Open a saved cash sale before deleting it.");
             return;
         }
         if (!Dialogs.confirm(owner(), "Delete cash sale",
