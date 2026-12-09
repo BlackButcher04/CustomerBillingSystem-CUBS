@@ -62,32 +62,6 @@
                 </VBox>
 
                 <VBox styleClass="card" spacing="4">
-                    <Label text="Line items" styleClass="card-title"/>
-                    <TableView fx:id="itemTable" prefHeight="300">
-                        <columnResizePolicy>
-                            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
-                        </columnResizePolicy>
-                        <columns>
-                            <TableColumn fx:id="colLineNo" text="#" prefWidth="40"/>
-                            <TableColumn fx:id="colItemDescription" text="Description" prefWidth="300"/>
-                            <TableColumn fx:id="colItemQty" text="Qty" prefWidth="70"/>
-                            <TableColumn fx:id="colItemUom" text="UOM" prefWidth="70"/>
-                            <TableColumn fx:id="colItemPrice" text="Unit price" prefWidth="110"/>
-                            <TableColumn fx:id="colItemTotal" text="Total" prefWidth="110"/>
-                        </columns>
-                    </TableView>
-                    <Label text="New line" styleClass="field-label"/>
-                    <HBox spacing="6" alignment="CENTER_LEFT">
-                        <TextField fx:id="itemDescriptionField" promptText="Description" prefWidth="300"/>
-                        <TextField fx:id="itemQuantityField" promptText="Qty" prefWidth="80"/>
-                        <TextField fx:id="itemUomField" promptText="UOM" prefWidth="80"/>
-                        <TextField fx:id="itemPriceField" promptText="Unit price" prefWidth="110"/>
-                        <Button text="Add line" styleClass="button-secondary" onAction="#onAddItem"/>
-                        <Button text="Remove" styleClass="button-ghost" onAction="#onRemoveItem"/>
-                    </HBox>
-                </VBox>
-            </VBox>
-                <VBox styleClass="card" spacing="4">
                     <Label text="Printed terms" styleClass="card-title"/>
                     <HBox spacing="10">
                         <VBox spacing="2" HBox.hgrow="ALWAYS">
@@ -110,6 +84,34 @@
                         </VBox>
                     </HBox>
                 </VBox>
+
+                <VBox styleClass="card" spacing="4">
+                    <Label text="Line items" styleClass="card-title"/>
+                    <TableView fx:id="itemTable" prefHeight="300">
+                        <columnResizePolicy>
+                            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                        </columnResizePolicy>
+                        <columns>
+                            <TableColumn fx:id="colLineNo" text="#" prefWidth="40"/>
+                            <TableColumn fx:id="colItemDescription" text="Description" prefWidth="300"/>
+                            <TableColumn fx:id="colItemQty" text="Qty" prefWidth="70"/>
+                            <TableColumn fx:id="colItemUom" text="UOM" prefWidth="70"/>
+                            <TableColumn fx:id="colItemPrice" text="Unit price (RM)" prefWidth="110"/>
+                            <TableColumn fx:id="colItemTotal" text="Total (RM)" prefWidth="110"/>
+                        </columns>
+                    </TableView>
+                    <Label text="New line" styleClass="field-label"/>
+                    <HBox spacing="6" alignment="CENTER_LEFT">
+                        <TextField fx:id="itemDescriptionField" promptText="Description" prefWidth="300"/>
+                        <TextField fx:id="itemQuantityField" promptText="Qty" prefWidth="80"/>
+                        <TextField fx:id="itemUomField" promptText="UOM" prefWidth="80"/>
+                        <TextField fx:id="itemPriceField" promptText="Unit price" prefWidth="110"/>
+                        <Button text="Add line" styleClass="button-secondary" onAction="#onAddItem"/>
+                        <Button text="Remove" styleClass="button-ghost" onAction="#onRemoveItem"/>
+                    </HBox>
+                </VBox>
+            </VBox>
+                
 
 
             <VBox spacing="16" prefWidth="280" minWidth="280">

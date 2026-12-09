@@ -141,9 +141,9 @@ public class CashSaleFormController {
         colItemQty.setCellValueFactory(cell -> new SimpleStringProperty(
                 Formats.quantity(cell.getValue().quantity())));
         colItemPrice.setCellValueFactory(cell -> new SimpleStringProperty(
-                Formats.money(cell.getValue().unitPrice())));
+                Formats.amount(cell.getValue().unitPrice())));
         colItemTotal.setCellValueFactory(cell -> new SimpleStringProperty(
-                Formats.money(lineTotal(cell.getValue()))));
+                Formats.amount(lineTotal(cell.getValue()))));
         itemTable.setItems(items);
 
         addCustomerButton.setDisable(!session.canAdd(ModuleCode.CUSTOMER));
