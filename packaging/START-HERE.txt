@@ -1,0 +1,39 @@
+CUBS 0.9.42 - portable copy
+===========================
+
+No installation, no administrator rights, no registry changes. Nothing was copied outside this
+folder.
+
+HOW TO RUN
+----------
+1. Extract this whole folder somewhere you can write to, for example:
+       C:\Users\<your name>\CUBS
+
+   Do NOT run it from inside the .zip file - Windows mounts zip contents read-only and the
+   application cannot write its log there.
+
+2. Open the folder and double-click:
+       CUBS.exe
+
+3. That is all. To remove it, delete the folder.
+
+WHAT IT NEEDS
+-------------
+Firebird 5 running on this computer, at localhost:3050, with the CUBS database. The application
+opens on a sign-in screen and reports a database problem in plain words if it cannot connect.
+
+First sign-in uses the account created during setup. If this database has never been set up, the
+application opens its first-run screen instead of sign-in.
+
+IF IT WILL NOT START
+--------------------
+Double-click:
+
+    cubs-diagnose.cmd
+
+It runs the application with a console attached and prints what it found: which files are present,
+which version is recorded, and the actual error. Please send that text - it says exactly whether
+the runtime, the application or the database is at fault.
+
+The dialog "Failed to launch JVM" comes from the Windows launcher before any CUBS code runs, and
+the diagnostic is the only way to see why.
