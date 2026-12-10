@@ -23,6 +23,7 @@ public class CubsApplication extends Application {
     private ConfigurableApplicationContext context;
     private boolean closing;
     private Throwable startupFailure;
+    private String databaseNote;
 
     static void launchApp(String[] args) {
         Application.launch(CubsApplication.class, args);
@@ -36,6 +37,13 @@ public class CubsApplication extends Application {
         String restoreOutcome = PendingRestore.applyIfPending();
         if (restoreOutcome != null) {
             System.out.println("[CUBS] " + restoreOutcome);
+        }
+
+        // A customer PC needs Firebird installed and nothing else: an empty database is created here,
+        // before Spring connects, and Flyway migrates it on the same start.
+        databaseNote = com.cubs.core.database.DatabaseBootstrap.ensureDatabase();
+        if (databaseNote != null) {
+            System.out.println("[CUBS] " + databaseNote);
         }
 
         String[] rawArgs = getParameters().getRaw().toArray(String[]::new);
@@ -88,7 +96,8 @@ public class CubsApplication extends Application {
                         + System.getenv().getOrDefault("CUBS_DB_PORT", "3050"));
         where.setStyle("-fx-font-family: Consolas, monospace; -fx-text-fill: #374151;");
 
-        javafx.scene.control.Label why = new javafx.scene.control.Label(detail);
+        final String fullDetail = databaseNote == null ? detail : detail + "\n\n" + databaseNote;
+        javafx.scene.control.Label why = new javafx.scene.control.Label(fullDetail);
         why.setWrapText(true);
         why.setMaxWidth(Double.MAX_VALUE);
         why.setStyle("-fx-text-fill: #B91C1C;");
@@ -112,7 +121,7 @@ public class CubsApplication extends Application {
         copy.setOnAction(event -> {
             javafx.scene.input.ClipboardContent content = new javafx.scene.input.ClipboardContent();
             content.putString("CUBS " + AppInfo.displayVersion() + "\nDatabase: " + database
-                    + "\nServer: " + host + "\n\n" + detail);
+                    + "\nServer: " + host + "\n\n" + fullDetail);
             javafx.scene.input.Clipboard.getSystemClipboard().setContent(content);
         });
         javafx.scene.control.Button close = new javafx.scene.control.Button("Close");

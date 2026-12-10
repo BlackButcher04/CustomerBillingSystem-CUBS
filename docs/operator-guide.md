@@ -155,3 +155,14 @@ The three ways forward, in the words of that window:
 3. staged restore from a backup.
 
 Full instructions for a new PC are in **docs/client-install.md**.
+
+## A new machine needs only Firebird
+
+Since 0.9.44 CUBS creates its own empty database when the configured file is absent: it copies a
+UTF8 seed into place before connecting, applies all migrations, and opens the first-run screen. Give
+a customer PC Firebird 5 and the application, and nothing else.
+
+The creation happens only when the file is missing - CUBS never replaces a database it cannot read,
+because that would be a problem to report, not to overwrite. Set `CUBS_DB_CREATE=false` to disable
+it, and `CUBS_DB_HOST` to anywhere other than this machine to skip it, since a local process cannot
+write another machine's disk.

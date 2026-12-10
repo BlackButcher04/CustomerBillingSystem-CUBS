@@ -26,7 +26,13 @@ You should see a line ending `:3050 ... LISTENING`.
 
 ---
 
-## 2. Create the database
+## 2. Create the database — CUBS does this for you
+
+**Since 0.9.44 you can skip this step.** Start CUBS with no database present and it copies an empty
+UTF8 database into place, applies its migrations and shows the first-run screen. Set
+`CUBS_DB_CREATE=false` if you would rather create the database yourself.
+
+The manual route, still valid and useful when you want the file somewhere CUBS cannot write:
 
 Open Command Prompt and make the folder first:
 
