@@ -32,7 +32,7 @@
 [CmdletBinding()]
 param(
     [string]$WixBin = (Join-Path $env:LOCALAPPDATA 'cubs-tools\wix314'),
-    [string]$Version = '0.9.40',
+    [string]$Version = '0.9.41',
     [switch]$ImageOnly
 )
 
@@ -90,11 +90,9 @@ $jlink = Join-Path $jdk 'bin\jlink.exe'
 if ($LASTEXITCODE -ne 0) { throw "jlink failed with exit code $LASTEXITCODE." }
 
 # ------------------------------------------------------------------------ package
-$type = if ($ImageOnly) { 'app-image' } else { 'exe' }
-Write-Host "jpackage: --type $type"
-
+# The app-image is built first because it IS the layout the installer deploys. Verifying it is
+# therefore a real check of what a user gets; verifying build\jre alone is not.
 $common = @(
-    '--type', $type,
     '--name', 'CUBS',
     '--app-version', $Version,
     '--input', 'build\jpackage-input',
@@ -104,19 +102,29 @@ $common = @(
     '--description', 'Customer Billing System'
 )
 
-if ($ImageOnly) {
-    & $jpackage @common
-} else {
-    & $jpackage @common `
+Write-Host 'jpackage: app-image'
+& $jpackage @common --type app-image
+if ($LASTEXITCODE -ne 0) { throw "jpackage app-image failed with exit code $LASTEXITCODE." }
+
+# Beside the launcher, so a machine that will not start can be asked why.
+Copy-Item 'packaging\cubs-diagnose.cmd' 'dist\CUBS\cubs-diagnose.cmd' -Force
+
+if (-not $ImageOnly) {
+    Write-Host 'jpackage: --type exe'
+    # A pinned upgrade UUID makes every build ONE product, so an upgrade replaces the previous
+    # install. Without it each build is a separate MSI sharing one folder, and uninstalling the
+    # older one deletes files the newer one needs - which presents as "Failed to launch JVM".
+    & $jpackage --type exe --app-image 'dist\CUBS' --dest 'dist' --name 'CUBS' `
+        --app-version $Version `
         --vendor 'CUBS' `
         --win-per-user-install `
         --win-menu `
         --win-menu-group 'CUBS' `
         --win-shortcut `
-        --win-dir-chooser
+        --win-dir-chooser `
+        --win-upgrade-uuid 'B6F1C2A4-7E3D-4F6A-9C21-8D5E0A3B7F42'
+    if ($LASTEXITCODE -ne 0) { throw "jpackage failed with exit code $LASTEXITCODE." }
 }
-
-if ($LASTEXITCODE -ne 0) { throw "jpackage failed with exit code $LASTEXITCODE." }
 
 # ------------------------------------------------------------------------ verify
 # Both checks run against the TRIMMED runtime in build\jre, not the JDK. That is the
@@ -157,10 +165,32 @@ if (-not $window) {
     throw 'The application started but no window appeared. Treat the build as broken.'
 }
 Write-Host "verify : window appeared - $window"
+
+Write-Host ''
+Write-Host 'verify : installed layout (the app-image the installer deploys)'
+# The check above proves the jar runs on the trimmed runtime. This one launches the built
+# app-image, which is what a user actually gets, and is where a broken install shows up.
+$imageExe = Join-Path 'dist\CUBS' 'CUBS.exe'
+if (-not (Test-Path $imageExe)) { throw "The app-image launcher is missing: $imageExe" }
+Get-Process -Name CUBS -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+$imageLaunch = Start-Process -FilePath (Resolve-Path $imageExe).Path -PassThru
+$imageWindow = $null
+for ($i = 0; $i -lt 60; $i++) {
+    Start-Sleep -Milliseconds 1000
+    # the launcher spawns the application as its own process, so watch by name, not by id
+    $any = Get-Process -Name CUBS -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like 'CUBS*' } | Select-Object -First 1
+    if ($any) { $imageWindow = $any.MainWindowTitle; break }
+    if ($imageLaunch.HasExited -and -not $any) { break }
+}
+Get-Process -Name CUBS -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+if (-not $imageWindow) {
+    throw 'The app-image launcher started but no window appeared. This is the "Failed to launch JVM" case.'
+}
+Write-Host "verify : app-image window appeared - $imageWindow"
 # --------------------------------------------------------------------------- report
 Write-Host ''
 Write-Host 'Built:'
-Get-ChildItem dist | ForEach-Object {
+Get-ChildItem dist -File | ForEach-Object {
     Write-Host ('  {0}  ({1:N1} MB)' -f $_.Name, ($_.Length / 1MB))
 }
 
