@@ -22,6 +22,7 @@ public class CubsApplication extends Application {
 
     private ConfigurableApplicationContext context;
     private boolean closing;
+    private Throwable startupFailure;
 
     static void launchApp(String[] args) {
         Application.launch(CubsApplication.class, args);
@@ -38,14 +39,26 @@ public class CubsApplication extends Application {
         }
 
         String[] rawArgs = getParameters().getRaw().toArray(String[]::new);
-        context = new SpringApplicationBuilder(CubsSpringBootApp.class)
-                .web(WebApplicationType.NONE)
-                .headless(false)
-                .run(rawArgs);
+        try {
+            context = new SpringApplicationBuilder(CubsSpringBootApp.class)
+                    .web(WebApplicationType.NONE)
+                    .headless(false)
+                    .run(rawArgs);
+        } catch (Throwable failure) {
+            // An unreachable database is an ordinary condition on a new machine, not a crash.
+            // Letting this escape made the jpackage launcher show "Failed to launch JVM", which
+            // says nothing about the actual problem.
+            startupFailure = failure;
+            System.err.println("[CUBS] startup failed: " + describe(failure));
+        }
     }
 
     @Override
     public void start(Stage primaryStage) {
+        if (startupFailure != null) {
+            showStartupFailure(primaryStage, startupFailure);
+            return;
+        }
         SceneRouter router = context.getBean(SceneRouter.class);
         // A database with no accounts opens on first-run setup instead of sign-in.
         router.start(primaryStage, context.getBean(com.cubs.iam.auth.FirstRunService.class).isSetupRequired());
@@ -60,6 +73,93 @@ public class CubsApplication extends Application {
         });
     }
 
+    /** What the operator sees instead of a stack trace: what failed, where, and what to do. */
+    private void showStartupFailure(Stage stage, Throwable failure) {
+        String database = System.getenv().getOrDefault("CUBS_DB_FILE", "C:/Data/CUBS/CUBS.FDB");
+        String host = System.getenv().getOrDefault("CUBS_DB_HOST", "localhost");
+        String detail = describe(failure);
+
+        javafx.scene.control.Label heading = new javafx.scene.control.Label(
+                "CUBS cannot reach its database");
+        heading.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #111827;");
+
+        javafx.scene.control.Label where = new javafx.scene.control.Label(
+                "Database: " + database + "\nServer: " + host + ":"
+                        + System.getenv().getOrDefault("CUBS_DB_PORT", "3050"));
+        where.setStyle("-fx-font-family: Consolas, monospace; -fx-text-fill: #374151;");
+
+        javafx.scene.control.Label why = new javafx.scene.control.Label(detail);
+        why.setWrapText(true);
+        why.setMaxWidth(Double.MAX_VALUE);
+        why.setStyle("-fx-text-fill: #B91C1C;");
+
+        javafx.scene.control.Label intro = new javafx.scene.control.Label("Three ways forward:");
+        intro.setStyle("-fx-text-fill: #374151;");
+
+        javafx.scene.layout.VBox steps = new javafx.scene.layout.VBox(6);
+        String[] lines = {
+            "1.  Install Firebird 5 on this computer, create the database file, then open CUBS again.",
+            "2.  Database on another machine? Start CUBS with CUBS_DB_HOST and CUBS_DB_FILE set.",
+            "3.  Restoring a backup? Place the .fbk in place and restart."};
+        for (String line : lines) {
+            javafx.scene.control.Label step = new javafx.scene.control.Label(line);
+            step.setWrapText(true);
+            step.setMaxWidth(Double.MAX_VALUE);
+            step.setStyle("-fx-text-fill: #374151;");
+            steps.getChildren().add(step);
+        }
+        javafx.scene.control.Button copy = new javafx.scene.control.Button("Copy details");
+        copy.setOnAction(event -> {
+            javafx.scene.input.ClipboardContent content = new javafx.scene.input.ClipboardContent();
+            content.putString("CUBS " + AppInfo.displayVersion() + "\nDatabase: " + database
+                    + "\nServer: " + host + "\n\n" + detail);
+            javafx.scene.input.Clipboard.getSystemClipboard().setContent(content);
+        });
+        javafx.scene.control.Button close = new javafx.scene.control.Button("Close");
+        close.setDefaultButton(true);
+        close.setOnAction(event -> {
+            stage.close();
+            javafx.application.Platform.exit();
+        });
+
+        javafx.scene.layout.HBox buttons = new javafx.scene.layout.HBox(10, copy, close);
+        javafx.scene.layout.VBox root = new javafx.scene.layout.VBox(14, heading, where, why, intro, steps, buttons);
+        root.setPadding(new javafx.geometry.Insets(28));
+        root.setStyle("-fx-background-color: #FFFFFF;");
+        // the window is wider than the text: let every label wrap inside it
+        heading.setWrapText(true);
+        where.setWrapText(false);
+        where.setMaxWidth(Double.MAX_VALUE);
+        root.setFillWidth(true);
+
+        javafx.scene.control.ScrollPane scroller = new javafx.scene.control.ScrollPane(root);
+        scroller.setFitToWidth(true);
+        // nothing may be wider than the window: every label wraps to the viewport
+        root.prefWidthProperty().bind(scroller.widthProperty().subtract(4));
+        scroller.setStyle("-fx-background-color: #FFFFFF; -fx-background: #FFFFFF;");
+
+        javafx.scene.Scene scene = new javafx.scene.Scene(scroller, 860, 560);
+        stage.setTitle(AppInfo.NAME + " - database not reachable");
+        stage.setScene(scene);
+        stage.show();
+    }
+
+    /** The innermost message, which is the one that names the file or the refusal. */
+    private static String describe(Throwable failure) {
+        Throwable cause = failure;
+        String message = null;
+        while (cause != null) {
+            if (cause.getMessage() != null && !cause.getMessage().isBlank()) {
+                message = cause.getMessage();
+            }
+            cause = cause.getCause();
+        }
+        if (message == null) {
+            message = failure.getClass().getSimpleName();
+        }
+        message = message.replaceAll("\\s+", " ").trim();
+        return message.length() > 500 ? message.substring(0, 500) + "..." : message;
+    }
     /** Closing asks first, the way a trade package does: back up, leave, or stay. */
     private void askOnClose(Stage stage) {
         javafx.scene.control.Alert alert = new javafx.scene.control.Alert(

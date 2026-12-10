@@ -137,3 +137,21 @@ Closing asks before it goes:
 - **Cancel** - returns to the work.
 
 If the application will not close, press Cancel and use Backup... first; nothing is lost by staying.
+
+## When the database cannot be reached
+
+CUBS opens a window of its own when Firebird is missing, stopped, or the database file is not where
+it expects: it names the path it tried, the reason the connection failed, and the three ways
+forward. Nothing is lost and nothing is written.
+
+`Failed to launch JVM` belongs to the past: it came from the Windows launcher whenever startup
+failed, and said nothing about the cause.
+
+The three ways forward, in the words of that window:
+
+1. install Firebird 5 and create the database, then open CUBS again;
+2. point CUBS at an existing database with **CUBS_DB_FILE** (and **CUBS_DB_HOST** if it lives on
+   another machine), then start it again;
+3. staged restore from a backup.
+
+Full instructions for a new PC are in **docs/client-install.md**.

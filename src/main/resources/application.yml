@@ -14,7 +14,7 @@ spring:
     banner-mode: "off"
 
   datasource:
-    url: jdbc:firebirdsql://localhost:3050/C:/Data/CUBS/CUBS.FDB?charSet=UTF-8
+    url: jdbc:firebirdsql://${CUBS_DB_HOST:localhost}:${CUBS_DB_PORT:3050}/${CUBS_DB_FILE:C:/Data/CUBS/CUBS.FDB}?charSet=UTF-8
     username: ${CUBS_DB_USER:SYSDBA}
     password: ${CUBS_DB_PASSWORD:masterkey}
     driver-class-name: org.firebirdsql.jdbc.FBDriver
