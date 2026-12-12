@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- The print dialog belongs to the application rather than the operating system. The native one
+     came up blank on a machine whose default printer was a virtual driver, and it never let CUBS
+     say which paper the document needs - so an A4 bill was quietly printed at 77% on Letter. -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.cubs.core.print.ui.PrintDialogController"
+      styleClass="page" spacing="10" prefWidth="520">
+
+    <Label text="PRINT" styleClass="page-eyebrow"/>
+    <Label fx:id="documentLabel" styleClass="page-h1" text="Print"/>
+    <Label fx:id="sizeLabel" styleClass="hint" wrapText="true"/>
+
+    <Label text="Printer" styleClass="field-label"/>
+    <ComboBox fx:id="printerField" maxWidth="9999"/>
+
+    <Label text="Paper" styleClass="field-label"/>
+    <ComboBox fx:id="paperField" maxWidth="9999"/>
+
+    <Label text="Copies" styleClass="field-label"/>
+    <Spinner fx:id="copiesField" editable="true" prefWidth="120"/>
+
+    <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
+           managed="false" visible="false"/>
+
+    <HBox spacing="8" alignment="CENTER_RIGHT">
+        <Button text="Cancel" styleClass="button-secondary" onAction="#onCancel"/>
+        <Button fx:id="printButton" text="Print" styleClass="button-primary"
+                onAction="#onPrint" defaultButton="true"/>
+    </HBox>
+</VBox>

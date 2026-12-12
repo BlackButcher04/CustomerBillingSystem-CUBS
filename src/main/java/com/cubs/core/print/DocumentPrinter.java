@@ -1,8 +1,14 @@
 package com.cubs.core.print;
 
+import com.cubs.core.print.ui.PrintDialogController;
+import com.cubs.core.ui.Dialogs;
+import com.cubs.core.ui.Modals;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.print.PageLayout;
+import javafx.print.PageOrientation;
+import javafx.print.Paper;
+import javafx.print.Printer;
 import javafx.print.PrinterJob;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -19,6 +25,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.rendering.ImageType;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.slf4j.Logger;
@@ -31,6 +39,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Prints and previews a rendered document without involving the operating system's file
@@ -41,6 +50,11 @@ import java.util.List;
  * verb, printing simply failed — and the platform had reported the action as supported, so nothing
  * warned of it. The pages are now rasterised by PDFBox and printed as images through JavaFX, so
  * the result does not depend on the desktop association at all. Preview renders the same way.</p>
+ *
+ * <p>Printing asks through {@link PrintDialogController} rather than the platform dialog, and sets
+ * the paper from the document's own page size. Both were defects in the field: the platform dialog
+ * opened blank under a virtual printer and froze the application behind it, and because CUBS never
+ * named a paper, an A4 bill was silently shrunk to fit whatever stock the printer held.</p>
  */
 @Component
 public class DocumentPrinter {
@@ -52,6 +66,27 @@ public class DocumentPrinter {
 
     /** Resolution for the on-screen preview. */
     private static final float PREVIEW_DPI = 110f;
+
+    private static final double POINTS_PER_MM = 72 / 25.4;
+
+    /** How far a paper may differ from the document and still count as the same size. */
+    private static final double PAPER_TOLERANCE_POINTS = 3;
+
+    private final Modals modals;
+
+    public DocumentPrinter(Modals modals) {
+        this.modals = modals;
+    }
+
+    /**
+     * How a page will be placed on the chosen paper.
+     *
+     * @param scale  1.0 when the paper is the document's own size, otherwise the fit factor
+     * @param exact  true when the paper matches the document, so nothing is rescaled
+     * @param fits   true when the document fits the printer's printable area at actual size
+     */
+    public record Plan(double scale, boolean exact, boolean fits) {
+    }
 
     /** True when a printer is available to send a job to. */
     public boolean canPrint() {
@@ -68,13 +103,15 @@ public class DocumentPrinter {
     }
 
     /**
-     * Asks which printer to use, then prints. The dialog also offers copies and page range, so
-     * this is the path for anything a person is going to hand to somebody else.
+     * Asks which printer, paper and how many copies, then prints at the document's own size.
      *
-     * <p>Cancelling the dialog prints nothing and is not an error.</p>
+     * <p>The paper is taken from the PDF's page box, so an A4 quotation is requested on A4 stock
+     * rather than inheriting whatever the printer happened to be set to. When the printer has no
+     * such paper the page is fitted, and the operator is told the factor rather than left to
+     * discover it with a ruler.</p>
      *
      * @param owner the window the dialog belongs to, so it cannot hide behind the application
-     * @throws IOException when there is no printer, or the document cannot be read
+     * @throws IOException when no printer exists, or the document cannot be read or accepted
      */
     public void print(Path pdf, javafx.stage.Window owner) throws IOException {
         requireExisting(pdf);
@@ -85,29 +122,61 @@ public class DocumentPrinter {
                     + describe(pdf) + " if you want to print it elsewhere.");
         }
 
-        // The user chooses the printer here. A cancel means nothing is printed, not a failure.
-        if (!job.showPrintDialog(owner)) {
-            job.cancelJob();
-            log.info("Printing {} cancelled at the printer dialog", pdf.getFileName());
-            return;
-        }
-
         try (PDDocument document = PDDocument.load(pdf.toFile())) {
-            PDFRenderer renderer = new PDFRenderer(document);
-            PageLayout layout = job.getJobSettings().getPageLayout();
-            int pageCount = document.getNumberOfPages();
+            // The page's rotation counts: the half-page layouts store A5 and rotate it, so the
+            // box alone would describe a portrait sheet for a landscape bill.
+            PDPage firstPage = document.getPage(0);
+            PDRectangle box = firstPage.getMediaBox();
+            double documentWidth = box.getWidth();
+            double documentHeight = box.getHeight();
+            int rotation = ((firstPage.getRotation() % 360) + 360) % 360;
+            if (rotation == 90 || rotation == 270) {
+                double swap = documentWidth;
+                documentWidth = documentHeight;
+                documentHeight = swap;
+            }
 
+            PrintDialogController.Selection choice = ask(owner, pdf.getFileName().toString(),
+                    documentWidth, documentHeight);
+            if (choice == null) {
+                job.cancelJob();
+                log.info("Printing {} cancelled at the print dialog", pdf.getFileName());
+                return;
+            }
+
+            Printer target = choice.printer() != null ? choice.printer() : job.getPrinter();
+            if (target != null) {
+                job.setPrinter(target);
+            }
+
+            Paper paper = choice.paper() != null
+                    ? choice.paper()
+                    : job.getJobSettings().getPageLayout().getPaper();
+            PageOrientation orientation = documentWidth > documentHeight
+                    ? PageOrientation.LANDSCAPE
+                    : PageOrientation.PORTRAIT;
+
+            // The paper is asked for by size, not inherited from whatever the printer was set to.
+            PageLayout layout = target != null
+                    ? target.createPageLayout(paper, orientation, Printer.MarginType.DEFAULT)
+                    : job.getJobSettings().getPageLayout();
+            job.getJobSettings().setPageLayout(layout);
+            job.getJobSettings().setCopies(Math.max(1, choice.copies()));
+
+            Plan plan = plan(documentWidth, documentHeight, layout);
+            log.info("Printing {} on {} ({}), {} page(s), scale {}",
+                    pdf.getFileName(), choice.printer() == null ? "default printer" : choice.printer().getName(),
+                    describePaper(paper), document.getNumberOfPages(),
+                    String.format(Locale.ROOT, "%.3f", plan.scale()));
+
+            PDFRenderer renderer = new PDFRenderer(document);
+            int pageCount = document.getNumberOfPages();
             for (int page = 0; page < pageCount; page++) {
                 Image image = toFxImage(renderer.renderImageWithDPI(page, PRINT_DPI, ImageType.RGB));
 
-                // Scale the page image to the printable area, keeping its proportions.
-                double scale = Math.min(
-                        layout.getPrintableWidth() / image.getWidth(),
-                        layout.getPrintableHeight() / image.getHeight());
-
                 ImageView view = new ImageView(image);
-                view.setFitWidth(image.getWidth() * scale);
-                view.setFitHeight(image.getHeight() * scale);
+                view.setFitWidth(documentWidth * plan.scale());
+                view.setFitHeight(documentHeight * plan.scale());
 
                 if (!job.printPage(layout, view)) {
                     job.cancelJob();
@@ -116,7 +185,126 @@ public class DocumentPrinter {
             }
             job.endJob();
             log.info("Printed {} ({} pages)", pdf.getFileName(), pageCount);
+
+            report(owner, choice, paper, plan, documentWidth, documentHeight);
+        } finally {
+            // Printing a document is the end of that temporary file's life.
+            deleteTemporary(pdf, "cubs-print-");
         }
+    }
+
+    private PrintDialogController.Selection ask(javafx.stage.Window owner, String documentName,
+                                                double widthPt, double heightPt) {
+        try {
+            PrintDialogController dialogue = modals.open(owner, "/fxml/print-dialog.fxml", "Print",
+                    (PrintDialogController controller) -> controller.start(documentName, widthPt, heightPt));
+            return dialogue == null ? null : dialogue.selection();
+        } catch (RuntimeException failure) {
+            throw new IllegalStateException(
+                    "The print dialog could not be shown: " + failure.getMessage(), failure);
+        }
+    }
+
+    /** Tells the operator where it went, at what size, so a wrong result is explainable. */
+    private void report(javafx.stage.Window owner, PrintDialogController.Selection choice,
+                        Paper paper, Plan plan, double documentWidth, double documentHeight) {
+        String printer = choice.printer() == null ? "the default printer" : choice.printer().getName();
+        StringBuilder message = new StringBuilder();
+        message.append("Sent to ").append(printer)
+                .append(" on ").append(describePaper(paper)).append('.');
+
+        if (plan.exact()) {
+            message.append("\nPrinted at actual size.");
+            if (!plan.fits()) {
+                message.append("\nThis printer cannot reach the outer edge of that paper, so the last "
+                        + "few millimetres are its own hardware margin.");
+            }
+        } else {
+            message.append(String.format(Locale.ROOT,
+                    "%nThe document is %s x %s mm, so the page was fitted to %.0f%% to sit on that paper.",
+                    round(documentWidth / POINTS_PER_MM), round(documentHeight / POINTS_PER_MM),
+                    plan.scale() * 100));
+        }
+
+        Dialogs.info(owner, "Print", message.toString());
+    }
+
+    /**
+     * Decides how the page sits on the paper.
+     *
+     * <p>When the paper is the document's own size nothing is rescaled — the page prints at actual
+     * size, which is what keeps the printed margins equal to the ones the layout chose. Only an
+     * actual paper mismatch causes a fit, and the caller reports it.</p>
+     */
+    public static Plan plan(double documentWidth, double documentHeight, PageLayout layout) {
+        // PageLayout reports the paper it was built from, so the orientation has to be applied to
+        // get the size the page is actually laid out on.
+        double paperWidth = layout.getPaper().getWidth();
+        double paperHeight = layout.getPaper().getHeight();
+        if (layout.getPageOrientation() == PageOrientation.LANDSCAPE) {
+            double swap = paperWidth;
+            paperWidth = paperHeight;
+            paperHeight = swap;
+        }
+        return plan(documentWidth, documentHeight, paperWidth, paperHeight,
+                layout.getPrintableWidth(), layout.getPrintableHeight());
+    }
+
+    /** The same arithmetic with plain numbers, so it can be tested without a printer. */
+    public static Plan plan(double documentWidth, double documentHeight,
+                            double paperWidth, double paperHeight,
+                            double printableWidth, double printableHeight) {
+        boolean exact = Math.abs(documentWidth - paperWidth) <= PAPER_TOLERANCE_POINTS
+                && Math.abs(documentHeight - paperHeight) <= PAPER_TOLERANCE_POINTS;
+
+        boolean fits = documentWidth <= printableWidth + 0.5
+                && documentHeight <= printableHeight + 0.5;
+
+        if (exact) {
+            return new Plan(1.0, true, fits);
+        }
+
+        double scale = Math.min(1.0, Math.min(
+                printableWidth / documentWidth,
+                printableHeight / documentHeight));
+        return new Plan(scale, false, fits);
+    }
+
+    /**
+     * The paper on this printer that matches the document, or null when it offers none.
+     *
+     * <p>Compared on the short and long side, so an A5 document is found on A5 paper whether the
+     * printer lists it portrait or landscape.</p>
+     */
+    public static Paper paperFor(Printer printer, double documentWidth, double documentHeight) {
+        if (printer == null) {
+            return null;
+        }
+        double shortSide = Math.min(documentWidth, documentHeight);
+        double longSide = Math.max(documentWidth, documentHeight);
+
+        for (Paper paper : printer.getPrinterAttributes().getSupportedPapers()) {
+            double paperShort = Math.min(paper.getWidth(), paper.getHeight());
+            double paperLong = Math.max(paper.getWidth(), paper.getHeight());
+            if (Math.abs(paperShort - shortSide) <= PAPER_TOLERANCE_POINTS
+                    && Math.abs(paperLong - longSide) <= PAPER_TOLERANCE_POINTS) {
+                return paper;
+            }
+        }
+        return null;
+    }
+
+    /** "A4 (210 x 297 mm)", for a dialog or a log line. */
+    public static String describePaper(Paper paper) {
+        if (paper == null) {
+            return "the printer's paper";
+        }
+        return String.format(Locale.ROOT, "%s (%s x %s mm)", paper.getName(),
+                round(paper.getWidth() / POINTS_PER_MM), round(paper.getHeight() / POINTS_PER_MM));
+    }
+
+    private static String round(double millimetres) {
+        return String.format(Locale.ROOT, "%.0f", millimetres);
     }
 
     /**
@@ -164,6 +352,8 @@ public class DocumentPrinter {
             }
         });
         close.setOnAction(event -> stage.close());
+        // Closing the preview ends that temporary file's life too.
+        stage.setOnHidden(event -> deleteTemporary(pdf, "cubs-preview-"));
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -191,6 +381,26 @@ public class DocumentPrinter {
             throw new IOException("The document has no pages to show.");
         }
         return pages;
+    }
+
+    /**
+     * Removes a temporary file the caller created, and nothing else.
+     *
+     * <p>The prefix is checked so a document the operator saved deliberately is never touched.</p>
+     */
+    private static void deleteTemporary(Path pdf, String prefix) {
+        if (pdf == null) {
+            return;
+        }
+        Path name = pdf.getFileName();
+        if (name == null || !name.toString().startsWith(prefix)) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(pdf);
+        } catch (IOException leftBehind) {
+            log.debug("Could not delete the temporary PDF {}", pdf, leftBehind);
+        }
     }
 
     /** BufferedImage to JavaFX image without the javafx.swing module, which is not bundled. */

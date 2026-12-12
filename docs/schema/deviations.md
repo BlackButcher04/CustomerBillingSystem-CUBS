@@ -187,6 +187,30 @@ action as supported.
 **Change:** pages are rasterised with PDFBox and printed through JavaFX, and the preview renders
 inside the application. A PDF association can no longer break either one. The print dialog is
 shown so the printer, copies and page range can be chosen.
+
+### The print dialog belongs to CUBS, and the paper is named
+
+**Reported in the field after 0.9.47.** Two faults arrived together: pressing Print did nothing but
+sound the Windows warning tone, and a document printed from another PC came out inset by about
+3 cm on every side although the preview was correct.
+
+**Diagnosis.** The first was `PrinterJob.showPrintDialog`. On a machine whose default printer is a
+virtual driver ("OneNote (Desktop)", port `nul:`) the platform dialog opened as an empty window and
+stayed application-modal, so every click on the application only produced the warning sound. The
+second was the consequence of never naming a paper: the A4 page was fitted into whatever printable
+area the printer reported — 77 % on Letter stock with one-inch margins — and nothing said so. The
+PDF itself was always correct A4 with a 14 mm margin.
+
+**Change.** The dialog is now the application's own (`PrintDialogController`, `print-dialog.fxml`),
+listing the installed printers and the paper each offers, with copies. The paper is chosen from the
+document's own page box, the page's `/Rotate` is honoured so a half-page bill is treated as
+landscape, and the page prints **at actual size**. A genuine paper mismatch is still fitted, but the
+factor is stated to the operator instead of being absorbed. Temporary `cubs-print-*` and
+`cubs-preview-*` files are deleted when the job or the preview window ends.
+
+**Verified:** the dialog renders on the machine where the platform one was blank; 186 tests pass;
+the arithmetic is pinned by `PrintPlacementTest`, including the 77 % Letter case that started this.
+
 ## V9 — references on a cash sale
 
 **Departure:** the ERD defines `ref_1` and `ref_2` on the quotation table only. A cash sale raised

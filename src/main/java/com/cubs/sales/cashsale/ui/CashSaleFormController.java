@@ -390,10 +390,17 @@ public class CashSaleFormController {
             action.accept(null);
             return;
         }
-        modals.open(owner(), "/fxml/print-format.fxml", "Choose a format",
-                (com.cubs.reporting.print.ui.PrintFormatController dialog) ->
-                        dialog.start(documentName, options, null,
-                                chosen -> action.accept(chosen.getTemplateId())));
+        com.cubs.reporting.print.ui.PrintFormatController dialog = modals.open(
+                owner(), "/fxml/print-format.fxml", "Choose a format",
+                (com.cubs.reporting.print.ui.PrintFormatController form) ->
+                        form.start(documentName, options, null));
+
+        // Act only after the chooser has closed. Opening a file chooser, the print dialog or a
+        // message box from inside that window's own event produced windows that painted blank or
+        // ignored input, because its showAndWait loop was still unwinding underneath.
+        if (dialog != null && dialog.chosen() != null) {
+            action.accept(dialog.chosen().getTemplateId());
+        }
     }
     private void showNextNumber(DocumentType type) {
         String prompt = "Generated if left empty";

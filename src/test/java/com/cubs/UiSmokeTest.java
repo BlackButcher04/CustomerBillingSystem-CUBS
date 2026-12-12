@@ -35,6 +35,7 @@ class UiSmokeTest {
     @Autowired private com.cubs.sales.cashsale.CashSaleService cashSaleService;
     @Autowired private com.cubs.sales.quotation.QuotationService quotationService;
     @Autowired private com.cubs.masterdata.documentnumber.DocumentNumberService documentNumberService;
+    @Autowired private com.cubs.reporting.template.ReportTemplateService templateService;
 
     @Test
     @DisplayName("CUBS_05: a new payment offers the customers, not an empty picker")
@@ -463,6 +464,56 @@ class UiSmokeTest {
             UiHarness.render(screen.root(), "document-number-form");
         });
     }
+    @Test
+    @DisplayName("The print dialog loads with its printers and paper")
+    void rendersPrintDialog() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/print-dialog.fxml");
+            assertThat(screen.root()).isNotNull();
+
+            // Populate it exactly as the printer does, so the render shows a real dialog and not
+            // an empty form. The native dialog came up blank in the field; this is the check that
+            // ours does not.
+            ((com.cubs.core.print.ui.PrintDialogController) screen.controller())
+                    .start("Quotation QT-202612-0001", 595.28, 841.89);
+
+            UiHarness.render(screen.root(), "print-dialog");
+        });
+    }
+
+    @Test
+    @DisplayName("The format chooser records its choice when it closes, and opens nothing itself")
+    void formatChooserRecordsTheChoice() throws Exception {
+        signInAsAdmin();
+        var options = templateService.forType(
+                com.cubs.reporting.template.ReportTemplateKey.QUOTATION, 1);
+        assertThat(options).isNotEmpty();
+
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/print-format.fxml");
+            com.cubs.reporting.print.ui.PrintFormatController dialog =
+                    (com.cubs.reporting.print.ui.PrintFormatController) screen.controller();
+
+            dialog.start("Quotation QT-202612-0001", options, null);
+            assertThat(dialog.chosen()).as("nothing is chosen until Continue").isNull();
+
+            javafx.scene.control.Button continueButton =
+                    (javafx.scene.control.Button) screen.root().lookup("#continueButton");
+            assertThat(continueButton).isNotNull();
+            continueButton.fire();
+
+            // The caller acts on this after the window has closed. Running the action from inside
+            // the dialog's own event produced blank, unresponsive windows in the field.
+            assertThat(dialog.chosen()).as("Continue records the format").isNotNull();
+
+            dialog.start("Quotation QT-2", options, null);
+            assertThat(dialog.chosen()).as("reopening clears the previous choice").isNull();
+            continueButton.fire();
+            assertThat(dialog.chosen()).as("and records the new one").isNotNull();
+        });
+    }
+
     @Test
     @DisplayName("CUBS_07 user form loads as a dedicated page")
     void rendersUserForm() throws Exception {

@@ -4,7 +4,8 @@ Every use case in `Use Case Spec.docx` maps to one package, design frames, and a
 proves it. Frame IDs are from the approved Figma file `v3yyb7IsxMpyLmb5Vu9zc7`.
 
 Status: **all fourteen use cases are implemented and covered by the suite.**
-Current version **0.9.47**, released **12 December 2026**; the suite totals **180 tests**.
+Current version **0.9.49** in source; the newest release is **0.9.47**. Last refreshed
+**13 December 2026**; the suite totals **186 tests**.
 Counts below are per class, taken from `target/surefire-reports`, not estimated.
 
 | Use case | Package | Design frames | Tests | Status |
@@ -26,7 +27,8 @@ Counts below are per class, taken from `target/surefire-reports`, not estimated.
 
 Support classes: `CubsApplicationTests` (6) guards the schema, module codes and seed data;
 `FormatsTest` (5) the money, quantity and date formatting; `DatabaseBackupTest` (5) backup,
-staging and restore validation; `UiSmokeTest` (30) renders every screen.
+staging and restore validation; `PrintPlacementTest` (5) how a page is placed on paper;
+`UiSmokeTest` (31) renders every screen.
 
 ## Behaviour added after the specification
 
@@ -59,6 +61,8 @@ the owner's request and are part of the delivered system. Each has a record wher
 | **The running number is kept per period** — one row per month or year, so a finished period keeps its last number instead of being overwritten | 0.9.46 (V14, V15) | `deviations.md`, `DocumentNumberCounter` |
 | **Number sets are shown and edited** — Year, Month and Next Number per period with a live Sample, refusing a number that was already issued | 0.9.46 | `DocumentNumberFormController`, `DocumentNumberService.updateCounter` |
 | **CUBS opens maximized**, keeping the Minimize, Maximize and Close buttons (maximized, not full screen, which would hide them) | 0.9.46 | `SceneRouter.start` |
+| **The print dialog is the application's own** — printer, paper and copies — because the platform dialog opened blank under a virtual printer and held the app modal | unreleased (after 0.9.47) | `PrintDialogController`, `deviations.md` |
+| **A document prints at actual size on its own paper**; a genuine paper mismatch is fitted and the factor reported instead of shrinking the page silently | unreleased (after 0.9.47) | `DocumentPrinter.plan`, `PrintPlacementTest` |
 
 ## How the application is delivered
 
