@@ -4,8 +4,8 @@ Every use case in `Use Case Spec.docx` maps to one package, design frames, and a
 proves it. Frame IDs are from the approved Figma file `v3yyb7IsxMpyLmb5Vu9zc7`.
 
 Status: **all fourteen use cases are implemented and covered by the suite.**
-Current version **0.9.39**; the suite totals **175 tests**. Counts below are per class, taken
-from `target/surefire-reports`, not estimated.
+Current version **0.9.44**, last refreshed **12 December 2026**; the suite totals **175 tests**.
+Counts below are per class, taken from `target/surefire-reports`, not estimated.
 
 | Use case | Package | Design frames | Tests | Status |
 |---|---|---|---|---|
@@ -47,7 +47,34 @@ the owner's request and are part of the delivered system. Each has a record wher
 | **Format dialog** before Preview, Print and Save PDF | 0.9.9 | `PrintFormatController` |
 | **Cash sale references** beside the number and date | 0.9.22 (V9) | `deviations.md` |
 | **Dates as dd/MM/yyyy** and the currency named once in a column heading | 0.9.32 | `Formats` |
-| **Dashboard quick actions** and the closing prompt with Backup / Close / Cancel | 0.9.37, 0.9.38 | this file, section below |
+| **Dashboard quick actions** and the closing prompt with Backup / Close / Cancel | 0.9.37, 0.9.38 | `DashboardController`, `CubsApplication` |
+| **Dashboard states the four counts and the actions only** — the database panel was removed, being diagnostics rather than operator information | 0.9.38 | `dashboard.fxml` |
+| **One installer product identity** — `--win-upgrade-uuid` pinned, so an upgrade replaces the previous install instead of registering beside it | 0.9.41 | `package.ps1` |
+| **The build launches the app-image it deploys**, not only the trimmed runtime | 0.9.41 | `package.ps1` verify step |
+| **`cubs-diagnose.cmd`** ships beside the launcher and reports the real error | 0.9.41 | `packaging/cubs-diagnose.cmd` |
+| **A portable copy** — `CUBS-<version>-portable.zip`, no installer, no registry, no administrator | 0.9.42 | `package.ps1`, `START-HERE.txt` |
+| **An unreachable database is explained**, in a window naming the path, the reason and three ways forward, instead of the launcher's "Failed to launch JVM" | 0.9.43 | `CubsApplication.showStartupFailure` |
+| **Database location is configuration**: `CUBS_DB_HOST`, `CUBS_DB_PORT`, `CUBS_DB_FILE` | 0.9.43 | `application.yml`, `docs/client-install.md` |
+| **The database creates itself** from an empty UTF8 seed on a machine that has none | 0.9.44 | `DatabaseBootstrap`, `db/seed/CUBS-EMPTY.FDB` |
+
+## How the application is delivered
+
+The product is one build with two packages and two database modes. Nothing in the application code
+differs between them; only configuration does.
+
+| Question | Answer |
+|---|---|
+| What does a customer receive? | `CUBS-<version>.exe` (per-user installer, Start-menu shortcut) or `CUBS-<version>-portable.zip` (extract, run, delete to remove) |
+| What must be installed first? | Firebird 5.0 for a server database. Nothing at all for the single-PC case: the database is created from the seed on first start |
+| Where does the data live? | `CUBS_DB_FILE`, default `C:/Data/CUBS/CUBS.FDB`; host and port from `CUBS_DB_HOST` / `CUBS_DB_PORT` |
+| How is creation turned off? | `CUBS_DB_CREATE=false` |
+| How is a broken start diagnosed? | `cubs-diagnose.cmd` in the install or portable folder |
+
+**Not yet built:** a true *embedded* mode — Firebird's engine bundled inside CUBS, so a single PC
+needs no Firebird installation at all. Today "no installation" means Firebird installed once and
+CUBS creating its own empty database; the engine itself still comes from the Firebird installer.
+That work is scoped in the embedded spike and depends on replacing `gbak.exe` with Jaybird's backup
+manager, because an embedded deployment has no `gbak.exe` to call.
 
 ## Interface history — read this before restyling
 
@@ -133,6 +160,15 @@ point for a future module and is exercised by the render test only.
 - **Five usability findings remain open** — two minor and three cosmetic, each listed with its
   screen and fix in `docs/usability-evaluation.md`. They are deliberately left until those screens
   are next touched.
+- **Embedded Firebird is scoped, not built.** A single-PC customer still needs the Firebird 5
+  installer before CUBS can create its database. Bundling the engine (~42 MB of `fbclient`,
+  `engine13`, ICU and `fbintl`) would remove that step; the blocker is that the current backup path
+  calls `gbak.exe`, which an embedded deployment does not have.
+- **No import path.** Existing data from another system cannot be loaded except by hand in the
+  application. Competitors win or lose on this, and it is the cheapest integration to build.
+- **No external integration surface.** There is no REST layer and no SDK, so a POS or e-commerce
+  link would require reading the database directly, which the application's own rules assume nobody
+  does. This is the largest functional gap against SQL Accounting.
 
 ## Build guard
 
