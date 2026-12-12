@@ -134,7 +134,7 @@ point for a future module and is exercised by the render test only.
 | Document | Holds |
 |---|---|
 | `docs/schema/deviations.md` | Every accepted departure from the spec or ERD, with the migration that makes it |
-| `docs/usability-evaluation.md` | All 27 screens against Nielsen's ten heuristics, severities and status |
+| `docs/usability-evaluation.md` | Every reachable screen against Nielsen's ten heuristics, severities and status; evaluated at 0.9.2, so screens added since are not in it |
 | `docs/operator-guide.md` | Install, backup, restore and troubleshooting for the person running it |
 | `docs/traceability.md` | This file |
 | `docs/adr/0001-database-firebird.md` | Why Firebird, and what it cost |
