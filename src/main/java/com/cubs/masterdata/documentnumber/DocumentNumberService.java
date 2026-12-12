@@ -12,9 +12,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Document-number settings — use case CUBS_09.
@@ -32,17 +37,20 @@ public class DocumentNumberService {
     }
 
     private final DocumentNumberSettingRepository repository;
+    private final DocumentNumberCounterRepository counters;
     private final NumberGenerator generator;
     private final AuditService audit;
     private final SessionContext session;
     private final Clock clock;
 
     public DocumentNumberService(DocumentNumberSettingRepository repository,
+                                 DocumentNumberCounterRepository counters,
                                  NumberGenerator generator,
                                  AuditService audit,
                                  SessionContext session,
                                  Clock clock) {
         this.repository = repository;
+        this.counters = counters;
         this.generator = generator;
         this.audit = audit;
         this.session = session;
@@ -142,6 +150,152 @@ public class DocumentNumberService {
     @Transactional(readOnly = true)
     public boolean hasIssued(DocumentType type) {
         return generator.hasIssued(type);
+    }
+
+    /**
+     * One row of the number-set grid: a period, the number it will issue next, and what that
+     * number will look like. The sample is rendered here rather than on the screen, so the form
+     * and the audit entry cannot disagree about it.
+     */
+    public record CounterRow(Integer counterId, int year, Integer month, int nextNumber, String sample) {
+    }
+
+    /** What the administrator changed in one row. A null month means a yearly setting. */
+    public record CounterEdit(Integer counterId, int year, Integer month, int nextNumber) {
+    }
+
+    /** Every period this format has counted in, newest first, plus the period running now. */
+    @Transactional(readOnly = true)
+    public List<CounterRow> counters(Integer settingId) {
+        DocumentNumberSetting setting = requireSetting(settingId);
+        LocalDate running = NumberGenerator.periodStart(setting, LocalDate.now(clock));
+
+        Map<LocalDate, CounterRow> byPeriod = new TreeMap<>(Comparator.reverseOrder());
+        for (DocumentNumberCounter counter : counters.findBySettingIdOrderByPeriodStartDesc(settingId)) {
+            byPeriod.put(counter.getPeriodStart(), row(setting, counter.getCounterId(),
+                    counter.getPeriodStart(), counter.getNextNumber()));
+        }
+
+        // The running period is always listed, even before it has issued anything, so a fresh
+        // month's next number can be set before that month's first document is written.
+        byPeriod.putIfAbsent(running, row(setting, null, running, 1));
+        return new ArrayList<>(byPeriod.values());
+    }
+
+    /**
+     * Sets the year, month or next number of one period.
+     *
+     * <p>CUBS_09 allowed only the format to be edited; this is a deliberate departure, recorded in
+     * {@code docs/schema/deviations.md}. Two rules keep it safe: a period cannot be moved onto a
+     * period that already has a counter, and a next number that would reissue an existing number
+     * is refused — which is what preserves the screens' promise that a number already issued
+     * cannot come back. Only the running and future periods are checked against the registry: an
+     * earlier period can no longer issue anything, so editing it is a correction.</p>
+     */
+    @Transactional
+    public CounterRow updateCounter(Integer settingId, CounterEdit edit) {
+        DocumentNumberSetting setting = requireSetting(settingId);
+        LocalDate periodStart = periodOf(setting, edit.year(), edit.month());
+
+        if (edit.nextNumber() < 1) {
+            throw new CubsException(ErrorCode.DOCUMENT_NUMBER_FORMAT_INVALID,
+                    "The next number shall be at least one.");
+        }
+
+        DocumentNumberCounter existing = edit.counterId() == null
+                ? counters.findBySettingIdAndPeriodStart(settingId, periodStart).orElse(null)
+                : counters.findById(edit.counterId()).orElseThrow(() -> new CubsException(
+                        ErrorCode.UNEXPECTED, "That number set no longer exists."));
+
+        if (existing != null && !settingId.equals(existing.getSettingId())) {
+            throw new CubsException(ErrorCode.UNEXPECTED, "That number set belongs to another format.");
+        }
+
+        boolean periodTaken = existing == null
+                ? counters.existsBySettingIdAndPeriodStart(settingId, periodStart)
+                : counters.existsBySettingIdAndPeriodStartAndCounterIdNot(
+                        settingId, periodStart, existing.getCounterId());
+        if (periodTaken) {
+            throw new CubsException(ErrorCode.DOCUMENT_NUMBER_FORMAT_INVALID,
+                    "That period already has its own counter. Open that row instead of moving this one onto it.");
+        }
+
+        LocalDate running = NumberGenerator.periodStart(setting, LocalDate.now(clock));
+        if (!periodStart.isBefore(running)) {
+            String candidate = DocumentNumberFormat.render(setting.getNumberFormat(),
+                    setting.getDocPrefix(), firstDayOf(periodStart), edit.nextNumber());
+            if (generator.isIssued(candidate)) {
+                throw new CubsException(ErrorCode.DOCUMENT_NUMBER_DUPLICATE,
+                        "The number " + candidate + " has already been issued. "
+                                + "Raise the next number until it is unused.");
+            }
+        }
+
+        String before = existing == null ? "no number set" : "next=" + existing.getNextNumber();
+
+        DocumentNumberCounter counter = existing == null
+                ? new DocumentNumberCounter(settingId, periodStart, edit.nextNumber())
+                : existing;
+        counter.setPeriodStart(periodStart);
+        counter.setNextNumber(edit.nextNumber());
+        counter.setUpdatedAt(LocalDateTime.now(clock));
+        counter.setUpdatedBy(session.require().userId());
+        counters.save(counter);
+
+        if (periodStart.equals(running)) {
+            setting.setRunningNumber(edit.nextNumber() - 1);
+            setting.setUpdatedAt(LocalDateTime.now(clock));
+            setting.setUpdatedBy(session.require().userId());
+            repository.save(setting);
+        }
+
+        audit.record(AuditEvent.of(ModuleCode.DOCUMENT_NUMBER, AuditAction.DOCUMENT_UPDATED)
+                .description("Set the next number for " + setting.getDocType().label()
+                        + " in " + periodLabel(setting, periodStart))
+                .oldValues(before)
+                .newValues("next=" + edit.nextNumber()));
+
+        return row(setting, counter.getCounterId(), periodStart, edit.nextNumber());
+    }
+
+    private DocumentNumberSetting requireSetting(Integer settingId) {
+        return repository.findById(settingId)
+                .orElseThrow(() -> new CubsException(ErrorCode.UNEXPECTED, "The number format no longer exists."));
+    }
+
+    private LocalDate periodOf(DocumentNumberSetting setting, int year, Integer month) {
+        if (year < 2000 || year > 9999) {
+            throw new CubsException(ErrorCode.DOCUMENT_NUMBER_FORMAT_INVALID,
+                    "The year shall be between 2000 and 9999.");
+        }
+        if (setting.getResetPeriod() == ResetPeriod.YEARLY) {
+            return LocalDate.of(year, 1, 1);
+        }
+        if (month == null || month < 1 || month > 12) {
+            throw new CubsException(ErrorCode.DOCUMENT_NUMBER_FORMAT_INVALID,
+                    "The month shall be between 1 and 12.");
+        }
+        return LocalDate.of(year, month, 1);
+    }
+
+    private static LocalDate firstDayOf(LocalDate periodStart) {
+        return LocalDate.of(periodStart.getYear(), periodStart.getMonthValue(), 1);
+    }
+
+    private CounterRow row(DocumentNumberSetting setting, Integer counterId, LocalDate periodStart,
+                           int nextNumber) {
+        String sample = DocumentNumberFormat.render(setting.getNumberFormat(), setting.getDocPrefix(),
+                firstDayOf(periodStart), nextNumber);
+        Integer month = setting.getResetPeriod() == ResetPeriod.MONTHLY
+                ? periodStart.getMonthValue()
+                : null;
+        return new CounterRow(counterId, periodStart.getYear(), month, nextNumber, sample);
+    }
+
+    private static String periodLabel(DocumentNumberSetting setting, LocalDate periodStart) {
+        return setting.getResetPeriod() == ResetPeriod.MONTHLY
+                ? String.format(Locale.ROOT, "%d-%02d", periodStart.getYear(), periodStart.getMonthValue())
+                : String.valueOf(periodStart.getYear());
     }
 
     private Form normalise(Form form) {

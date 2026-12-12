@@ -34,6 +34,7 @@ class UiSmokeTest {
     @Autowired private com.cubs.masterdata.customer.CustomerService customerService;
     @Autowired private com.cubs.sales.cashsale.CashSaleService cashSaleService;
     @Autowired private com.cubs.sales.quotation.QuotationService quotationService;
+    @Autowired private com.cubs.masterdata.documentnumber.DocumentNumberService documentNumberService;
 
     @Test
     @DisplayName("CUBS_05: a new payment offers the customers, not an empty picker")
@@ -424,9 +425,41 @@ class UiSmokeTest {
     @DisplayName("CUBS_09 document number form loads as a dedicated page")
     void rendersDocumentNumberForm() throws Exception {
         signInAsAdmin();
+
+        // Open a real format, so the render covers the number-set grid as the operator sees it
+        // rather than an empty form.
+        var setting = documentNumberService.all().stream()
+                .filter(candidate -> candidate.getDocType()
+                        == com.cubs.masterdata.documentnumber.DocumentType.QUOTATION)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("no quotation number format to open"));
+
         UiHarness.onFxThread(() -> {
             FxmlLoader.Loaded<Object> screen = loader.load("/fxml/document-number-form.fxml");
             assertThat(screen.root()).isNotNull();
+            ((com.cubs.masterdata.documentnumber.ui.DocumentNumberFormController) screen.controller())
+                    .startEdit(setting);
+
+            // The grid must really be editable. A table that renders but cannot be typed into is
+            // the defect class this project already paid for, so the columns are asserted, not
+            // eyeballed. Read through the controller field, which also proves the fx:id wired.
+            javafx.scene.control.TableView<?> grid;
+            try {
+                var field = com.cubs.masterdata.documentnumber.ui.DocumentNumberFormController.class
+                        .getDeclaredField("counterTable");
+                field.setAccessible(true);
+                grid = (javafx.scene.control.TableView<?>) field.get(screen.controller());
+            } catch (ReflectiveOperationException problem) {
+                throw new AssertionError("counterTable is missing from the controller", problem);
+            }
+            assertThat(grid).as("the number-set grid").isNotNull();
+            assertThat(grid.getItems()).as("the running period is always listed").isNotEmpty();
+            assertThat(grid.isEditable()).isTrue();
+            assertThat(grid.getColumns().get(0).isEditable()).as("Year").isTrue();
+            assertThat(grid.getColumns().get(1).isEditable()).as("Month").isTrue();
+            assertThat(grid.getColumns().get(2).isEditable()).as("Next number").isTrue();
+            assertThat(grid.getColumns().get(3).isEditable()).as("Sample is derived, never typed").isFalse();
+
             UiHarness.render(screen.root(), "document-number-form");
         });
     }

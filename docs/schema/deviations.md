@@ -220,3 +220,37 @@ words, the two signature areas, the receipt's allocation detail - is not a colum
 **Known divergence:** the half-page templates store `A5` but print rotated, so they produce
 210 x 148 mm - half of A4 - rather than portrait A5. The supplied samples are Letter halved
 (216 x 140 mm); the application is A4 based.
+
+## V14, V15 - the running number is kept per period, and can be edited
+
+**Departure:** the ERD gives `DocumentNumberSetting` a single `running_number`, and CUBS_09 treats
+the counter as engine state: only the format is editable, and it is deliberately left alone when a
+format changes. Two consequences followed. The counter was overwritten when its period rolled over,
+so the previous period's last number was destroyed; and no screen could show which number sets a
+format had used.
+
+**Change:** V14 adds `document_number_counter`, one row per period. `period_start` is the 1st of the
+month for a `MONTHLY` setting and 1 January for a `YEARLY` one - a date rather than a year/month
+pair, because Firebird lets NULLs repeat in a unique index, so a nullable month column would have
+allowed two yearly counters side by side. V15 backfills the period running now. `running_number` and
+`last_reset_at` stay on `document_number_setting` as a mirror of the running period, so the list
+screen and every existing query keep their meaning.
+
+V14 and V15 are two files for the same reason V3 and V4 are: Firebird does not let a migration
+insert into a table that the same migration created, because Flyway runs one script in one
+transaction. The first attempt as a single file failed with `Table unknown; DOCUMENT_NUMBER_COUNTER`
+even though the identical text runs cleanly through `isql`, which auto-commits DDL.
+
+**Now editable:** Year, Month and Next Number of each period, on the document-number form. This is
+the part that departs from CUBS_09, which described the format as the only editable thing.
+
+**What keeps it safe:** a period cannot be moved onto a period that already has a counter, and a
+next number whose rendered form already exists in `document_number_registry` is refused - which is
+what preserves the promise both screens make, that a number already issued cannot come back. Only
+the running and future periods are checked against the registry, because an earlier period can no
+longer issue anything and editing it is a correction. Issuance still serialises on the setting row,
+so this adds no second locking path.
+
+**Not reconstructed:** periods before V14 have no row. Their last numbers were destroyed by the old
+overwrite and cannot be recovered from the schema - `document_number_registry` keeps the issued
+strings, not the periods they belonged to.

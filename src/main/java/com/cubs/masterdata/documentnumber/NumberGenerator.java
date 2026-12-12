@@ -15,21 +15,28 @@ import java.time.LocalDateTime;
  * <p>Shared infrastructure: CUBS_03 (quotation), CUBS_04 (cash sale), CUBS_13 (transfer) and
  * CUBS_05 (payment) all call this, which is why it is not part of any one of their packages.</p>
  *
- * <p>Uniqueness is protected twice: the counter row is write-locked for the duration of the
+ * <p>Uniqueness is protected twice: the setting row is write-locked for the duration of the
  * transaction, and {@code document_number_registry} has a unique constraint on the number as a
  * backstop.</p>
+ *
+ * <p>Since V14 the counter itself belongs to a period rather than to the setting, so a period
+ * that has ended keeps its last number instead of being overwritten by the next one. The setting
+ * row is still what serialises issuance — one lock, not two.</p>
  */
 @Service
 public class NumberGenerator {
 
     private final DocumentNumberSettingRepository settings;
+    private final DocumentNumberCounterRepository counters;
     private final DocumentNumberRegistryRepository registry;
     private final Clock clock;
 
     public NumberGenerator(DocumentNumberSettingRepository settings,
+                           DocumentNumberCounterRepository counters,
                            DocumentNumberRegistryRepository registry,
                            Clock clock) {
         this.settings = settings;
+        this.counters = counters;
         this.registry = registry;
         this.clock = clock;
     }
@@ -50,12 +57,19 @@ public class NumberGenerator {
         }
 
         LocalDate today = LocalDate.now(clock);
-        needReset(setting, today).ifPresent(reset -> {
-            setting.setRunningNumber(0);
-            setting.setLastResetAt(LocalDateTime.now(clock));
-        });
+        LocalDate periodStart = periodStart(setting, today);
 
-        int sequence = setting.getRunningNumber() + 1;
+        DocumentNumberCounter counter = counters
+                .findBySettingIdAndPeriodStart(setting.getSettingId(), periodStart)
+                .orElseGet(() -> startNewPeriod(setting, periodStart));
+
+        int sequence = counter.getNextNumber();
+        counter.setNextNumber(sequence + 1);
+        counter.setUpdatedAt(LocalDateTime.now(clock));
+        counters.save(counter);
+
+        // The single counter the ERD defines stays as a mirror of the running period, so the
+        // document-number list and anything else reading running_number keeps its meaning.
         setting.setRunningNumber(sequence);
         setting.setUpdatedAt(LocalDateTime.now(clock));
         settings.save(setting);
@@ -65,6 +79,12 @@ public class NumberGenerator {
 
         registry.save(new DocumentNumberRegistry(number, type, LocalDateTime.now(clock)));
         return number;
+    }
+
+    /** A period with no row yet starts at one, and the mirror records when it began. */
+    private DocumentNumberCounter startNewPeriod(DocumentNumberSetting setting, LocalDate periodStart) {
+        setting.setLastResetAt(LocalDateTime.now(clock));
+        return new DocumentNumberCounter(setting.getSettingId(), periodStart, 1);
     }
 
     /**
@@ -78,7 +98,10 @@ public class NumberGenerator {
                         "No document number format is defined for " + type.label() + "."));
 
         LocalDate today = LocalDate.now(clock);
-        int sequence = needReset(setting, today).isPresent() ? 1 : setting.getRunningNumber() + 1;
+        int sequence = counters
+                .findBySettingIdAndPeriodStart(setting.getSettingId(), periodStart(setting, today))
+                .map(DocumentNumberCounter::getNextNumber)
+                .orElse(1);
 
         return DocumentNumberFormat.render(
                 setting.getNumberFormat(), setting.getDocPrefix(), today, sequence);
@@ -111,19 +134,22 @@ public class NumberGenerator {
         return DocumentNumberFormat.render(format, prefix, LocalDate.now(clock), sequence);
     }
 
-    /** Whether the running number must go back to zero before the next issue. */
-    private java.util.Optional<LocalDate> needReset(DocumentNumberSetting setting, LocalDate today) {
-        LocalDate periodStart = setting.getResetPeriod() == ResetPeriod.MONTHLY
-                ? today.withDayOfMonth(1)
-                : today.withDayOfYear(1);
+    /**
+     * Whether this exact number has ever been issued by any document type.
+     *
+     * <p>Used by the number-set form to refuse a next number that would reissue an existing one,
+     * which is what keeps the screen's promise that a number already issued cannot come back.</p>
+     */
+    @Transactional(readOnly = true)
+    public boolean isIssued(String number) {
+        return registry.existsByDocumentNumber(number);
+    }
 
-        if (setting.getLastResetAt() == null) {
-            // First use of a fresh setting: start counting, but do not throw away an existing
-            // value that an administrator may have set deliberately.
-            return java.util.Optional.empty();
-        }
-        LocalDate lastReset = setting.getLastResetAt().toLocalDate();
-        return lastReset.isBefore(periodStart) ? java.util.Optional.of(periodStart) : java.util.Optional.empty();
+    /** The first day of the period {@code date} falls in, for this setting. */
+    public static LocalDate periodStart(DocumentNumberSetting setting, LocalDate date) {
+        return setting.getResetPeriod() == ResetPeriod.MONTHLY
+                ? date.withDayOfMonth(1)
+                : date.withDayOfYear(1);
     }
 
     /** True when this document type has ever issued a number. */

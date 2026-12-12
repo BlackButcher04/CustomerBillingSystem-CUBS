@@ -12,11 +12,11 @@ Workspace: `E:\Project\Billing System` · Remote: `BlackButcher04/CustomerBillin
 
 | Item | Value |
 |---|---|
-| Version | **0.9.45** in `pom.xml`, `AppInfo.VERSION`, `package.ps1` |
-| Tag | `v0.9.45` at commit `18d5a2e`, pushed |
-| Released | GitHub release `v0.9.45` — installer, portable zip, SHA256SUMS |
-| Installed here | `%LOCALAPPDATA%\CUBS`, version 0.9.45, launches in ~10s |
-| Tests | **175**, all passing |
+| Version | **0.9.47** in `pom.xml`, `AppInfo.VERSION`, `package.ps1` |
+| Tag | `v0.9.47`, pushed |
+| Released | GitHub release `v0.9.47` — installer, portable zip, SHA256SUMS |
+| Installed here | `%LOCALAPPDATA%\CUBS`, version 0.9.47, launches in ~10s |
+| Tests | **180**, all passing |
 
 Fourteen use cases (CUBS_01–CUBS_14) are implemented. `docs/traceability.md` maps each to its
 package, design frames, tests and screenshots.
@@ -50,7 +50,7 @@ Build output (`build/`, `dist/`, `target/`, `logs/`) is git-ignored and regenera
 ```powershell
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21.0.13.0.3'
 $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
-.\mvnw.cmd -B test                      # 175 tests
+.\mvnw.cmd -B test                      # 180 tests
 .\package.ps1 -Version 0.9.46           # app-image → exe, with guards
 .\package.ps1 -Version 0.9.46 -ImageOnly  # app-image only, quick look
 ```

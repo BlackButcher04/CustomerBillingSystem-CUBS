@@ -4,7 +4,7 @@ Every use case in `Use Case Spec.docx` maps to one package, design frames, and a
 proves it. Frame IDs are from the approved Figma file `v3yyb7IsxMpyLmb5Vu9zc7`.
 
 Status: **all fourteen use cases are implemented and covered by the suite.**
-Current version **0.9.44**, last refreshed **12 December 2026**; the suite totals **175 tests**.
+Current version **0.9.47**, released **12 December 2026**; the suite totals **180 tests**.
 Counts below are per class, taken from `target/surefire-reports`, not estimated.
 
 | Use case | Package | Design frames | Tests | Status |
@@ -17,7 +17,7 @@ Counts below are per class, taken from `target/surefire-reports`, not estimated.
 | CUBS_06 View Sales History | `reporting.history` | `6:698`, `7:701` | `SalesHistoryTest` (6) | **done** — Excel and PDF export |
 | CUBS_07 Manage User | `iam.user` | `9:363`, `9:542`, `9:646` | `UiSmokeTest.rendersUsers`, `rendersUserForm` | **done** |
 | CUBS_08 Manage Payment Type | `masterdata.paymenttype` | `9:663` | `MasterDataServiceTest` (15) | **done** |
-| CUBS_09 Manage Document Number | `masterdata.documentnumber` | `9:817` | `DocumentNumberFormatTest` (8), `NumberGeneratorTest` (8) | **done** |
+| CUBS_09 Manage Document Number | `masterdata.documentnumber` | `9:817` | `DocumentNumberFormatTest` (8), `NumberGeneratorTest` (13) | **done** — counters are per period and editable, see V14/V15 |
 | CUBS_10 Manage Company Profile | `masterdata.companyprofile` | `9:973` | `MasterDataServiceTest` (15) | **done** |
 | CUBS_11 Manage User Access Control | `iam.access` | `9:1072` | `AccessControlServiceTest` (7) | **done** — one reading open, see deviations |
 | CUBS_12 View Audit Trail | `iam.audit` | `9:1272` | `UiSmokeTest.rendersAuditTrail` | **done** — Excel and PDF export |
@@ -56,6 +56,9 @@ the owner's request and are part of the delivered system. Each has a record wher
 | **An unreachable database is explained**, in a window naming the path, the reason and three ways forward, instead of the launcher's "Failed to launch JVM" | 0.9.43 | `CubsApplication.showStartupFailure` |
 | **Database location is configuration**: `CUBS_DB_HOST`, `CUBS_DB_PORT`, `CUBS_DB_FILE` | 0.9.43 | `application.yml`, `docs/client-install.md` |
 | **The database creates itself** from an empty UTF8 seed on a machine that has none | 0.9.44 | `DatabaseBootstrap`, `db/seed/CUBS-EMPTY.FDB` |
+| **The running number is kept per period** — one row per month or year, so a finished period keeps its last number instead of being overwritten | 0.9.46 (V14, V15) | `deviations.md`, `DocumentNumberCounter` |
+| **Number sets are shown and edited** — Year, Month and Next Number per period with a live Sample, refusing a number that was already issued | 0.9.46 | `DocumentNumberFormController`, `DocumentNumberService.updateCounter` |
+| **CUBS opens maximized**, keeping the Minimize, Maximize and Close buttons (maximized, not full screen, which would hide them) | 0.9.46 | `SceneRouter.start` |
 
 ## How the application is delivered
 
@@ -211,3 +214,5 @@ without the other.
 | V11 | `Simple Quotation` template |
 | V12 | `Simple Cash Sale` and `Simple Cash Sale - Half` templates |
 | V13 | `Simple Official Receipt` template |
+| V14 | `document_number_counter`: one running counter per period, so a finished period keeps its number |
+| V15 | Backfill the period running now from the old single counter |

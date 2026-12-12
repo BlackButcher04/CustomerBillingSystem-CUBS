@@ -61,6 +61,12 @@ public class SceneRouter {
         STYLESHEETS.forEach(path -> scene.getStylesheets().add(stylesheet(path)));
         primaryStage.setScene(scene);
 
+        // Opens filling the screen. This is deliberately setMaximized, not setFullScreen: a
+        // full-screen stage hides the title bar and with it the Minimize, Maximize and Close
+        // buttons, which the owner asked to keep. The minimum size above stays in force for
+        // when the window is restored down.
+        primaryStage.setMaximized(true);
+
         if (setupRequired) {
             showFirstRun();
         } else {
