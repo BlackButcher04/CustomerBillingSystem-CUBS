@@ -2,6 +2,7 @@ package com.cubs.sales.payment.ui;
 
 import com.cubs.core.security.ModuleCode;
 import com.cubs.core.security.SessionContext;
+import com.cubs.core.ui.TableFilters;
 import com.cubs.core.ui.Formats;
 import com.cubs.core.ui.SceneRouter;
 import com.cubs.sales.payment.Payment;
@@ -45,6 +46,7 @@ public class PaymentController {
 
     @FXML
     private void initialize() {
+        TableFilters.install(table);
         colNumber.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getDocumentNumber()));
         colDate.setCellValueFactory(cell -> new SimpleStringProperty(
                 Formats.date(cell.getValue().getPaymentDate())));
@@ -78,7 +80,7 @@ public class PaymentController {
 
     private void refresh() {
         List<Payment> found = paymentService.search(searchField.getText(), null, null);
-        table.setItems(FXCollections.observableArrayList(found));
+        TableFilters.setItems(table, found);
         countLabel.setText(found.size() + (found.size() == 1 ? " payment" : " payments"));
         updateActions();
     }

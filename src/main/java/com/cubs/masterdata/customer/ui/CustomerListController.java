@@ -5,6 +5,7 @@ import com.cubs.core.error.CubsException;
 import com.cubs.core.error.Errors;
 import com.cubs.core.security.ModuleCode;
 import com.cubs.core.security.SessionContext;
+import com.cubs.core.ui.TableFilters;
 import com.cubs.core.ui.Dialogs;
 import com.cubs.core.ui.SceneRouter;
 import com.cubs.masterdata.customer.Customer;
@@ -62,6 +63,7 @@ public class CustomerListController {
 
     @FXML
     private void initialize() {
+        TableFilters.install(table);
         colName.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getCustomerName()));
         colPhone.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getPhone()));
         colAttention.setCellValueFactory(cell -> new SimpleStringProperty(nullToEmpty(cell.getValue().getAttention())));
@@ -102,7 +104,7 @@ public class CustomerListController {
                 : RecordStatus.valueOf(statusFilter.getValue());
 
         List<Customer> found = customerService.search(searchField.getText(), status);
-        table.setItems(FXCollections.observableArrayList(found));
+        TableFilters.setItems(table, found);
         countLabel.setText(found.size() + (found.size() == 1 ? " customer" : " customers"));
         updateActions();
     }

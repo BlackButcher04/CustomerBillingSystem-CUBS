@@ -2,6 +2,7 @@ package com.cubs.sales.quotation.ui;
 
 import com.cubs.core.security.ModuleCode;
 import com.cubs.core.security.SessionContext;
+import com.cubs.core.ui.TableFilters;
 import com.cubs.core.ui.Formats;
 import com.cubs.core.ui.Modals;
 import com.cubs.core.ui.EnumLabels;
@@ -59,6 +60,7 @@ public class QuotationController {
 
     @FXML
     private void initialize() {
+        TableFilters.install(table);
         colNumber.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getDocumentNumber()));
         colDate.setCellValueFactory(cell -> new SimpleStringProperty(
                 Formats.date(cell.getValue().getDocumentDate())));
@@ -106,7 +108,7 @@ public class QuotationController {
                 : SalesDocumentStatus.valueOf(statusFilter.getValue());
 
         List<Quotation> found = quotationService.search(searchField.getText(), status, false);
-        table.setItems(FXCollections.observableArrayList(found));
+        TableFilters.setItems(table, found);
         countLabel.setText(found.size() + (found.size() == 1 ? " quotation" : " quotations"));
         updateActions();
     }

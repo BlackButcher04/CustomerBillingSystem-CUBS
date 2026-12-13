@@ -539,6 +539,38 @@ class UiSmokeTest {
     }
 
     @Test
+    @DisplayName("A column filter narrows the table and survives a refresh")
+    void columnFiltersNarrowTheTable() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            javafx.scene.control.TableView<String> table = new javafx.scene.control.TableView<>();
+            javafx.scene.control.TableColumn<String, String> column =
+                    new javafx.scene.control.TableColumn<>("Customer");
+            column.setCellValueFactory(cell ->
+                    new javafx.beans.property.SimpleStringProperty(cell.getValue()));
+            table.getColumns().add(column);
+
+            com.cubs.core.ui.TableFilters.install(table);
+            com.cubs.core.ui.TableFilters.setItems(table, java.util.List.of("Alpha", "Beta", "Alpine"));
+            assertThat(table.getItems()).hasSize(3);
+
+            javafx.scene.layout.VBox header = (javafx.scene.layout.VBox) column.getGraphic();
+            javafx.scene.control.TextField box =
+                    (javafx.scene.control.TextField) header.getChildren().get(1);
+            box.setText("alp");
+
+            assertThat(table.getItems()).as("only the rows that match stay").hasSize(2);
+
+            // A refresh must not silently drop the filter the operator typed.
+            com.cubs.core.ui.TableFilters.setItems(table, java.util.List.of("Alpha", "Gamma"));
+            assertThat(table.getItems()).as("the filter survives a data refresh").hasSize(1);
+
+            box.setText("");
+            assertThat(table.getItems()).as("clearing shows everything again").hasSize(2);
+        });
+    }
+
+    @Test
     @DisplayName("CUBS_07 user form loads as a dedicated page")
     void rendersUserForm() throws Exception {
         signInAsAdmin();

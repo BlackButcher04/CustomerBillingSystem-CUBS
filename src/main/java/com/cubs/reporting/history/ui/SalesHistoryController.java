@@ -1,6 +1,7 @@
 package com.cubs.reporting.history.ui;
 
 import com.cubs.core.error.Errors;
+import com.cubs.core.ui.TableFilters;
 import com.cubs.core.ui.Dialogs;
 import com.cubs.core.ui.EnumLabels;
 import com.cubs.core.ui.Dates;
@@ -84,6 +85,7 @@ public class SalesHistoryController {
 
     @FXML
     private void initialize() {
+        TableFilters.install(table);
         Dates.apply(fromField);
         Dates.apply(toField);
         bindColumns();
@@ -132,7 +134,7 @@ public class SalesHistoryController {
     private void search() {
         List<SalesHistoryRow> rows = historyService.search(currentFilter());
 
-        table.setItems(FXCollections.observableArrayList(rows));
+        TableFilters.setItems(table, rows);
         table.setVisible(!rows.isEmpty());
         table.setManaged(!rows.isEmpty());
 

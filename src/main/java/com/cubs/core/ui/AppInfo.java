@@ -5,7 +5,7 @@ public final class AppInfo {
 
     public static final String NAME = "CUBS";
     public static final String LONG_NAME = "Customer Billing System";
-    public static final String VERSION = "0.9.53";
+    public static final String VERSION = "0.9.54";
 
     private AppInfo() {
         // Constants only.

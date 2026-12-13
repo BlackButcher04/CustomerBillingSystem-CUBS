@@ -2,6 +2,7 @@ package com.cubs.sales.cashsale.ui;
 
 import com.cubs.core.security.ModuleCode;
 import com.cubs.core.security.SessionContext;
+import com.cubs.core.ui.TableFilters;
 import com.cubs.core.ui.EnumLabels;
 import com.cubs.core.ui.Formats;
 import com.cubs.core.ui.SceneRouter;
@@ -52,6 +53,7 @@ public class CashSaleController {
 
     @FXML
     private void initialize() {
+        TableFilters.install(table);
         colNumber.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getDocumentNumber()));
         colDate.setCellValueFactory(cell -> new SimpleStringProperty(
                 Formats.date(cell.getValue().getDocumentDate())));
@@ -99,7 +101,7 @@ public class CashSaleController {
                 : SalesDocumentStatus.valueOf(statusFilter.getValue());
 
         List<CashSale> found = cashSaleService.search(searchField.getText(), status, false);
-        table.setItems(FXCollections.observableArrayList(found));
+        TableFilters.setItems(table, found);
         countLabel.setText(found.size() + (found.size() == 1 ? " cash sale" : " cash sales"));
         updateActions();
     }
