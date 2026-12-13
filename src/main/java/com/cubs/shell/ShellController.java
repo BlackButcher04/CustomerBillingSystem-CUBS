@@ -29,9 +29,17 @@ import java.util.function.Consumer;
  * <p>Navigation is generated from {@link ModuleCode} and filtered by the View right loaded at
  * sign-in, so a user cannot reach a module they have no right to. The Dashboard is always
  * offered because it is the post-login landing required by CUBS_01.</p>
+ *
+ * <p>A section marked collapsible — Tools, Business, Settings — renders as a heading that opens
+ * and closes its items, so the rarely used groups stay out of the way without hiding them. A
+ * group opens by itself when the page inside it is the active one, so the highlight is never
+ * hidden behind a closed heading.</p>
  */
 @Component
 public class ShellController implements ShellView {
+
+    private static final String CLOSED_MARK = "  \u25B8";
+    private static final String OPEN_MARK = "  \u25BE";
 
     @FXML private VBox navBox;
     @FXML private StackPane contentArea;
@@ -43,6 +51,7 @@ public class ShellController implements ShellView {
     @FXML private Button signOutButton;
 
     private final Map<ModuleCode, ToggleButton> navButtons = new EnumMap<>(ModuleCode.class);
+    private final Map<ModuleCode.Section, VBox> groupItems = new EnumMap<>(ModuleCode.Section.class);
     private final ToggleGroup navGroup = new ToggleGroup();
 
     private final SessionContext session;
@@ -91,6 +100,12 @@ public class ShellController implements ShellView {
     @Override
     public void highlight(ModuleCode active) {
         navButtons.forEach((module, button) -> button.setSelected(module == active));
+
+        // A closed group must not hide the page the operator is standing on.
+        VBox items = groupItems.get(active.section());
+        if (items != null && !items.isVisible()) {
+            setGroupOpen(active.section(), items, true);
+        }
     }
 
     @FXML
@@ -101,7 +116,7 @@ public class ShellController implements ShellView {
 
     private void buildNavigation() {
         ModuleCode.Section currentSection = null;
-        int sectionCount = 0;
+        VBox currentGroup = navBox;
 
         for (ModuleCode module : ModuleCode.values()) {
             if (!isReachable(module)) {
@@ -109,11 +124,45 @@ public class ShellController implements ShellView {
             }
             if (module.section() != currentSection) {
                 currentSection = module.section();
-                navBox.getChildren().add(sectionHeader(currentSection));
-                sectionCount = 0;
+                currentGroup = startSection(currentSection);
             }
-            navBox.getChildren().add(navButton(module));
-            sectionCount++;
+            currentGroup.getChildren().add(navButton(module));
+        }
+    }
+
+    /** Starts a section: a plain heading, or a heading whose items open and close. */
+    private VBox startSection(ModuleCode.Section section) {
+        if (!section.collapsible()) {
+            navBox.getChildren().add(sectionHeader(section));
+            return navBox;
+        }
+
+        VBox items = new VBox();
+        items.getStyleClass().add("nav-group");
+        Button toggle = groupToggle(section, items);
+        navBox.getChildren().addAll(toggle, items);
+        groupItems.put(section, items);
+        return items;
+    }
+
+    private Button groupToggle(ModuleCode.Section section, VBox items) {
+        Button toggle = new Button();
+        toggle.getStyleClass().addAll("nav-section", "nav-section-toggle");
+        toggle.setMaxWidth(Double.MAX_VALUE);
+        toggle.setAlignment(Pos.CENTER_LEFT);
+        toggle.setOnAction(event -> setGroupOpen(section, items, !items.isVisible()));
+        // The link must exist before the first setGroupOpen, which writes the heading's text.
+        items.setUserData(toggle);
+        setGroupOpen(section, items, false);
+        return toggle;
+    }
+
+    private void setGroupOpen(ModuleCode.Section section, VBox items, boolean open) {
+        items.setVisible(open);
+        items.setManaged(open);
+        if (items.getUserData() instanceof Button toggle) {
+            toggle.setText(section.label().toUpperCase(Locale.ROOT)
+                    + (open ? OPEN_MARK : CLOSED_MARK));
         }
     }
 

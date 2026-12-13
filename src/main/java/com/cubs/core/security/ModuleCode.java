@@ -17,29 +17,44 @@ public enum ModuleCode {
     CASH_SALES(Section.SALES, "Cash Sales", "Bills raised for a customer", "CUBS_04"),
     PAYMENT(Section.SALES, "Payments", "Knockoff payments against outstanding bills", "CUBS_05"),
     SALES_HISTORY(Section.SALES, "Sales History", "Read-only record of every sales document", "CUBS_06"),
-    REPORT_TEMPLATE(Section.SALES, "Customize Report", "Layouts, columns and paper size", "CUBS_14"),
 
-    USER_MANAGEMENT(Section.ADMINISTRATION, "Users", "Accounts, roles and password resets", "CUBS_07"),
-    PAYMENT_TYPE(Section.ADMINISTRATION, "Payment Types", "Payment methods offered at knockoff", "CUBS_08"),
-    DOCUMENT_NUMBER(Section.ADMINISTRATION, "Document Numbers", "Number formats and running counters", "CUBS_09"),
-    COMPANY_PROFILE(Section.ADMINISTRATION, "Company Profile", "Details and logo printed on documents", "CUBS_10"),
-    ACCESS_CONTROL(Section.ADMINISTRATION, "Access Control", "Role rights and per-user overrides", "CUBS_11"),
-    AUDIT_TRAIL(Section.ADMINISTRATION, "Audit Trail", "Read-only record retained for 12 months", "CUBS_12");
+    PAYMENT_TYPE(Section.TOOLS, "Payment Types", "Payment methods offered at knockoff", "CUBS_08"),
+    DOCUMENT_NUMBER(Section.TOOLS, "Document Numbers", "Number formats and running counters", "CUBS_09"),
 
-    /** Sidebar grouping. Declaration order inside a section is the navigation order. */
+    REPORT_TEMPLATE(Section.BUSINESS, "Customize Report", "Layouts, columns and paper size", "CUBS_14"),
+    COMPANY_PROFILE(Section.BUSINESS, "Company Profile", "Details and logo printed on documents", "CUBS_10"),
+
+    USER_MANAGEMENT(Section.SETTINGS, "Users", "Accounts, roles and password resets", "CUBS_07"),
+    ACCESS_CONTROL(Section.SETTINGS, "Access Control", "Role rights and per-user overrides", "CUBS_11"),
+    AUDIT_TRAIL(Section.SETTINGS, "Audit Trail", "Read-only record retained for 12 months", "CUBS_12");
+
+    /**
+     * Sidebar grouping. Declaration order inside a section is the navigation order.
+     *
+     * <p>{@code collapsible} sections render as a heading that opens and closes its items, so the
+     * rarely used groups stay out of the way without hiding them.</p>
+     */
     public enum Section {
-        OVERVIEW("Workspace"),
-        SALES("Sales"),
-        ADMINISTRATION("Administration");
+        OVERVIEW("Workspace", false),
+        SALES("Sales", false),
+        TOOLS("Tools", true),
+        BUSINESS("Business", true),
+        SETTINGS("Settings", true);
 
         private final String label;
+        private final boolean collapsible;
 
-        Section(String label) {
+        Section(String label, boolean collapsible) {
             this.label = label;
+            this.collapsible = collapsible;
         }
 
         public String label() {
             return label;
+        }
+
+        public boolean collapsible() {
+            return collapsible;
         }
     }
 

@@ -551,3 +551,19 @@
 .table-view .column-header .menu-button.filter-control > .label {
     -fx-font-size: 12px;
 }
+/* A collapsible sidebar group: the heading keeps the section look but is clickable, and carries an
+   arrow so it reads as something that opens. Its items sit in their own container. */
+.nav-section-toggle {
+    -fx-background-color: transparent;
+    -fx-alignment: center-left;
+    -fx-cursor: hand;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+.nav-section-toggle:hover {
+    -fx-text-fill: rgba(255, 255, 255, 0.75);
+}
+.nav-group {
+    -fx-spacing: 2;
+    -fx-padding: 0 0 2 8;
+}

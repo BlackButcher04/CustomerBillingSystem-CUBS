@@ -12,7 +12,7 @@ Workspace: `E:\Project\Billing System` · Remote: `BlackButcher04/CustomerBillin
 
 | Item | Value |
 |---|---|
-| Version | **0.9.56** in source; **0.9.55** is the released build |
+| Version | **0.9.57** in source; **0.9.56** is the released build |
 | Tag | `v0.9.51` (documentation only, no release) and `v0.9.50` |
 | Released | GitHub release `v0.9.50` — installer, portable zip, SHA256SUMS; digests verified server-side |
 | Built here | `dist\CUBS\CUBS.exe` (app-image); installer staged in `%LOCALAPPDATA%\CUBS-build`; installed copy is 0.9.50 |
@@ -50,7 +50,7 @@ Build output (`build/`, `dist/`, `target/`, `logs/`) is git-ignored and regenera
 ```powershell
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21.0.13.0.3'
 $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
-.\mvnw.cmd -B test                      # 198 tests
+.\mvnw.cmd -B test                      # 199 tests
 .\package.ps1 -Version 0.9.50           # app-image → exe, with guards
 .\package.ps1 -Version 0.9.50 -ImageOnly  # app-image only, quick look
 ```

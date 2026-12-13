@@ -610,6 +610,58 @@ class UiSmokeTest {
     }
 
     @Test
+    @DisplayName("The sidebar groups Tools, Business and Settings as collapsible menus")
+    void navigationGroupsTheSidebar() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/shell.fxml");
+            javafx.scene.layout.VBox nav;
+            try {
+                var field = com.cubs.shell.ShellController.class.getDeclaredField("navBox");
+                field.setAccessible(true);
+                nav = (javafx.scene.layout.VBox) field.get(screen.controller());
+            } catch (ReflectiveOperationException problem) {
+                throw new AssertionError("navBox is missing from the shell", problem);
+            }
+            assertThat(nav).isNotNull();
+
+            assertThat(itemsOf(nav, "TOOLS")).containsExactly("Payment Types", "Document Numbers");
+            assertThat(itemsOf(nav, "BUSINESS")).containsExactly("Customize Report", "Company Profile");
+            assertThat(itemsOf(nav, "SETTINGS")).containsExactly("Users", "Access Control", "Audit Trail");
+
+            javafx.scene.layout.VBox settings = groupOf(nav, "SETTINGS");
+            assertThat(settings.isVisible()).as("a group starts closed").isFalse();
+
+            javafx.scene.control.Button toggle = (javafx.scene.control.Button)
+                    nav.getChildren().get(nav.getChildren().indexOf(settings) - 1);
+            toggle.fire();
+            assertThat(settings.isVisible()).as("clicking the heading opens it").isTrue();
+        });
+    }
+
+    /** The items inside a collapsible sidebar group, by their labels. */
+    private static java.util.List<String> itemsOf(javafx.scene.layout.VBox nav, String title) {
+        javafx.scene.layout.VBox group = groupOf(nav, title);
+        java.util.List<String> labels = new java.util.ArrayList<>();
+        for (javafx.scene.Node child : group.getChildren()) {
+            if (child instanceof javafx.scene.control.Labeled labeled) {
+                labels.add(labeled.getText());
+            }
+        }
+        return labels;
+    }
+
+    private static javafx.scene.layout.VBox groupOf(javafx.scene.layout.VBox nav, String title) {
+        for (int i = 0; i < nav.getChildren().size() - 1; i++) {
+            if (nav.getChildren().get(i) instanceof javafx.scene.control.Button button
+                    && button.getText() != null && button.getText().startsWith(title)) {
+                return (javafx.scene.layout.VBox) nav.getChildren().get(i + 1);
+            }
+        }
+        throw new AssertionError("no sidebar group called " + title);
+    }
+
+    @Test
     @DisplayName("CUBS_07 user form loads as a dedicated page")
     void rendersUserForm() throws Exception {
         signInAsAdmin();
