@@ -73,6 +73,13 @@ public class Payment {
     @Column(name = "remarks", length = 500)
     private String remarks;
 
+    /**
+     * The cheque the bill was paid with. The ERD has no place for it; see
+     * {@code docs/schema/deviations.md} under V16. Null for cash and card payments.
+     */
+    @Column(name = "cheque_number", length = 50)
+    private String chequeNumber;
+
     @Column(name = "created_by", nullable = false)
     private Integer createdBy;
 
@@ -188,6 +195,14 @@ public class Payment {
 
     public void setRemarks(String remarks) {
         this.remarks = remarks;
+    }
+
+    public String getChequeNumber() {
+        return chequeNumber;
+    }
+
+    public void setChequeNumber(String chequeNumber) {
+        this.chequeNumber = chequeNumber;
     }
 
     public Integer getCreatedBy() {

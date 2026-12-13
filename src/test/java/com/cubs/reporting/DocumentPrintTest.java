@@ -282,7 +282,7 @@ class DocumentPrintTest {
 
         var type = paymentTypeService.active().stream().findFirst().orElseThrow();
         var payment = payments.create(new PaymentService.Form(customer.getCustomerId(),
-                type.getPaymentTypeId(), java.time.LocalDate.now(), new BigDecimal("135.00"), null, null),
+                type.getPaymentTypeId(), java.time.LocalDate.now(), new BigDecimal("135.00"), null, null, null),
                 List.of(sale.getDocumentId()));
 
         var template = templates.forType(ReportTemplateKey.PAYMENT_RECEIPT, session.require().userId()).stream()

@@ -12,11 +12,11 @@ Workspace: `E:\Project\Billing System` · Remote: `BlackButcher04/CustomerBillin
 
 | Item | Value |
 |---|---|
-| Version | **0.9.49** in source; **0.9.47** is the released build |
-| Tag | `v0.9.47`, pushed |
-| Released | GitHub release `v0.9.47` — installer, portable zip, SHA256SUMS |
-| Installed here | `%LOCALAPPDATA%\CUBS`, version 0.9.47, launches in ~10s |
-| Tests | **186**, all passing |
+| Version | **0.9.50** in source and built |
+| Tag | `v0.9.50`, pushed |
+| Released | tag pushed with the installer built at `dist\CUBS-0.9.50.exe`; no GitHub release page was created |
+| Built here | `dist\CUBS\CUBS.exe` (app-image); installer staged in `%LOCALAPPDATA%\CUBS-build` |
+| Tests | **194**, all passing |
 
 Fourteen use cases (CUBS_01–CUBS_14) are implemented. `docs/traceability.md` maps each to its
 package, design frames, tests and screenshots.

@@ -38,6 +38,8 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.CheckBoxTableCell;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -99,6 +101,8 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     @FXML private Label nextNumberLabel;
     @FXML private TextField numberField;
     @FXML private TextField descriptionField;
+    @FXML private TextField chequeField;
+    @FXML private VBox billCard;
     @FXML private TableView<BillRow> billTable;
     @FXML private TableColumn<BillRow, Boolean> colPick;
     @FXML private TableColumn<BillRow, String> colBillNumber;
@@ -108,8 +112,19 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     @FXML private Label selectedOutstandingLabel;
     @FXML private TextField amountField;
     @FXML private Label changeLabel;
+    @FXML private HBox pagePane;
+    @FXML private VBox tenderPane;
+    @FXML private Label depositValue;
+    @FXML private TextField paidField;
+    @FXML private Label tenderChangeLabel;
+    @FXML private Label tenderHint;
+    @FXML private ComboBox<PaymentType> tenderTypeField;
+    @FXML private TextField tenderChequeField;
+    @FXML private Button backButton;
     @FXML private Button saveButton;
     @FXML private Button printButton;
+    @FXML private Button previewButton;
+    @FXML private Button savePdfButton;
     @FXML private Button deleteButton;
     @FXML private Button newButton;
     @FXML private Button editButton;
@@ -118,6 +133,25 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
 
     /** False until Edit is pressed, so a saved payment opens read-only. */
     private boolean editingMode;
+
+    /**
+     * True while the dialog is tendering for the one bill a cash sale has just created.
+     *
+     * <p>There is no bill to choose in that mode, so the knock-off grid is not shown and the
+     * payment can only be applied to that bill.</p>
+     */
+    private boolean tenderMode;
+
+    /** The bill being tendered for; null in every other mode. */
+    private CashSale tenderedBill;
+
+    /**
+     * Set when OK is pressed: the caller keeps the bill it just saved.
+     *
+     * <p>Cancel and the window's close button leave it false, which is how the cash sale form
+     * knows to withdraw the bill again.</p>
+     */
+    private boolean billKept;
 
     private final PaymentService paymentService;
     private final CashSaleService cashSaleService;
@@ -169,6 +203,12 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         typeField.setItems(FXCollections.observableArrayList(paymentTypeService.active()));
         typeField.valueProperty().addListener((observable, previous, next) -> updateSaveState());
         amountField.textProperty().addListener((observable, previous, next) -> updateChange());
+        // The tender dialog has its own controls: it is the only thing on screen there, and the
+        // page form's customer, description, number and date have no meaning in it.
+        tenderTypeField.setConverter(typeConverter());
+        tenderTypeField.setItems(FXCollections.observableArrayList(paymentTypeService.active()));
+        tenderTypeField.valueProperty().addListener((observable, previous, next) -> updateSaveState());
+        paidField.textProperty().addListener((observable, previous, next) -> updateTenderAmounts());
         // The picker must be filled when the form opens, not only when an existing payment is edited.
         reloadCustomers();
     }
@@ -178,6 +218,10 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     public void startNew() {
         editing = null;
         editingMode = true;
+        // A fresh form is never tendering: the grid comes back, and nothing is kept yet.
+        tenderMode = false;
+        tenderedBill = null;
+        billKept = false;
         heading("New payment");
         headingDetail("Tick the bills this payment settles. Bills appear oldest first.");
         // Without this the picker is empty on a new payment and no customer can be chosen.
@@ -188,7 +232,17 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         showNextNumber(DocumentType.PAYMENT);
         // CUBS_05 rule: the description is filled in automatically with "Payments".
         descriptionField.setText("Payments");
+        if (chequeField != null) {
+            chequeField.clear();
+        }
         amountField.clear();
+        paidField.clear();
+        tenderChequeField.clear();
+        tenderTypeField.setValue(tenderTypeField.getItems().isEmpty()
+                ? null : tenderTypeField.getItems().get(0));
+        showIf(tenderHint, false);
+        tenderChangeLabel.setText("-");
+        depositValue.setText("-");
         billTable.setDisable(false);
         billTable.setItems(FXCollections.observableArrayList());
         updateSelectedOutstanding();
@@ -198,35 +252,39 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     }
 
     /**
-     * POS flow: opened over a freshly saved cash sale.
+     * POS flow: opened over a freshly saved cash sale, tendering for that one bill.
      *
-     * <p>The amount entered is the cash received. Only the bill's outstanding is recorded, so
-     * anything above it is change handed back — E-3 can never fire because the applied amount is
-     * capped here.</p>
+     * <p>The customer, the description, the number and the date are not asked for: the bill
+     * already carries them, and the payment takes the bill's own number so the two can be matched.
+     * What is left is the money — deposit, paid, change — and how it was paid.</p>
      */
     public void startForBill(Integer cashSaleId) {
         startNew();
         editingMode = true;
-        CashSale bill = cashSaleService.load(cashSaleId);
+        tenderMode = true;
+        billKept = false;
+        tenderedBill = cashSaleService.load(cashSaleId);
 
-        heading("Payment for " + bill.getDocumentNumber());
-        headingDetail("Cash received, change given. Only the outstanding is recorded against the bill.");
-        customerField.setValue(bill.getCustomer());
-        tickOnly(cashSaleId);
-        amountField.requestFocus();
-        updateChange();
-        updateSaveState();
-    }
+        heading("Payment for " + tenderedBill.getDocumentNumber());
+        headingDetail("Cash received, change given. Only this bill's outstanding is recorded.");
 
-    private void tickOnly(Integer cashSaleId) {
-        for (BillRow row : billTable.getItems()) {
-            row.selectedProperty().set(row.bill().getDocumentId().equals(cashSaleId));
-        }
+        // The bill fixes the customer: the service refuses a payment against another customer's
+        // bill, so the picker must not offer the choice.
+        customerField.setValue(tenderedBill.getCustomer());
+        customerField.setDisable(true);
+
+        billTable.setItems(FXCollections.observableArrayList());
+        depositValue.setText(Formats.money(selectedOutstanding()));
+        updateTenderAmounts();
+        paidField.requestFocus();
         updateSelectedOutstanding();
+        applyMode();
     }
 
     public void startEdit(Payment payment) {
         editing = payment;
+        tenderMode = false;
+        tenderedBill = null;
         if (numberField != null) {
             numberField.setText(payment.getDocumentNumber());
         }
@@ -238,6 +296,9 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         typeField.setValue(payment.getPaymentType());
         dateField.setValue(payment.getPaymentDate());
         descriptionField.setText(payment.getDescription());
+        if (chequeField != null) {
+            chequeField.setText(payment.getChequeNumber() == null ? "" : payment.getChequeNumber());
+        }
         amountField.setText(payment.getAmount().toPlainString());
 
         // An existing payment must show its own allocation. The outstanding list is the wrong
@@ -259,6 +320,12 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     }
 
     private void loadBills() {
+        if (tenderMode) {
+            // One bill, already known: the grid is neither shown nor used.
+            billTable.setItems(FXCollections.observableArrayList());
+            updateSelectedOutstanding();
+            return;
+        }
         Customer customer = customerField.getValue();
         if (customer == null) {
             billTable.setItems(FXCollections.observableArrayList());
@@ -290,15 +357,18 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     }
 
     private void updateSelectedOutstanding() {
-        boolean anyTicked = billTable.getItems().stream()
-                .anyMatch(row -> row.selectedProperty().get());
-        selectedOutstandingLabel.setText(anyTicked ? Formats.money(selectedOutstanding()) : "-");
+        BigDecimal outstanding = selectedOutstanding();
+        selectedOutstandingLabel.setText(outstanding.signum() > 0 ? Formats.money(outstanding) : "-");
         updateChange();
         updateSaveState();
     }
 
-    /** What the ticked bills still owe. */
+    /** What the ticked bills still owe — or, when tendering, what this one bill owes. */
     private BigDecimal selectedOutstanding() {
+        if (tenderMode) {
+            BigDecimal outstanding = tenderedBill == null ? null : tenderedBill.getOutstandingAmount();
+            return outstanding == null ? BigDecimal.ZERO : outstanding;
+        }
         return billTable.getItems().stream()
                 .filter(row -> row.selectedProperty().get())
                 .map(row -> row.amountShown())
@@ -345,15 +415,61 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         }
     }
 
+    /**
+     * Deposit, change and the short-by note on the tender dialog.
+     *
+     * <p>The sample the owners work from shows the change only, so a part-paid bill is called out
+     * underneath: the operator should not have to subtract in their head to notice it.</p>
+     */
+    private void updateTenderAmounts() {
+        if (tenderChangeLabel == null) {
+            return;
+        }
+        BigDecimal paid = tenderedOrNull();
+        if (paid == null) {
+            tenderChangeLabel.setText("-");
+            showIf(tenderHint, false);
+            return;
+        }
+
+        BigDecimal change = paid.subtract(selectedOutstanding());
+        tenderChangeLabel.setText(Formats.money(change.signum() > 0 ? change : BigDecimal.ZERO));
+
+        if (change.signum() < 0 && paid.signum() > 0) {
+            tenderHint.setText("Short by " + Formats.money(change.negate())
+                    + ": the bill will be partly paid and "
+                    + Formats.money(change.negate()) + " stays outstanding.");
+            showIf(tenderHint, true);
+        } else {
+            showIf(tenderHint, false);
+        }
+    }
+
     /** A payment needs a type, an amount and at least one ticked bill. */
     private void updateSaveState() {
         boolean permitted = editing == null
                 ? session.canAdd(ModuleCode.PAYMENT)
                 : session.canEdit(ModuleCode.PAYMENT);
-        boolean ready = typeField.getValue() != null
-                && received().signum() > 0
-                && selectedOutstanding().signum() > 0;
+        // Tendering accepts any cash received, including nothing at all: zero means "no payment
+        // now", which is a legitimate answer rather than an incomplete form.
+        boolean ready = tenderMode
+                || (typeField.getValue() != null
+                        && received().signum() > 0
+                        && selectedOutstanding().signum() > 0);
         saveButton.setDisable(!editingMode || !permitted || !ready);
+    }
+
+    /** What the operator handed over into "Paid", or null when that field is not a number. */
+    private BigDecimal tenderedOrNull() {
+        String text = paidField.getText();
+        if (text == null || text.isBlank()) {
+            return BigDecimal.ZERO;
+        }
+        try {
+            return new BigDecimal(text.trim().replace(",", ""));
+        } catch (NumberFormatException notANumber) {
+            return null;
+        }
     }
 
     /** Read-only until Edit is pressed, the same as every other transactional form. */
@@ -439,6 +555,22 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         showIf(saveButton, editingMode);
         showIf(cancelButton, editingMode);
 
+        // Tendering for one bill: the page's customer, description, number, date and bill grid have
+        // nothing to say there, so only the tender card is on screen, with OK and Cancel.
+        showIf(pagePane, !tenderMode);
+        showIf(tenderPane, tenderMode);
+        showIf(backButton, !tenderMode);
+        showIf(printButton, !tenderMode);
+        showIf(previewButton, !tenderMode);
+        showIf(savePdfButton, !tenderMode);
+        showIf(billCard, !tenderMode);
+        if (saveButton != null) {
+            saveButton.setText(tenderMode ? "OK" : "Save payment");
+        }
+        if (customerField != null) {
+            customerField.setDisable(tenderMode);
+        }
+
         boolean mayAdd = session.canAdd(ModuleCode.PAYMENT);
         boolean mayEdit = session.canEdit(ModuleCode.PAYMENT);
 
@@ -466,20 +598,39 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         applyMode();
     }
 
-    /** Discards the changes and goes back to reading what is stored. */
+    /**
+     * Discards the changes and goes back to reading what is stored.
+     *
+     * <p>While tendering, Cancel is the operator saying no payment is being taken now: the dialog
+     * closes, nothing is recorded, and the caller withdraws the bill it had just saved.</p>
+     */
     @FXML
     private void onCancelEdit() {
+        if (tenderMode) {
+            billKept = false;
+            onBack();
+            return;
+        }
         if (editing == null) {
             onBack();
             return;
         }
         startEdit(paymentService.load(editing.getPaymentId()));
     }
+
+    /** True when OK was pressed: the caller keeps the cash sale it just saved. */
+    public boolean billKept() {
+        return billKept;
+    }
     // ------------------------------------------------------------------ actions
 
     @FXML
     private void onSave() {
         hideAlert();
+        if (tenderMode) {
+            acceptTender();
+            return;
+        }
         if (typeField.getValue() == null) {
             showAlert("Choose a payment type before saving.");
             return;
@@ -499,7 +650,8 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
                     dateField.getValue(),
                     appliedAmount(),
                     descriptionField.getText(),
-                    null);
+                    null,
+                    chequeField == null ? null : chequeField.getText());
 
             List<Integer> billIds = billTable.getItems().stream()
                     .filter(row -> row.selectedProperty().get())
@@ -516,6 +668,60 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
             showAlert(errors.describe(failure));
         } catch (NumberFormatException notANumber) {
             showAlert("Enter the payment amount as a number such as 150.00.");
+        } catch (RuntimeException unexpected) {
+            showAlert(errors.text("error.unexpected"));
+        }
+    }
+
+    /**
+     * OK on the tender dialog: record what was handed over against this one bill, or nothing.
+     *
+     * <p>A paid amount of zero is the operator saying the customer is not paying for this bill now.
+     * No payment is recorded, the bill is kept exactly as it was saved, and the dialog closes.
+     * Anything above the deposit is change, so only the deposit is recorded.</p>
+     *
+     * <p>The payment takes the bill's own document number. That is what lets the bill, the
+     * payment and the printed receipt be matched by one number later.</p>
+     */
+    private void acceptTender() {
+        BigDecimal tendered = tenderedOrNull();
+        if (tendered == null) {
+            showAlert("Enter the amount paid as a number such as 25.00.");
+            return;
+        }
+        if (tendered.signum() < 0) {
+            showAlert("The amount paid cannot be less than zero.");
+            return;
+        }
+
+        BigDecimal outstanding = selectedOutstanding();
+        if (tendered.signum() == 0 || outstanding.signum() <= 0) {
+            billKept = true;
+            onBack();
+            return;
+        }
+        if (tenderTypeField.getValue() == null) {
+            showAlert("Choose a payment method before saving.");
+            return;
+        }
+        try {
+            PaymentService.Form form = new PaymentService.Form(
+                    tenderedBill.getCustomer().getCustomerId(),
+                    tenderTypeField.getValue().getPaymentTypeId(),
+                    tenderedBill.getDocumentDate(),
+                    tendered.min(outstanding),
+                    null,
+                    null,
+                    tenderChequeField == null ? null : tenderChequeField.getText());
+
+            paymentService.create(form, List.of(tenderedBill.getDocumentId()),
+                    tenderedBill.getDocumentNumber());
+            billKept = true;
+            onBack();
+        } catch (CubsException failure) {
+            showAlert(errors.describe(failure));
+        } catch (NumberFormatException notANumber) {
+            showAlert("Enter the amount paid as a number such as 25.00.");
         } catch (RuntimeException unexpected) {
             showAlert(errors.text("error.unexpected"));
         }

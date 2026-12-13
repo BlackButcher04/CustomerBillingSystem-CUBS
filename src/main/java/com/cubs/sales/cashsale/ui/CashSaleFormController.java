@@ -499,10 +499,20 @@ public class CashSaleFormController {
                 CashSale created = cashSaleService.create(form, List.copyOf(items));
 
                 // POS flow: no "record a payment?" question. The payment form opens over this
-                // one, already ticked to the bill just saved.
-                modals.open(owner(), "/fxml/payment-form.fxml", "Payment",
+                // one, already tendering for the bill just saved.
+                com.cubs.sales.payment.ui.PaymentFormController tendering = modals.open(
+                        owner(), "/fxml/payment-form.fxml", "Payment",
                         (com.cubs.sales.payment.ui.PaymentFormController payment) ->
                                 payment.startForBill(created.getDocumentId()));
+
+                if (tendering != null && !tendering.billKept()) {
+                    // Cancel means no payment and no bill: the document is withdrawn again, and
+                    // the form keeps everything typed so the operator can correct it and save.
+                    cashSaleService.delete(created.getDocumentId());
+                    numberField.clear();
+                    showNextNumber(DocumentType.CASH_SALE);
+                    return;
+                }
 
                 // Stay on the cash sale, refreshed, rather than dropping the operator on a list.
                 startEdit(cashSaleService.load(created.getDocumentId()));

@@ -49,7 +49,7 @@ public class PaymentService {
     public static final int MAX_BILLS = 50;
 
     public record Form(Integer customerId, Integer paymentTypeId, LocalDate paymentDate,
-                       BigDecimal amount, String description, String remarks) {
+                       BigDecimal amount, String description, String remarks, String chequeNumber) {
     }
 
     private final PaymentRepository payments;
@@ -113,10 +113,23 @@ public class PaymentService {
 
     @Transactional
     public Payment create(Form form, List<Integer> cashSaleIds) {
+        return create(form, cashSaleIds, null);
+    }
+
+    /**
+     * Creates a payment that carries a number already issued to another document.
+     *
+     * <p>Used by the dialog that opens when a cash sale is saved: the payment takes the bill's own
+     * number, so the bill, its payment and the printed receipt can be matched by one number. The
+     * number is deliberately <em>not</em> re-registered — {@code document_number_registry} already
+     * holds it, and its unique constraint is what stops any number being issued twice.</p>
+     */
+    @Transactional
+    public Payment create(Form form, List<Integer> cashSaleIds, String reusedNumber) {
         validateForm(form);
         List<CashSale> bills = requireBills(form.customerId(), cashSaleIds, form.amount());
 
-        String number = numbers.next(DocumentType.PAYMENT);
+        String number = numberFor(reusedNumber);
         Payment payment = new Payment();
         payment.setDocumentNumber(number);
         payment.setCustomer(requireCustomer(form.customerId()));
@@ -124,6 +137,7 @@ public class PaymentService {
         payment.setPaymentDate(form.paymentDate() == null ? LocalDate.now(clock) : form.paymentDate());
         payment.setDescription(blankToDefault(form.description(), "Payments"));
         payment.setRemarks(trimToNull(form.remarks()));
+        payment.setChequeNumber(trimToNull(form.chequeNumber()));
         payment.setAmount(scale(form.amount()));
         payment.setUnappliedAmount(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
         payment.setFinalized(true);
@@ -164,6 +178,7 @@ public class PaymentService {
         }
         payment.setDescription(blankToDefault(form.description(), "Payments"));
         payment.setRemarks(trimToNull(form.remarks()));
+        payment.setChequeNumber(trimToNull(form.chequeNumber()));
         payment.setAmount(scale(form.amount()));
         payment.setUpdatedAt(LocalDateTime.now(clock));
         payments.save(payment);
@@ -263,6 +278,19 @@ public class PaymentService {
     }
 
     // ------------------------------------------------------------------ validation
+
+    /** The payment's own number: a fresh PM one, or one already issued that is being reused. */
+    private String numberFor(String reused) {
+        if (reused == null || reused.isBlank()) {
+            return numbers.next(DocumentType.PAYMENT);
+        }
+        String clean = reused.trim();
+        if (!numbers.isIssued(clean)) {
+            throw new CubsException(ErrorCode.DOCUMENT_NUMBER_INCOMPLETE,
+                    "A payment can only reuse a document number that has already been issued.");
+        }
+        return clean;
+    }
 
     private void validateForm(Form form) {
         // E-1: "Customer, bill, payment amount and payment type are required".

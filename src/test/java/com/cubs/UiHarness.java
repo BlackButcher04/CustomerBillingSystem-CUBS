@@ -98,6 +98,11 @@ final class UiHarness {
         writePng(scene.snapshot(null), name);
     }
 
+    /** Writes a snapshot taken from a live window's scene. */
+    static void writeSnapshot(WritableImage snapshot, String name) throws Exception {
+        writePng(snapshot, name);
+    }
+
     private static void writePng(WritableImage snapshot, String name) throws Exception {
         if (!OUTPUT.exists() && !OUTPUT.mkdirs()) {
             throw new IllegalStateException("Could not create " + OUTPUT.getAbsolutePath());

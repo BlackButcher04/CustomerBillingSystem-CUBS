@@ -445,6 +445,27 @@ class SalesDocumentTest {
     }
 
     @Test
+    @DisplayName("A cash sale kept back at the tender dialog leaves the register and the payment list")
+    void cancelledTenderBillIsWithdrawn() {
+        CashSale sale = cashSaleService.create(cashForm(), List.of(item("Widget", 1, "25.30")));
+
+        assertThat(cashSaleService.search(null, null, false))
+                .anyMatch(found -> found.getDocumentId().equals(sale.getDocumentId()));
+        assertThat(cashSaleService.outstandingFor(customer.getCustomerId()))
+                .anyMatch(found -> found.getDocumentId().equals(sale.getDocumentId()));
+
+        // What the cash sale form does when Cancel is pressed in the payment dialog.
+        cashSaleService.delete(sale.getDocumentId());
+
+        assertThat(cashSaleService.search(null, null, false))
+                .as("a bill the operator cancelled must not stay in the register")
+                .noneMatch(found -> found.getDocumentId().equals(sale.getDocumentId()));
+        assertThat(cashSaleService.outstandingFor(customer.getCustomerId()))
+                .as("and must never be offered for payment")
+                .noneMatch(found -> found.getDocumentId().equals(sale.getDocumentId()));
+    }
+
+    @Test
     @DisplayName("A cash sale keeps the references typed on it")
     void cashSaleKeepsItsOwnReferences() {
         var customer = customers.findAll().stream().findFirst().orElseThrow();

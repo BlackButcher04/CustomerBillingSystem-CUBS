@@ -4,8 +4,8 @@ Every use case in `Use Case Spec.docx` maps to one package, design frames, and a
 proves it. Frame IDs are from the approved Figma file `v3yyb7IsxMpyLmb5Vu9zc7`.
 
 Status: **all fourteen use cases are implemented and covered by the suite.**
-Current version **0.9.49** in source; the newest release is **0.9.47**. Last refreshed
-**13 December 2026**; the suite totals **186 tests**.
+Current version **0.9.50** in source; the newest release is **0.9.50**. Last refreshed
+**13 December 2026**; the suite totals **194 tests**.
 Counts below are per class, taken from `target/surefire-reports`, not estimated.
 
 | Use case | Package | Design frames | Tests | Status |

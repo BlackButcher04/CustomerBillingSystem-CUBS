@@ -4,7 +4,9 @@ import com.cubs.core.print.ui.PrintDialogController;
 import com.cubs.core.ui.Dialogs;
 import com.cubs.core.ui.Modals;
 import javafx.application.Platform;
+import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.print.PageLayout;
 import javafx.print.PageOrientation;
 import javafx.print.Paper;
@@ -12,18 +14,21 @@ import javafx.print.Printer;
 import javafx.print.PrinterJob;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
+import javafx.scene.input.KeyCode;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
@@ -64,8 +69,16 @@ public class DocumentPrinter {
     /** Resolution for the print raster: sharp without being slow. */
     private static final float PRINT_DPI = 150f;
 
-    /** Resolution for the on-screen preview. */
-    private static final float PREVIEW_DPI = 110f;
+    /**
+     * Resolution for the on-screen preview.
+     *
+     * <p>The same as the print raster, because the window it is drawn in is now a full screen:
+     * at 110 dpi an A4 page is about 910 px wide and had to be magnified, which looks soft.</p>
+     */
+    private static final float PREVIEW_DPI = 150f;
+
+    /** What 100% zoom means: the page drawn at its own size, one PDF point on one screen pixel. */
+    private static final double SCREEN_DPI = 96;
 
     private static final double POINTS_PER_MM = 72 / 25.4;
 
@@ -310,6 +323,11 @@ public class DocumentPrinter {
     /**
      * Shows the document inside the application, with a Print button beside it.
      *
+     * <p>The window opens filling the screen: a bill is read at arm's length, and the fixed
+     * 820x900 window it used to open in made the operator scroll a document that could have been
+     * seen whole. The page is drawn at 100% — the size the paper would be on screen — and can be
+     * reduced to 25, 50 or 75% to see more of it at once. Esc closes the window.</p>
+     *
      * @throws IOException when the document cannot be read
      */
     public void preview(Path pdf) throws IOException {
@@ -323,20 +341,57 @@ public class DocumentPrinter {
         showPreviewWindow(pdf, pages);
     }
 
+    /** The zoom levels the preview offers, in percent. */
+    private static final List<Integer> ZOOM_LEVELS = List.of(25, 50, 75, 100);
+
+    /** A rendered page, with the width it has at 100% — the paper's own size on screen. */
+    private record PageView(ImageView view, double widthAtFullSize) {
+    }
+
     private void showPreviewWindow(Path pdf, List<Image> pages) {
+        ScrollPane scroll = new ScrollPane();
+        scroll.setFitToWidth(true);
+
         VBox stack = new VBox(12);
         stack.setPadding(new Insets(12));
-        for (Image page : pages) {
+        stack.setAlignment(Pos.TOP_CENTER);
+
+        List<PageView> pageViews = new ArrayList<>();
+        for (int index = 0; index < pages.size(); index++) {
+            Image page = pages.get(index);
             ImageView view = new ImageView(page);
             view.setPreserveRatio(true);
-            view.setFitWidth(760);
+            view.setId("previewPage" + index);
+            // 100% means the page at the size its own paper would be: one PDF point on one pixel.
+            double widthAtFullSize = page.getWidth() * SCREEN_DPI / PREVIEW_DPI;
+            view.setFitWidth(widthAtFullSize);
+            pageViews.add(new PageView(view, widthAtFullSize));
             stack.getChildren().add(view);
         }
+        scroll.setContent(stack);
 
-        Label heading = new Label(pdf.getFileName().toString());
-        heading.setStyle("-fx-font-weight: bold;");
         Label status = new Label();
         status.setWrapText(true);
+
+        ComboBox<Integer> zoom = new ComboBox<>(FXCollections.observableArrayList(ZOOM_LEVELS));
+        zoom.setId("zoomBox");
+        zoom.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Integer percent) {
+                return percent == null ? "" : percent + "%";
+            }
+
+            @Override
+            public Integer fromString(String text) {
+                return null;
+            }
+        });
+        zoom.valueProperty().addListener((observable, previous, next) -> {
+            if (next != null) {
+                pageViews.forEach(page -> page.view().setFitWidth(page.widthAtFullSize() * next / 100.0));
+            }
+        });
+        zoom.setValue(100);
 
         Button print = new Button("Print");
         Button close = new Button("Close");
@@ -357,15 +412,24 @@ public class DocumentPrinter {
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox actions = new HBox(8, heading, spacer, print, close);
+        // The file behind this is the temporary render, so its name would only confuse: the page
+        // itself says which document it is.
+        HBox actions = new HBox(8, new Label("Zoom"), zoom, spacer, print, close);
+        actions.setAlignment(Pos.CENTER_LEFT);
         actions.setPadding(new Insets(10));
 
         VBox bottom = new VBox(4, status, actions);
-        ScrollPane scroll = new ScrollPane(stack);
-        scroll.setFitToWidth(true);
 
-        stage.setScene(new Scene(new BorderPane(scroll, null, null, bottom, null), 820, 900));
-        stage.setTitle("Preview - " + pdf.getFileName());
+        Scene scene = new Scene(new BorderPane(scroll, null, null, bottom, null), 900, 900);
+        scene.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ESCAPE) {
+                stage.close();
+            }
+        });
+
+        stage.setScene(scene);
+        stage.setTitle("Print preview");
+        stage.setMaximized(true);
         stage.show();
     }
 

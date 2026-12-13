@@ -36,6 +36,8 @@ class UiSmokeTest {
     @Autowired private com.cubs.sales.quotation.QuotationService quotationService;
     @Autowired private com.cubs.masterdata.documentnumber.DocumentNumberService documentNumberService;
     @Autowired private com.cubs.reporting.template.ReportTemplateService templateService;
+    @Autowired private com.cubs.reporting.print.DocumentPrintService printService;
+    @Autowired private com.cubs.core.print.DocumentPrinter documentPrinter;
 
     @Test
     @DisplayName("CUBS_05: a new payment offers the customers, not an empty picker")
@@ -533,6 +535,162 @@ class UiSmokeTest {
             UiHarness.render(screen.root(), "backup-restore");
         });
     }
+    @Test
+    @DisplayName("CUBS_05: the dialog after Save cash sale tenders for one bill, with OK and Cancel")
+    void tenderDialogTendersForOneBill() throws Exception {
+        signInAsAdmin();
+
+        var payer = customerService.create(new com.cubs.masterdata.customer.CustomerService.Form(
+                "Tender " + java.util.UUID.randomUUID().toString().substring(0, 8),
+                null, "0123456789", null, null, null, null));
+        var sale = cashSaleService.create(
+                new com.cubs.sales.cashsale.CashSaleService.Form(payer.getCustomerId(), null, null),
+                java.util.List.of(new com.cubs.sales.document.ItemInput(
+                        "Tendered service", "PCS", 1, new java.math.BigDecimal("25.30"))));
+        try {
+            UiHarness.onFxThread(() -> {
+                FxmlLoader.Loaded<Object> screen = loader.load("/fxml/payment-form.fxml");
+                var dialog = (com.cubs.sales.payment.ui.PaymentFormController) screen.controller();
+                dialog.startForBill(sale.getDocumentId());
+
+                // Read through the injected fields: a missing fx:id leaves them null and fails here.
+                var pagePane = injected(dialog, "pagePane");
+                var tenderPane = injected(dialog, "tenderPane");
+                var deposit = (javafx.scene.control.Label) injected(dialog, "depositValue");
+                var paid = (javafx.scene.control.TextField) injected(dialog, "paidField");
+                var change = (javafx.scene.control.Label) injected(dialog, "tenderChangeLabel");
+                var method = (javafx.scene.control.ComboBox<?>) injected(dialog, "tenderTypeField");
+                var cardNo = injected(dialog, "tenderChequeField");
+                var save = (javafx.scene.control.Button) injected(dialog, "saveButton");
+                var customer = (javafx.scene.control.ComboBox<?>) injected(dialog, "customerField");
+
+                assertThat(pagePane.isVisible())
+                        .as("customer, description, number, date and the bill grid have no place here")
+                        .isFalse();
+                assertThat(tenderPane.isVisible()).as("the tender card is the whole dialog").isTrue();
+                assertThat(paid.isVisible()).isTrue();
+                assertThat(method.isVisible()).isTrue();
+                assertThat(cardNo.isVisible()).isTrue();
+                assertThat(deposit.getText()).isEqualTo("RM 25.30");
+                assertThat(change.getText()).isEqualTo("RM 0.00");
+                assertThat(save.getText()).isEqualTo("OK");
+                assertThat(save.isVisible()).isTrue();
+                assertThat(customer.isDisable()).as("the bill fixes the customer").isTrue();
+                assertThat(dialog.billKept())
+                        .as("Cancel must not keep the bill, so nothing is kept before OK")
+                        .isFalse();
+
+                // The sample the owners gave shows no bill number: the dialog must not either.
+                assertThat(labelsUnder((javafx.scene.Parent) tenderPane))
+                        .contains("Deposit", "Paid", "Change", "Payment method", "Chg / Credit Card No")
+                        .doesNotContain(sale.getDocumentNumber());
+
+                UiHarness.render(screen.root(), "payment-form-pos", 460, 520);
+
+                // The same controller draws the payment page: it has to come back whole.
+                dialog.startNew();
+                assertThat(pagePane.isVisible()).isTrue();
+                assertThat(tenderPane.isVisible()).isFalse();
+                assertThat(save.getText()).isEqualTo("Save payment");
+                assertThat(customer.isDisable()).isFalse();
+            });
+        } finally {
+            cashSaleService.delete(sale.getDocumentId());
+            customerService.deactivate(payer.getCustomerId());
+        }
+    }
+
+    @Test
+    @DisplayName("A document preview opens filling the screen, and closes cleanly")
+    void previewOpensFullWindow() throws Exception {
+        signInAsAdmin();
+
+        var payer = customerService.create(new com.cubs.masterdata.customer.CustomerService.Form(
+                "Preview " + java.util.UUID.randomUUID().toString().substring(0, 8),
+                null, "0123456789", null, null, null, null));
+        var sale = cashSaleService.create(
+                new com.cubs.sales.cashsale.CashSaleService.Form(payer.getCustomerId(), null, null),
+                java.util.List.of(new com.cubs.sales.document.ItemInput(
+                        "Previewed service", "PCS", 1, new java.math.BigDecimal("25.30"))));
+        java.nio.file.Path pdf = java.nio.file.Files.createTempFile("cubs-preview-test-", ".pdf");
+        try {
+            printService.printCashSale(sale.getDocumentId(), pdf);
+
+            UiHarness.onFxThread(() -> {
+                try {
+                    documentPrinter.preview(pdf);
+                } catch (java.io.IOException failure) {
+                    throw new AssertionError("the preview could not be shown", failure);
+                }
+
+                var preview = javafx.stage.Window.getWindows().stream()
+                        .filter(window -> window instanceof javafx.stage.Stage stage
+                                && "Print preview".equals(stage.getTitle()))
+                        .map(window -> (javafx.stage.Stage) window)
+                        .findFirst()
+                        .orElseThrow(() -> new AssertionError("no preview window appeared"));
+
+                // A bill is read at arm's length: the window the operator gets must use the screen,
+                // not the fixed 820x900 frame it used to open in.
+                assertThat(preview.isMaximized())
+                        .as("the preview opens filling the screen")
+                        .isTrue();
+
+                var page = (javafx.scene.image.ImageView) preview.getScene().lookup("#previewPage0");
+                @SuppressWarnings("unchecked")
+                var zoom = (javafx.scene.control.ComboBox<Integer>) preview.getScene().lookup("#zoomBox");
+                assertThat(page).as("the rendered first page").isNotNull();
+                assertThat(zoom).as("the zoom control").isNotNull();
+                assertThat(zoom.getItems()).as("the levels offered").containsExactly(25, 50, 75, 100);
+                assertThat(zoom.getValue()).as("the preview opens at 100%").isEqualTo(100);
+
+                double atFullSize = page.getFitWidth();
+                assertThat(atFullSize).as("a page has a sensible width").isGreaterThan(100);
+                for (int percent : new int[] {75, 50, 25}) {
+                    zoom.setValue(percent);
+                    assertThat(page.getFitWidth())
+                            .as("the page is drawn at %d%% of its own size", percent)
+                            .isCloseTo(atFullSize * percent / 100.0,
+                                    org.assertj.core.api.Assertions.within(0.5));
+                }
+
+                zoom.setValue(50);
+                UiHarness.writeSnapshot(preview.getScene().snapshot(null), "preview-window-50");
+                zoom.setValue(100);
+                UiHarness.writeSnapshot(preview.getScene().snapshot(null), "preview-window");
+                preview.close();
+            });
+        } finally {
+            java.nio.file.Files.deleteIfExists(pdf);
+            cashSaleService.delete(sale.getDocumentId());
+            customerService.deactivate(payer.getCustomerId());
+        }
+    }
+
+    /** The node behind an {@code fx:id}, proving the FXML wired it. */
+    private static javafx.scene.Node injected(Object controller, String name)
+            throws ReflectiveOperationException {
+        var field = controller.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return (javafx.scene.Node) field.get(controller);
+    }
+
+    /** Every label text under a node, so "is this on screen at all" can be asserted. */
+    private static java.util.List<String> labelsUnder(javafx.scene.Node node) {
+        var texts = new java.util.ArrayList<String>();
+        collectLabels(node, texts);
+        return texts;
+    }
+
+    private static void collectLabels(javafx.scene.Node node, java.util.List<String> texts) {
+        if (node instanceof javafx.scene.control.Label label && label.getText() != null) {
+            texts.add(label.getText());
+        }
+        if (node instanceof javafx.scene.Parent parent) {
+            parent.getChildrenUnmodifiable().forEach(child -> collectLabels(child, texts));
+        }
+    }
+
     private void signInAsAdmin() {
         Map<ModuleCode, AccessRight> rights = new EnumMap<>(ModuleCode.class);
         for (ModuleCode module : ModuleCode.values()) {

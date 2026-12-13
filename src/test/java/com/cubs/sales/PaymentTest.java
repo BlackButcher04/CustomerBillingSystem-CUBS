@@ -9,6 +9,7 @@ import com.cubs.core.security.SessionContext;
 import com.cubs.core.security.SignedInUser;
 import com.cubs.masterdata.customer.Customer;
 import com.cubs.masterdata.customer.CustomerRepository;
+import com.cubs.masterdata.documentnumber.DocumentType;
 import com.cubs.masterdata.paymenttype.PaymentType;
 import com.cubs.masterdata.paymenttype.PaymentTypeRepository;
 import com.cubs.sales.cashsale.CashSale;
@@ -48,6 +49,7 @@ class PaymentTest {
     @Autowired private CashSaleService cashSaleService;
     @Autowired private CustomerRepository customers;
     @Autowired private PaymentTypeRepository paymentTypes;
+    @Autowired private com.cubs.masterdata.documentnumber.NumberGenerator numberGenerator;
     @Autowired private SessionContext session;
     @Autowired private Clock clock;
 
@@ -164,6 +166,57 @@ class PaymentTest {
         assertThat(payment.getDescription()).isEqualTo("Payments");
     }
 
+    @Test
+    @DisplayName("The cheque number is kept on the payment and can be read back")
+    void chequeNumberIsKept() {
+        CashSale bill = bill(LocalDate.now(clock), "25.30");
+
+        Payment payment = paymentService.create(form("25.30", "CHQ-887711"),
+                List.of(bill.getDocumentId()));
+
+        assertThat(paymentService.load(payment.getPaymentId()).getChequeNumber())
+                .isEqualTo("CHQ-887711");
+    }
+
+    @Test
+    @DisplayName("A payment can carry the bill's own number, and then issues no payment number")
+    void paymentReusesTheBillNumber() {
+        CashSale bill = bill(LocalDate.now(clock), "100.00");
+        String nextPaymentNumber = numberGenerator.previewNext(DocumentType.PAYMENT);
+
+        Payment payment = paymentService.create(form("100.00"), List.of(bill.getDocumentId()),
+                bill.getDocumentNumber());
+
+        assertThat(payment.getDocumentNumber())
+                .as("the bill, its payment and its receipt are matched by one number")
+                .isEqualTo(bill.getDocumentNumber());
+        assertThat(numberGenerator.previewNext(DocumentType.PAYMENT))
+                .as("a reused number must not consume one from the payment series")
+                .isEqualTo(nextPaymentNumber);
+    }
+
+    @Test
+    @DisplayName("A payment cannot reuse a number that has never been issued")
+    void reusedNumberMustHaveBeenIssued() {
+        CashSale bill = bill(LocalDate.now(clock), "100.00");
+
+        assertThatThrownBy(() -> paymentService.create(form("100.00"),
+                List.of(bill.getDocumentId()), "CS-NEVER-ISSUED"))
+                .isInstanceOf(CubsException.class)
+                .extracting(failure -> ((CubsException) failure).code())
+                .isEqualTo(ErrorCode.DOCUMENT_NUMBER_INCOMPLETE);
+    }
+
+    @Test
+    @DisplayName("A payment without a cheque stores no cheque number, not an empty string")
+    void absentChequeIsNull() {
+        CashSale bill = bill(LocalDate.now(clock), "10.00");
+
+        Payment payment = paymentService.create(form("10.00", "   "), List.of(bill.getDocumentId()));
+
+        assertThat(paymentService.load(payment.getPaymentId()).getChequeNumber()).isNull();
+    }
+
     // ------------------------------------------------------------------ exceptional
 
     @Test
@@ -251,8 +304,12 @@ class PaymentTest {
     // ------------------------------------------------------------------ helpers
 
     private PaymentService.Form form(String amount) {
+        return form(amount, null);
+    }
+
+    private PaymentService.Form form(String amount, String chequeNumber) {
         return new PaymentService.Form(customer.getCustomerId(), paymentType.getPaymentTypeId(),
-                LocalDate.now(clock), new BigDecimal(amount), null, null);
+                LocalDate.now(clock), new BigDecimal(amount), null, null, chequeNumber);
     }
 
     @Test

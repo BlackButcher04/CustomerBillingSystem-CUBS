@@ -278,3 +278,57 @@ so this adds no second locking path.
 **Not reconstructed:** periods before V14 have no row. Their last numbers were destroyed by the old
 overwrite and cannot be recovered from the schema - `document_number_registry` keeps the issued
 strings, not the periods they belonged to.
+
+## V16 — the cheque number on a payment
+
+**Departure:** the ERD has no place for the cheque a bill was paid with, although the printed
+receipt already tells the customer the payment is "subject to clearing of cheque" with nothing to
+clear against.
+
+**Decision:** a nullable `payment.cheque_number`, entered on the payment form below the
+description. Additive and nullable, so every payment already stored and every report that ignores
+the column is unaffected. It is **not printed yet**; the receipt layouts are unchanged.
+
+## The dialog after Save cash sale tenders for one bill
+
+**Owners' instruction, 2026-12-13:** the payment dialog that opens when a cash sale is saved must
+knock off that bill only, must not ask which bills to settle, and must not record a payment when
+the customer pays nothing. A second instruction the same day fixed its contents: no customer,
+description, document number, date, or cash-sale number and date — just the money and how it was
+paid, laid out as Deposit / Paid / Change with a payment method and a cheque or card number.
+
+**Change:**
+
+- The dialog is a **separate pane** (`tenderPane`) from the payment page (`pagePane`) in the same
+  FXML, so the page keeps its customer, description, number, date and knock-off grid untouched.
+- The knock-off grid is **not shown** in that dialog. There is nothing to choose, so the payment
+  can only ever be applied to the bill just saved, and the bill's number is not printed on screen
+  either. The customer picker is locked for the same reason.
+- **Deposit** is the bill's outstanding, **Paid** is what the operator types, **Change** is the
+  difference; a part payment gets a "short by" line so the operator cannot miss that the bill
+  stays partly paid.
+- The primary button is **OK**. Only `min(paid, deposit)` is recorded and anything above it is
+  change, so a tender above the bill is not an error. A paid amount of `0` records **no payment**
+  and keeps the bill exactly as it was saved.
+- **Cancel** (and the window's close button) means no payment *and no bill*: the cash sale is
+  soft-deleted with an audit entry, and the operator is returned to the cash-sale form with
+  everything they typed still in it, still an unsaved new bill, so they can correct it and save
+  again.
+
+**The payment takes the bill's own document number.** This is the traceability the owners asked
+for: bill `CS-2612-0004` and its receipt carry one number, so the two can be matched by eye and by
+search. `PaymentService.create(form, bills, reusedNumber)` copies a number that
+`document_number_registry` already holds instead of issuing a new one — the registry's unique
+constraint is what keeps "issued once" true, and no `PM-` number is consumed by a POS sale. A
+number that was never issued is refused, so the third argument cannot be used to invent one.
+
+Consequences, accepted: payments made from that dialog appear in the Payments list with `CS-…`
+numbers; the PM series now advances only for payments recorded from Sales → Payments; and the
+Official Receipt prints the bill's number rather than a `PM-` one.
+
+**Cost, accepted:** the cancelled bill's number was already issued from the registry and is not
+reused, so numbering skips that one; the audit trail shows the bill created and then deleted.
+Creating the bill only after the tender dialog could not work, because a payment has to point at
+a bill that exists.
+
+
