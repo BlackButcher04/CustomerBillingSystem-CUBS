@@ -571,6 +571,45 @@ class UiSmokeTest {
     }
 
     @Test
+    @DisplayName("A status filter can show more than one status at once")
+    void statusFilterShowsSeveralStatuses() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            javafx.scene.control.TableView<String> table = new javafx.scene.control.TableView<>();
+            javafx.scene.control.TableColumn<String, String> column =
+                    new javafx.scene.control.TableColumn<>("Status");
+            column.setCellValueFactory(cell ->
+                    new javafx.beans.property.SimpleStringProperty(cell.getValue()));
+            table.getColumns().add(column);
+
+            com.cubs.core.ui.TableFilters.install(table);
+            com.cubs.core.ui.TableFilters.setItems(table,
+                    java.util.List.of("Cash sales", "Paid", "Cancelled"));
+            assertThat(table.getItems()).hasSize(3);
+
+            javafx.scene.layout.VBox header = (javafx.scene.layout.VBox) column.getGraphic();
+            javafx.scene.control.MenuButton menu =
+                    (javafx.scene.control.MenuButton) header.getChildren().get(1);
+            assertThat(menu.getItems()).as("one tick box per status present").hasSize(3);
+
+            javafx.scene.control.CheckMenuItem cash = (javafx.scene.control.CheckMenuItem) menu.getItems().get(0);
+            javafx.scene.control.CheckMenuItem paid = (javafx.scene.control.CheckMenuItem) menu.getItems().get(1);
+            cash.setSelected(true);
+            cash.fire();
+            assertThat(table.getItems()).as("one status").hasSize(1);
+
+            // The point of tick boxes rather than a single-choice list: two together.
+            paid.setSelected(true);
+            paid.fire();
+            assertThat(table.getItems()).as("two statuses reviewed together").hasSize(2);
+
+            cash.setSelected(false);
+            cash.fire();
+            assertThat(table.getItems()).as("unticking narrows again").hasSize(1);
+        });
+    }
+
+    @Test
     @DisplayName("CUBS_07 user form loads as a dedicated page")
     void rendersUserForm() throws Exception {
         signInAsAdmin();

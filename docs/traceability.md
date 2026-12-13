@@ -4,8 +4,8 @@ Every use case in `Use Case Spec.docx` maps to one package, design frames, and a
 proves it. Frame IDs are from the approved Figma file `v3yyb7IsxMpyLmb5Vu9zc7`.
 
 Status: **all fourteen use cases are implemented and covered by the suite.**
-Current version **0.9.55** in source; the newest release is **0.9.54**. Last refreshed
-**13 December 2026**; the suite totals **197 tests**.
+Current version **0.9.56** in source; the newest release is **0.9.55**. Last refreshed
+**13 December 2026**; the suite totals **198 tests**.
 Counts below are per class, taken from `target/surefire-reports`, not estimated.
 
 | Use case | Package | Design frames | Tests | Status |
@@ -68,6 +68,8 @@ the owner's request and are part of the delivered system. Each has a record wher
 | **A bounced cheque puts its bills back into arrears** — the knock-offs are reversed and a new payment is required when the money arrives; a bounce cannot be undone | 0.9.53 (V17) | `PaymentService.bounce`, `deviations.md` || **Saving a cash sale asks for the money only** — Deposit, Paid, Change, payment method and a cheque or card number for that one bill, with no customer, description, number, date or bill grid on screen | 0.9.50 | `PaymentFormController`, `payment-form.fxml`, `deviations.md` |
 | **Each sales list filters in its column headers** - a box under every heading and a date picker on the date columns, surviving a refresh | 0.9.54 | `TableFilters` |
 | **Filters live entirely in the table** - the toolbar search box and status list are gone, and each sales list narrows by its own column headers, with a status list in the Status heading | 0.9.55 | `TableFilters` |
+| **A payment's date and bounced tick are editable only in Edit** - the Document card is frozen while viewing, so no date is chosen that Save would not keep | 0.9.56 | `PaymentFormController.applyMode` |
+| **A status filter shows several statuses at once** - tick boxes rather than a single-choice list, so two statuses can be reviewed together | 0.9.56 | `TableFilters` |
 | **A payment taken at the counter carries the bill's number**, so bill, payment and receipt match; the PM series still numbers payments recorded from Sales → Payments | 0.9.50 | `PaymentService.create`, `Payment` |
 | **The cheque or card number is kept with the payment** | 0.9.50 (V16) | `Payment.chequeNumber`, `deviations.md` |
 | **The print preview fills the screen and zooms** — 25/50/75/100% of the page's own size, Esc closes it | 0.9.50 | `DocumentPrinter`, `UiSmokeTest` |

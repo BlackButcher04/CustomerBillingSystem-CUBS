@@ -4,38 +4,40 @@ import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.transformation.FilteredList;
 import javafx.geometry.Pos;
-import javafx.scene.control.ComboBox;
+import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
  * Filter controls inside the column headers, the way a trade package offers them.
  *
- * <p>Every text column gets a box under its heading, a date column a date picker, and a status
- * column a list of the values actually present with "All" first. Filtering runs on the rows already
- * loaded — the lists are complete, not paged — which keeps it instant and leaves the service
- * queries alone.</p>
+ * <p>A text column gets a box under its heading, a date column a date picker, and a status column a
+ * list of tick boxes for the statuses actually present — so two statuses can be reviewed together,
+ * which a single-choice list could not do. Filtering runs on the rows already loaded, so the service
+ * queries are untouched.</p>
  *
  * <p>Usage is two calls: {@link #install} once after the FXML is loaded, and {@link #setItems} in
- * place of {@code table.setItems(...)}. Active filters survive a refresh, because the predicate is
- * rebuilt against whatever rows are put in, and a status list is refreshed to the values the new
- * rows contain.</p>
+ * place of {@code table.setItems(...)}. Active filters survive a refresh.</p>
  */
 public final class TableFilters {
 
     private static final String PROPERTY = "cubs.columnFilters";
     private static final String CHOICES = "cubs.columnChoices";
     private static final String ALL = "All statuses";
-
 
     private TableFilters() {
     }
@@ -59,32 +61,39 @@ public final class TableFilters {
             Filter<T> filter;
 
             if (lower.contains("status")) {
-                ComboBox<String> combo = new ComboBox<>();
-                combo.getItems().add(ALL);
-                combo.setValue(ALL);
-                combo.setMaxWidth(Double.MAX_VALUE);
-                header.getChildren().add(combo);
-                filter = new Filter<>(column, () -> ALL.equals(combo.getValue()) ? "" : combo.getValue(), true);
-                choices.add(new Choice<>(column, combo));
-                combo.valueProperty().addListener((observable, previous, next) -> apply(table, filters));
+                MenuButton menu = new MenuButton(ALL);
+                menu.getStyleClass().add("filter-control");
+                menu.setMaxWidth(Double.MAX_VALUE);
+                header.getChildren().add(menu);
+
+                Choice<T> choice = new Choice<>(column, menu);
+                filter = new Filter<>(column, text -> choice.selected.isEmpty()
+                        || choice.selected.contains(text));
+                choices.add(choice);
+                menu.showingProperty().addListener((observable, was, showing) ->
+                        apply(table, filters));
             } else if (lower.contains("date")) {
                 DatePicker picker = new DatePicker();
                 picker.setPromptText("dd/MM/yyyy");
                 picker.setFocusTraversable(false);
-                // Fill the heading like the text boxes do; a fixed width left the cell's background
-                // showing round the control, which read as a wrapper around it.
+                picker.getStyleClass().add("filter-control");
                 picker.setMaxWidth(Double.MAX_VALUE);
                 header.getChildren().add(picker);
-                filter = new Filter<>(column,
-                        () -> picker.getValue() == null ? "" : Formats.date(picker.getValue()), true);
+                filter = new Filter<>(column, text -> {
+                    if (picker.getValue() == null) {
+                        return true;
+                    }
+                    return text.equalsIgnoreCase(Formats.date(picker.getValue()));
+                });
                 picker.valueProperty().addListener((observable, previous, next) -> apply(table, filters));
             } else {
                 TextField field = new TextField();
                 field.setPromptText("Filter");
+                field.getStyleClass().add("filter-control");
                 field.setMaxWidth(Double.MAX_VALUE);
                 header.getChildren().add(field);
-                filter = new Filter<>(column,
-                        () -> field.getText() == null ? "" : field.getText().trim(), false);
+                filter = new Filter<>(column, text -> text.toLowerCase(Locale.ROOT)
+                        .contains(field.getText() == null ? "" : field.getText().trim().toLowerCase(Locale.ROOT)));
                 field.textProperty().addListener((observable, previous, next) -> apply(table, filters));
             }
 
@@ -107,23 +116,39 @@ public final class TableFilters {
         table.setItems(filtered);
     }
 
-    /** Keeps a status list pointing at values the new rows actually contain. */
+    /** Keeps a status list pointing at the values the new rows actually contain. */
     private static <T> void refreshChoices(TableView<T> table, List<T> rows) {
         for (Choice<T> choice : choicesOf(table)) {
-            String current = choice.combo().getValue();
             List<String> values = new ArrayList<>();
-            values.add(ALL);
             for (T row : rows) {
-                String text = textOf(choice.column(), row);
+                String text = textOf(choice.column, row);
                 if (!text.isBlank() && !values.contains(text)) {
                     values.add(text);
                 }
             }
-            values.sort((left, right) -> ALL.equals(left) ? -1
-                    : ALL.equals(right) ? 1 : left.compareToIgnoreCase(right));
+            values.sort(String.CASE_INSENSITIVE_ORDER);
 
-            choice.combo().getItems().setAll(values);
-            choice.combo().setValue(values.contains(current) ? current : ALL);
+            // Keep ticks that still exist; drop the ones the data no longer has.
+            choice.selected.removeIf(value -> !values.contains(value));
+
+            List<MenuItem> items = new ArrayList<>();
+            for (String value : values) {
+                CheckMenuItem item = new CheckMenuItem(value);
+                item.setSelected(choice.selected.contains(value));
+                item.setOnAction(event -> {
+                    if (item.isSelected()) {
+                        choice.selected.add(value);
+                    } else {
+                        choice.selected.remove(value);
+                    }
+                    choice.button.setText(choice.selected.isEmpty()
+                            ? ALL : choice.selected.size() + " selected");
+                    filtersOf(table).ifPresent(filters -> apply(table, filters));
+                });
+                items.add(item);
+            }
+            choice.button.getItems().setAll(items);
+            choice.button.setText(choice.selected.isEmpty() ? ALL : choice.selected.size() + " selected");
         }
     }
 
@@ -160,22 +185,23 @@ public final class TableFilters {
         return stored instanceof List<?> ? (List<Choice<T>>) stored : List.of();
     }
 
-    /** One column's filter: what was typed or picked, and how it is compared. */
-    private record Filter<T>(TableColumn<T, ?> column, Supplier<String> wanted, boolean exact) {
+    /** One column's filter: a test on the text that column shows for a row. */
+    private record Filter<T>(TableColumn<T, ?> column, Predicate<String> test) {
 
         boolean accepts(T row) {
-            String text = wanted.get();
-            if (text == null || text.isBlank()) {
-                return true;
-            }
-            String actual = textOf(column, row);
-            return exact
-                    ? actual.equalsIgnoreCase(text)
-                    : actual.toLowerCase(Locale.ROOT).contains(text.toLowerCase(Locale.ROOT));
+            return test.test(textOf(column, row));
         }
     }
 
-    /** A status column's list, refreshed when the rows change. */
-    private record Choice<T>(TableColumn<T, ?> column, ComboBox<String> combo) {
+    /** A status column's tick list, refreshed when the rows change. */
+    private static final class Choice<T> {
+        private final TableColumn<T, ?> column;
+        private final MenuButton button;
+        private final Set<String> selected = new LinkedHashSet<>();
+
+        private Choice(TableColumn<T, ?> column, MenuButton button) {
+            this.column = column;
+            this.button = button;
+        }
     }
 }

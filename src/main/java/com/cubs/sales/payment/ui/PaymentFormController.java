@@ -98,6 +98,9 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     @FXML private ComboBox<Customer> customerField;
     @FXML private ComboBox<PaymentType> typeField;
     @FXML private DatePicker dateField;
+
+    /** The Document card: number, date and the bounced cheque tick. Frozen while viewing. */
+    @FXML private javafx.scene.layout.VBox documentCard;
     /** Records a bounced cheque. One-way: the remedy is a new payment, not an undo. */
     @FXML private javafx.scene.control.CheckBox bouncedField;
     @FXML private DatePicker bouncedOnField;
@@ -600,6 +603,12 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         refreshHeader();
         if (formBody != null) {
             formBody.setDisable(!editingMode);
+        }
+        // The Document card holds the date and the bounced-cheque tick. Only the body was frozen,
+        // so the date stayed choosable in view mode and the change was silently dropped. The tick
+        // is therefore available only while the record is being edited.
+        if (documentCard != null) {
+            documentCard.setDisable(!editingMode);
         }
         // the sidebar must not take the operator away from a half-written document
         router.setEditInProgress(editingMode ? () -> Boolean.TRUE : null);

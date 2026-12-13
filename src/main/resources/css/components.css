@@ -528,3 +528,26 @@
 .card .button {
     -fx-padding: 14 10 12 10;
 }
+/* Header filter controls: one thin box each. A date picker otherwise shows its own inner editor
+   frame inside the heading, which reads as a wrapper around it - the editor and the arrow button
+   are made transparent so only the control's own border is visible. */
+.table-view .column-header .filter-control {
+    -fx-background-color: -cubs-surface;
+    -fx-border-color: -cubs-border;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 4 8;
+    -fx-font-size: 12px;
+}
+.table-view .column-header .date-picker.filter-control > .text-field,
+.table-view .column-header .date-picker.filter-control > .arrow-button {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0 2;
+}
+.table-view .column-header .date-picker.filter-control > .arrow-button > .arrow {
+    -fx-background-color: -cubs-muted;
+}
+.table-view .column-header .menu-button.filter-control > .label {
+    -fx-font-size: 12px;
+}
