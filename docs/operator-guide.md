@@ -42,9 +42,15 @@ The order is always **quotation → cash sale → payment**.
 
 1. **Quotation** — an offer to a customer. Editable until it is transferred.
 2. **Transfer to cash sales** — turns (part of) a quotation into a bill.
-3. **Cash sale** — the bill itself. Saving it opens the payment prompt straight away.
-4. **Payment** — knocks off the bills you tick. Entering more cash than the bill owes is allowed;
-   the extra is **change**, and only the bill's outstanding amount is ever recorded.
+3. **Cash sale** — the bill itself. Saving it opens the payment window straight away, already
+   pointed at the bill you just saved.
+4. **Payment** — the window shows what the bill still owes (**Deposit**), what the customer hands
+   over (**Paid**) and what comes back (**Change**), with the payment method and a cheque or card
+   number. Only the bill's outstanding amount is ever recorded, so handing over more than that is
+   not an error — the difference is change. **Paid** of `0` records nothing and keeps the bill as
+   saved. **Cancel** means no payment and no bill: the cash sale is withdrawn and the form keeps
+   what you typed, so a mistake is corrected rather than left in the register. The payment takes the
+   bill's own number, so the bill and its receipt match — it is listed under *Sales → Payments*.
 
 A saved document opens **read only** — its fields are greyed and Save is disabled. Press **Edit** to
 change it. A document you have transferred or that a payment has knocked off cannot be edited.
@@ -54,10 +60,16 @@ bill stays in the list, marked cancelled, and drops out of the payment screen's 
 
 ## Printing
 
-All documents can be **printed** through the Windows printer dialog, **previewed** on screen first,
-or saved as a **PDF**. The preview and print buttons render the same PDF the report engine produces,
-so what you see is what prints. If printing fails, use **Save PDF** and print that file from any
-viewer.
+All documents can be **previewed** on screen, **printed**, or saved as a **PDF**. Preview, Print and
+Save PDF all render the same PDF the report engine produces, so what you see is what prints.
+
+**Preview** opens filling the screen with the page at its own size. The **Zoom** box at the bottom
+left offers 25%, 50% and 75% of that, to see more of the page at once; **Esc** or **Close** closes
+the window.
+
+**Print** asks on CUBS's own dialog — printer, paper and copies — and prints at actual size on the
+document's own paper. If a printer has no such paper the page is fitted to it and the factor is
+stated. If printing fails, use **Save PDF** and print that file from any viewer.
 
 ## Backup
 

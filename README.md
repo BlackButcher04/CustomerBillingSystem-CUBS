@@ -32,7 +32,7 @@ application. CUBS_14 is deferred.**
 | CUBS_13 Transfer quotation | done |
 | CUBS_14 Customize report | **deferred** |
 
-119 automated tests cover the rules the specification states literally: the lockout window,
+194 automated tests cover the rules the specification states literally: the lockout window,
 the eight exceptional-flow messages, the password policy, the access-control clamping, the
 numbering sequence and its period reset, the transfer arithmetic, the payment allocation order
 and its reversal, and the record caps.
@@ -88,7 +88,7 @@ ships as `V3__...`, `V4__...`.
 
 ```powershell
 cd cubs
-.\mvnw.cmd clean test        # 44 tests, writes screenshots to target/ui
+.\mvnw.cmd clean test        # 194 tests, writes screenshots to target/ui
 .\mvnw.cmd javafx:run        # launch the desktop app
 ```
 

@@ -208,7 +208,8 @@ landscape, and the page prints **at actual size**. A genuine paper mismatch is s
 factor is stated to the operator instead of being absorbed. Temporary `cubs-print-*` and
 `cubs-preview-*` files are deleted when the job or the preview window ends.
 
-**Verified:** the dialog renders on the machine where the platform one was blank; 186 tests pass;
+**Verified:** the dialog renders on the machine where the platform one was blank; 186 tests passed
+at the time (194 today);
 the arithmetic is pinned by `PrintPlacementTest`, including the 77 % Letter case that started this.
 
 ## V9 — references on a cash sale

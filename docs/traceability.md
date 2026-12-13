@@ -12,9 +12,9 @@ Counts below are per class, taken from `target/surefire-reports`, not estimated.
 |---|---|---|---|---|
 | CUBS_01 Login User | `iam.auth` | `2:35`, `2:60`, `10:923`, `2:116` | `AuthServiceTest` (12), `PasswordPolicyTest` (6), `FirstRunServiceTest` (5) | **done** |
 | CUBS_02 Manage Customer | `masterdata.customer` | `2:150`, `6:218` | `MasterDataServiceTest` (15) | **done** |
-| CUBS_03 Open Quotation | `sales.quotation` | `2:593`, `6:370`, `7:264` | `SalesDocumentTest` (25) | **done** |
-| CUBS_04 Open Cash Sales | `sales.cashsale` | `2:789`, `6:534` | `SalesDocumentTest` (25) | **done** — with the payment prompt, see below |
-| CUBS_05 Knockoff Payment | `sales.payment` | `2:962`, `7:600` | `PaymentTest` (14) | **done** |
+| CUBS_03 Open Quotation | `sales.quotation` | `2:593`, `6:370`, `7:264` | `SalesDocumentTest` (27) | **done** |
+| CUBS_04 Open Cash Sales | `sales.cashsale` | `2:789`, `6:534` | `SalesDocumentTest` (27) | **done** — with the payment prompt, see below |
+| CUBS_05 Knockoff Payment | `sales.payment` | `2:962`, `7:600` | `PaymentTest` (18) | **done** |
 | CUBS_06 View Sales History | `reporting.history` | `6:698`, `7:701` | `SalesHistoryTest` (6) | **done** — Excel and PDF export |
 | CUBS_07 Manage User | `iam.user` | `9:363`, `9:542`, `9:646` | `UiSmokeTest.rendersUsers`, `rendersUserForm` | **done** |
 | CUBS_08 Manage Payment Type | `masterdata.paymenttype` | `9:663` | `MasterDataServiceTest` (15) | **done** |
@@ -28,7 +28,7 @@ Counts below are per class, taken from `target/surefire-reports`, not estimated.
 Support classes: `CubsApplicationTests` (6) guards the schema, module codes and seed data;
 `FormatsTest` (5) the money, quantity and date formatting; `DatabaseBackupTest` (5) backup,
 staging and restore validation; `PrintPlacementTest` (5) how a page is placed on paper;
-`UiSmokeTest` (31) renders every screen.
+`UiSmokeTest` (34) renders every screen.
 
 ## Behaviour added after the specification
 
@@ -61,8 +61,12 @@ the owner's request and are part of the delivered system. Each has a record wher
 | **The running number is kept per period** — one row per month or year, so a finished period keeps its last number instead of being overwritten | 0.9.46 (V14, V15) | `deviations.md`, `DocumentNumberCounter` |
 | **Number sets are shown and edited** — Year, Month and Next Number per period with a live Sample, refusing a number that was already issued | 0.9.46 | `DocumentNumberFormController`, `DocumentNumberService.updateCounter` |
 | **CUBS opens maximized**, keeping the Minimize, Maximize and Close buttons (maximized, not full screen, which would hide them) | 0.9.46 | `SceneRouter.start` |
-| **The print dialog is the application's own** — printer, paper and copies — because the platform dialog opened blank under a virtual printer and held the app modal | unreleased (after 0.9.47) | `PrintDialogController`, `deviations.md` |
-| **A document prints at actual size on its own paper**; a genuine paper mismatch is fitted and the factor reported instead of shrinking the page silently | unreleased (after 0.9.47) | `DocumentPrinter.plan`, `PrintPlacementTest` |
+| **The print dialog is the application's own** — printer, paper and copies — because the platform dialog opened blank under a virtual printer and held the app modal | 0.9.49 | `PrintDialogController`, `deviations.md` |
+| **A document prints at actual size on its own paper**; a genuine paper mismatch is fitted and the factor reported instead of shrinking the page silently | 0.9.49 | `DocumentPrinter.plan`, `PrintPlacementTest` |
+| **Saving a cash sale asks for the money only** — Deposit, Paid, Change, payment method and a cheque or card number for that one bill, with no customer, description, number, date or bill grid on screen | 0.9.50 | `PaymentFormController`, `payment-form.fxml`, `deviations.md` |
+| **A payment taken at the counter carries the bill's number**, so bill, payment and receipt match; the PM series still numbers payments recorded from Sales → Payments | 0.9.50 | `PaymentService.create`, `Payment` |
+| **The cheque or card number is kept with the payment** | 0.9.50 (V16) | `Payment.chequeNumber`, `deviations.md` |
+| **The print preview fills the screen and zooms** — 25/50/75/100% of the page's own size, Esc closes it | 0.9.50 | `DocumentPrinter`, `UiSmokeTest` |
 
 ## How the application is delivered
 

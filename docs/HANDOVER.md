@@ -12,10 +12,10 @@ Workspace: `E:\Project\Billing System` · Remote: `BlackButcher04/CustomerBillin
 
 | Item | Value |
 |---|---|
-| Version | **0.9.50** in source and built |
-| Tag | `v0.9.50`, pushed |
-| Released | tag pushed with the installer built at `dist\CUBS-0.9.50.exe`; no GitHub release page was created |
-| Built here | `dist\CUBS\CUBS.exe` (app-image); installer staged in `%LOCALAPPDATA%\CUBS-build` |
+| Version | **0.9.51** in source; **0.9.50** is the released build |
+| Tag | `v0.9.51`, pushed |
+| Released | GitHub release `v0.9.50` — installer, portable zip, SHA256SUMS; digests verified server-side |
+| Built here | `dist\CUBS\CUBS.exe` (app-image); installer staged in `%LOCALAPPDATA%\CUBS-build`; installed copy is 0.9.50 |
 | Tests | **194**, all passing |
 
 Fourteen use cases (CUBS_01–CUBS_14) are implemented. `docs/traceability.md` maps each to its
@@ -50,9 +50,9 @@ Build output (`build/`, `dist/`, `target/`, `logs/`) is git-ignored and regenera
 ```powershell
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21.0.13.0.3'
 $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
-.\mvnw.cmd -B test                      # 186 tests
-.\package.ps1 -Version 0.9.46           # app-image → exe, with guards
-.\package.ps1 -Version 0.9.46 -ImageOnly  # app-image only, quick look
+.\mvnw.cmd -B test                      # 194 tests
+.\package.ps1 -Version 0.9.50           # app-image → exe, with guards
+.\package.ps1 -Version 0.9.50 -ImageOnly  # app-image only, quick look
 ```
 
 `package.ps1` refuses to report success unless **all** of these pass:
