@@ -34,9 +34,6 @@ import java.util.List;
 public class CustomerListController {
 
     private static final String ALL_STATUSES = "All statuses";
-
-    @FXML private TextField searchField;
-    @FXML private ComboBox<String> statusFilter;
     @FXML private TableView<Customer> table;
     @FXML private TableColumn<Customer, String> colName;
     @FXML private TableColumn<Customer, String> colPhone;
@@ -69,12 +66,6 @@ public class CustomerListController {
         colAttention.setCellValueFactory(cell -> new SimpleStringProperty(nullToEmpty(cell.getValue().getAttention())));
         colEmail.setCellValueFactory(cell -> new SimpleStringProperty(nullToEmpty(cell.getValue().getEmail())));
         colStatus.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getStatus().label()));
-
-        statusFilter.setItems(FXCollections.observableArrayList(
-                ALL_STATUSES, RecordStatus.ACTIVE.name(), RecordStatus.INACTIVE.name()));
-        statusFilter.setValue(ALL_STATUSES);
-        statusFilter.valueProperty().addListener((observable, previous, next) -> refresh());
-
         table.getSelectionModel().selectedItemProperty()
                 .addListener((observable, previous, next) -> updateActions());
 
@@ -99,11 +90,7 @@ public class CustomerListController {
     }
 
     private void refresh() {
-        RecordStatus status = ALL_STATUSES.equals(statusFilter.getValue()) || statusFilter.getValue() == null
-                ? null
-                : RecordStatus.valueOf(statusFilter.getValue());
-
-        List<Customer> found = customerService.search(searchField.getText(), status);
+        List<Customer> found = customerService.search(null, null);
         TableFilters.setItems(table, found);
         countLabel.setText(found.size() + (found.size() == 1 ? " customer" : " customers"));
         updateActions();

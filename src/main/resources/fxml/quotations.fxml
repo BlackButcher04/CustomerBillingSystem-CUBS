@@ -21,9 +21,6 @@
            text="A quotation may be edited or deleted only while it has not been transferred. Open one to change it, print it, or transfer it to a cash sale."/>
 
     <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">
-        <TextField fx:id="searchField" promptText="Search number, customer or reference"
-                   prefWidth="320" onAction="#onRefresh"/>
-        <ComboBox fx:id="statusFilter" prefWidth="190"/>
         <Region HBox.hgrow="ALWAYS"/>
         <Button text="Refresh" styleClass="button-secondary" onAction="#onRefresh"/>
         <Button fx:id="newButton" text="New quotation" styleClass="button-primary" onAction="#onNew"/>

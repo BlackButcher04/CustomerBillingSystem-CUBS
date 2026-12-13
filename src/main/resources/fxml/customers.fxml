@@ -21,9 +21,6 @@
            text="Only the customer name is required; the rest is optional. Customers are deactivated, never deleted, so documents that refer to them keep reading correctly."/>
 
     <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">
-        <TextField fx:id="searchField" promptText="Search name, phone or attention"
-                   prefWidth="320" onAction="#onRefresh"/>
-        <ComboBox fx:id="statusFilter" prefWidth="150"/>
         <Region HBox.hgrow="ALWAYS"/>
         <Button text="Refresh" styleClass="button-secondary" onAction="#onRefresh"/>
         <Button fx:id="addButton" text="New customer" styleClass="button-primary" onAction="#onNew"/>

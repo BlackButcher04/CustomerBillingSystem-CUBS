@@ -30,9 +30,6 @@ import java.util.List;
 public class QuotationController {
 
     private static final String ALL_STATUSES = "All statuses";
-
-    @FXML private TextField searchField;
-    @FXML private ComboBox<String> statusFilter;
     @FXML private TableView<Quotation> table;
     @FXML private TableColumn<Quotation, String> colNumber;
     @FXML private TableColumn<Quotation, String> colDate;
@@ -71,16 +68,6 @@ public class QuotationController {
         colTotal.setCellValueFactory(cell -> new SimpleStringProperty(
                 Formats.amount(cell.getValue().getTotalAmount())));
         colStatus.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getStatus().label()));
-
-        statusFilter.setItems(FXCollections.observableArrayList(
-                ALL_STATUSES,
-                SalesDocumentStatus.QUOTATION.name(),
-                SalesDocumentStatus.PARTIALLY_TRANSFERRED.name(),
-                SalesDocumentStatus.TRANSFERRED.name()));
-        statusFilter.setValue(ALL_STATUSES);
-        statusFilter.setConverter(EnumLabels.forName(name -> SalesDocumentStatus.valueOf(name).label()));
-        statusFilter.valueProperty().addListener((observable, previous, next) -> refresh());
-
         table.getSelectionModel().selectedItemProperty()
                 .addListener((observable, previous, next) -> updateActions());
         table.setRowFactory(view -> {
@@ -103,11 +90,7 @@ public class QuotationController {
     }
 
     private void refresh() {
-        SalesDocumentStatus status = ALL_STATUSES.equals(statusFilter.getValue()) || statusFilter.getValue() == null
-                ? null
-                : SalesDocumentStatus.valueOf(statusFilter.getValue());
-
-        List<Quotation> found = quotationService.search(searchField.getText(), status, false);
+        List<Quotation> found = quotationService.search(null, null, false);
         TableFilters.setItems(table, found);
         countLabel.setText(found.size() + (found.size() == 1 ? " quotation" : " quotations"));
         updateActions();

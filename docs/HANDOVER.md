@@ -12,7 +12,7 @@ Workspace: `E:\Project\Billing System` · Remote: `BlackButcher04/CustomerBillin
 
 | Item | Value |
 |---|---|
-| Version | **0.9.54** in source; **0.9.53** is the released build |
+| Version | **0.9.55** in source; **0.9.54** is the released build |
 | Tag | `v0.9.51` (documentation only, no release) and `v0.9.50` |
 | Released | GitHub release `v0.9.50` — installer, portable zip, SHA256SUMS; digests verified server-side |
 | Built here | `dist\CUBS\CUBS.exe` (app-image); installer staged in `%LOCALAPPDATA%\CUBS-build`; installed copy is 0.9.50 |

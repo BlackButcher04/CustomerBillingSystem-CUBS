@@ -27,9 +27,6 @@ import java.util.List;
 public class CashSaleController {
 
     private static final String ALL_STATUSES = "All statuses";
-
-    @FXML private TextField searchField;
-    @FXML private ComboBox<String> statusFilter;
     @FXML private TableView<CashSale> table;
     @FXML private TableColumn<CashSale, String> colNumber;
     @FXML private TableColumn<CashSale, String> colDate;
@@ -64,16 +61,6 @@ public class CashSaleController {
         colOutstanding.setCellValueFactory(cell -> new SimpleStringProperty(
                 Formats.amount(cell.getValue().getOutstandingAmount())));
         colStatus.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getStatus().label()));
-
-        statusFilter.setItems(FXCollections.observableArrayList(
-                ALL_STATUSES,
-                SalesDocumentStatus.CASH_SALES.name(),
-                SalesDocumentStatus.PARTIALLY_PAID.name(),
-                SalesDocumentStatus.PAID.name()));
-        statusFilter.setValue(ALL_STATUSES);
-        statusFilter.setConverter(EnumLabels.forName(name -> SalesDocumentStatus.valueOf(name).label()));
-        statusFilter.valueProperty().addListener((observable, previous, next) -> refresh());
-
         table.getSelectionModel().selectedItemProperty()
                 .addListener((observable, previous, next) -> updateActions());
         table.setRowFactory(view -> {
@@ -96,11 +83,7 @@ public class CashSaleController {
     }
 
     private void refresh() {
-        SalesDocumentStatus status = ALL_STATUSES.equals(statusFilter.getValue()) || statusFilter.getValue() == null
-                ? null
-                : SalesDocumentStatus.valueOf(statusFilter.getValue());
-
-        List<CashSale> found = cashSaleService.search(searchField.getText(), status, false);
+        List<CashSale> found = cashSaleService.search(null, null, false);
         TableFilters.setItems(table, found);
         countLabel.setText(found.size() + (found.size() == 1 ? " cash sale" : " cash sales"));
         updateActions();

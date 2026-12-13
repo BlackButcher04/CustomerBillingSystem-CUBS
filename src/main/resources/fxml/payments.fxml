@@ -20,8 +20,6 @@
            text="A payment knocks off the bills it was applied to. Open one to print its receipt, or to delete it and reverse the amount."/>
 
     <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">
-        <TextField fx:id="searchField" promptText="Search number or customer"
-                   prefWidth="320" onAction="#onRefresh"/>
         <Region HBox.hgrow="ALWAYS"/>
         <Button text="Refresh" styleClass="button-secondary" onAction="#onRefresh"/>
         <Button fx:id="newButton" text="New payment" styleClass="button-primary" onAction="#onNew"/>

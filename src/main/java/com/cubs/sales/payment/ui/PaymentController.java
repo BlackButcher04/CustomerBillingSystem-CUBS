@@ -22,8 +22,6 @@ import java.util.List;
 /** CUBS_05 Knockoff Payment: the list page. The knock-off grid lives on the form. */
 @Component
 public class PaymentController {
-
-    @FXML private TextField searchField;
     @FXML private TableView<Payment> table;
     @FXML private TableColumn<Payment, String> colNumber;
     @FXML private TableColumn<Payment, String> colDate;
@@ -79,7 +77,7 @@ public class PaymentController {
     }
 
     private void refresh() {
-        List<Payment> found = paymentService.search(searchField.getText(), null, null);
+        List<Payment> found = paymentService.search(null, null, null);
         TableFilters.setItems(table, found);
         countLabel.setText(found.size() + (found.size() == 1 ? " payment" : " payments"));
         updateActions();
