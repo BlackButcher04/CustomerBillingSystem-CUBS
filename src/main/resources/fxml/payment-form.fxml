@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
@@ -102,6 +103,11 @@
                     <TextField fx:id="numberField" text="Next: PM-" disable="true"/>
                     <Label text="Date" styleClass="field-label"/>
                     <DatePicker fx:id="dateField" maxWidth="9999"/>
+                    <!-- Ticking this reverses the knock-offs: the money never arrived, so those
+                         bills owe again and a new payment is recorded when the cheque clears. -->
+                    <CheckBox fx:id="bouncedField" text="Bounced cheque" onAction="#onToggleBounced"/>
+                    <Label text="Bounced on" styleClass="field-label"/>
+                    <DatePicker fx:id="bouncedOnField" maxWidth="9999" disable="true"/>
                 </VBox>
 
                 <VBox styleClass="card" spacing="6">

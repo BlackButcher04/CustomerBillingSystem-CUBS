@@ -333,3 +333,19 @@ Creating the bill only after the tender dialog could not work, because a payment
 a bill that exists.
 
 
+
+## V17 - a cheque that bounced
+
+**Departure:** the ERD has no concept of a failed payment. V16 recorded the cheque number; nothing
+recorded that the cheque never cleared.
+
+**Change:** `payment.is_bounced` and `payment.bounced_on`. Marking a payment bounced reverses its
+knock-offs exactly as deleting it would - each bill's outstanding is restored and its status returns
+to `CASH_SALES` or `PARTIALLY_PAID` - but the payment stays on the register, marked, because the
+cheque did exist and failed. A new payment is recorded when the money arrives.
+
+**Refused:** un-bouncing. Re-applying the old payment after those bills had been paid again would
+count the same money twice, so the checkbox only goes one way.
+
+**Migration:** `V17__payment_bounced_cheque.sql`, additive and defaulted; every payment already
+stored is not bounced.

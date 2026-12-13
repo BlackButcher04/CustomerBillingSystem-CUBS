@@ -80,6 +80,16 @@ public class Payment {
     @Column(name = "cheque_number", length = 50)
     private String chequeNumber;
 
+    /**
+     * True when that cheque bounced. The knock-offs are reversed at that moment, so the bills go
+     * back to owing; see {@code docs/schema/deviations.md} under V17.
+     */
+    @Column(name = "is_bounced", nullable = false)
+    private boolean bounced;
+
+    @Column(name = "bounced_on")
+    private LocalDate bouncedOn;
+
     @Column(name = "created_by", nullable = false)
     private Integer createdBy;
 
@@ -203,6 +213,22 @@ public class Payment {
 
     public void setChequeNumber(String chequeNumber) {
         this.chequeNumber = chequeNumber;
+    }
+
+    public boolean isBounced() {
+        return bounced;
+    }
+
+    public void setBounced(boolean bounced) {
+        this.bounced = bounced;
+    }
+
+    public LocalDate getBouncedOn() {
+        return bouncedOn;
+    }
+
+    public void setBouncedOn(LocalDate bouncedOn) {
+        this.bouncedOn = bouncedOn;
     }
 
     public Integer getCreatedBy() {

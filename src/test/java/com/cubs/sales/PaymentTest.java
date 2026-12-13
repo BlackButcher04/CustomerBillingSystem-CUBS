@@ -265,6 +265,45 @@ class PaymentTest {
     // ------------------------------------------------------------------ reversal
 
     @Test
+    @DisplayName("A bounced cheque puts the bills it paid back into arrears")
+    void bouncedChequeReturnsTheBills() {
+        CashSale bill = bill(LocalDate.now(clock), "100.00");
+        Payment payment = paymentService.create(form("100.00"), List.of(bill.getDocumentId()));
+
+        // The bill is settled while the cheque is believed good.
+        assertThat(cashSaleService.load(bill.getDocumentId()).getOutstandingAmount())
+                .isEqualByComparingTo("0.00");
+
+        paymentService.bounce(payment.getPaymentId(), LocalDate.now(clock));
+
+        CashSale reloaded = cashSaleService.load(bill.getDocumentId());
+        assertThat(reloaded.getOutstandingAmount()).isEqualByComparingTo("100.00");
+        assertThat(reloaded.getStatus()).isEqualTo(SalesDocumentStatus.CASH_SALES);
+
+        Payment bounced = paymentService.load(payment.getPaymentId());
+        assertThat(bounced.isBounced()).isTrue();
+        assertThat(bounced.getBouncedOn()).isEqualTo(LocalDate.now(clock));
+        // The payment is still on the register: the cheque existed and failed.
+        assertThat(paymentService.search(null, null, null))
+                .anyMatch(found -> found.getPaymentId().equals(payment.getPaymentId()));
+    }
+
+    @Test
+    @DisplayName("A cheque can only bounce once")
+    void bounceIsOneWay() {
+        CashSale bill = bill(LocalDate.now(clock), "100.00");
+        Payment payment = paymentService.create(form("100.00"), List.of(bill.getDocumentId()));
+        paymentService.bounce(payment.getPaymentId(), LocalDate.now(clock));
+
+        assertThatThrownBy(() -> paymentService.bounce(payment.getPaymentId(), LocalDate.now(clock)))
+                .isInstanceOf(com.cubs.core.error.CubsException.class);
+
+        // And the bill was not counted twice.
+        assertThat(cashSaleService.load(bill.getDocumentId()).getOutstandingAmount())
+                .isEqualByComparingTo("100.00");
+    }
+
+    @Test
     @DisplayName("A-2: deleting a payment restores the bill and its status")
     void deleteReverses() {
         CashSale bill = bill(LocalDate.now(clock), "100.00");

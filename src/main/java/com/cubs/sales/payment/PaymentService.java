@@ -211,6 +211,46 @@ public class PaymentService {
                 .newValues("is_deleted=true"));
     }
 
+    /**
+     * Marks a cheque payment as bounced and puts the bills it knocked off back into arrears.
+     *
+     * <p>The money never arrived, so the allocation is reversed exactly as a delete reverses it —
+     * the bills return to {@code CASH_SALES} with their outstanding restored, and a new payment is
+     * recorded when the cheque clears. There is deliberately no un-bounce: re-applying the old
+     * payment after a re-payment would count the same money twice.</p>
+     */
+    @Transactional
+    public Payment bounce(Integer paymentId, LocalDate bouncedOn) {
+        Payment payment = load(paymentId);
+        if (payment.isDeleted()) {
+            throw new CubsException(ErrorCode.PAYMENT_IN_USE,
+                    "A deleted payment cannot be marked as bounced.");
+        }
+        if (payment.isBounced()) {
+            throw new CubsException(ErrorCode.PAYMENT_IN_USE,
+                    "This payment is already marked as a bounced cheque.");
+        }
+
+        LocalDate on = bouncedOn == null ? LocalDate.now(clock) : bouncedOn;
+
+        // The same reversal a delete performs: the bills owe the money again.
+        reverse(payment);
+
+        payment.setBounced(true);
+        payment.setBouncedOn(on);
+        payment.setUpdatedAt(LocalDateTime.now(clock));
+        payments.save(payment);
+
+        audit.record(AuditEvent.of(ModuleCode.PAYMENT, AuditAction.DOCUMENT_UPDATED)
+                .description("Cheque " + blankToDefault(payment.getChequeNumber(), payment.getDocumentNumber())
+                        + " bounced on " + on + "; the bills it paid are outstanding again")
+                .document(DocumentType.PAYMENT.name(), paymentId, payment.getDocumentNumber())
+                .oldValues("is_bounced=false")
+                .newValues("is_bounced=true, bounced_on=" + on));
+
+        return payment;
+    }
+
     // ------------------------------------------------------------------ allocation
 
     /**

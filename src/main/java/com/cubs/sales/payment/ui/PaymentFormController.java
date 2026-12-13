@@ -98,6 +98,9 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     @FXML private ComboBox<Customer> customerField;
     @FXML private ComboBox<PaymentType> typeField;
     @FXML private DatePicker dateField;
+    /** Records a bounced cheque. One-way: the remedy is a new payment, not an undo. */
+    @FXML private javafx.scene.control.CheckBox bouncedField;
+    @FXML private DatePicker bouncedOnField;
     @FXML private Label nextNumberLabel;
     @FXML private TextField numberField;
     @FXML private TextField descriptionField;
@@ -245,6 +248,7 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         depositValue.setText("-");
         billTable.setDisable(false);
         billTable.setItems(FXCollections.observableArrayList());
+        showBounceState(null);
         updateSelectedOutstanding();
         hideAlert();
         updateActions();
@@ -295,6 +299,7 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         customerField.setValue(payment.getCustomer());
         typeField.setValue(payment.getPaymentType());
         dateField.setValue(payment.getPaymentDate());
+        showBounceState(payment);
         descriptionField.setText(payment.getDescription());
         if (chequeField != null) {
             chequeField.setText(payment.getChequeNumber() == null ? "" : payment.getChequeNumber());
@@ -315,8 +320,65 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
         applyMode();
     }
 
-    private void reloadCustomers() {
-        customerField.setItems(FXCollections.observableArrayList(customerService.active()));
+    /**
+     * Reflects the payment's bounce state on the form.
+     *
+     * <p>A bounced cheque is final: the checkbox is shown ticked and disabled, because re-applying
+     * the payment after the bills have been re-paid would count the same money twice. The remedy
+     * is to record a new payment when the cheque clears.</p>
+     */
+    private void showBounceState(Payment payment) {
+        if (bouncedField == null || bouncedOnField == null) {
+            return;
+        }
+        boolean bounced = payment != null && payment.isBounced();
+        bouncedField.setSelected(bounced);
+        bouncedField.setDisable(payment == null || bounced || payment.getPaymentId() == null);
+        bouncedOnField.setValue(bounced ? payment.getBouncedOn() : null);
+        bouncedOnField.setDisable(bounced);
+    }
+
+    @FXML
+    private void onToggleBounced() {
+        if (bouncedField == null) {
+            return;
+        }
+        if (editing == null || editing.getPaymentId() == null) {
+            bouncedField.setSelected(false);
+            return;
+        }
+        if (!bouncedField.isSelected()) {
+            // One-way on purpose: see showBounceState.
+            bouncedField.setSelected(true);
+            showAlert("A bounced cheque cannot be un-bounced. Record a new payment when it clears.");
+            return;
+        }
+
+        java.time.LocalDate on = bouncedOnField.getValue() == null
+                ? java.time.LocalDate.now()
+                : bouncedOnField.getValue();
+
+        if (!com.cubs.core.ui.Dialogs.confirm(owner(), "Bounced cheque",
+                "Mark payment " + editing.getDocumentNumber() + " as a bounced cheque?\n\n"
+                        + "The bills it paid return to the outstanding list and need a new payment.")) {
+            bouncedField.setSelected(false);
+            return;
+        }
+
+        try {
+            paymentService.bounce(editing.getPaymentId(), on);
+            startEdit(paymentService.load(editing.getPaymentId()));
+            showAlert("Marked as bounced. The bills it paid are outstanding again.");
+        } catch (com.cubs.core.error.CubsException refusal) {
+            bouncedField.setSelected(false);
+            showAlert(errors.describe(refusal));
+        } catch (RuntimeException unexpected) {
+            bouncedField.setSelected(false);
+            showAlert(errors.text("error.unexpected"));
+        }
+    }
+
+    private void reloadCustomers() {        customerField.setItems(FXCollections.observableArrayList(customerService.active()));
     }
 
     private void loadBills() {
