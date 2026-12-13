@@ -92,9 +92,10 @@
                 
 
 
+            <!-- Only the Document card below is frozen while viewing; the totals stay readable. -->
             <VBox spacing="16" prefWidth="280" minWidth="280">
 
-                <VBox styleClass="card" spacing="4">
+                <VBox fx:id="documentCard" styleClass="card" spacing="4">
                     <Label text="Document" styleClass="card-title"/>
                     <Label text="Document number" styleClass="field-label"/>
                     <TextField fx:id="numberField" promptText="Generated if left empty"/>

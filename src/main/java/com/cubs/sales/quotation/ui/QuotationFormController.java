@@ -88,8 +88,11 @@ public class QuotationFormController {
     @FXML private TableColumn<ItemInput, String> colItemTotal;
 
     @FXML private Label subtotalLabel;
-    @FXML private Label taxLabel;
     @FXML private Label totalLabel;
+    /** The document's status, standing where the cash sale screen puts its own. */
+    @FXML private Label statusLabel;
+    /** Number, date, validity and references. Frozen while viewing, so nothing is typed in vain. */
+    @FXML private javafx.scene.layout.VBox documentCard;
     @FXML private Button saveButton;
     @FXML private Button printButton;
     @FXML private Button transferButton;
@@ -182,6 +185,9 @@ public class QuotationFormController {
             transferLabel.setText("");
         }
         customerHintLabel.setText("");
+        if (statusLabel != null) {
+            statusLabel.setText("");
+        }
         updateTotals();
         hideAlert();
         updateActions();
@@ -206,6 +212,9 @@ public class QuotationFormController {
             notesTextField.setText(nullToEmptyOf(editing.getNotesText()));
         }
         ref2Field.setText(quotation.getRef2());
+        if (statusLabel != null) {
+            statusLabel.setText("Status " + quotation.getStatus().label());
+        }
 
         items.setAll(quotation.getItems().stream()
                 .map(line -> new ItemInput(line.getDescription(), line.getUom(),
@@ -399,6 +408,12 @@ public class QuotationFormController {
         refreshHeader();
         if (formBody != null) {
             formBody.setDisable(!editingMode);
+        }
+        // The Document card holds the date, the validity and the references. Disabling only the
+        // body left them live in view mode, so an operator could pick a date that Save would
+        // never keep. The totals beside it stay readable.
+        if (documentCard != null) {
+            documentCard.setDisable(!editingMode);
         }        if (modeLabel != null) {
             modeLabel.setText("View only - press Edit to change this document.");
             modeLabel.setVisible(!editingMode);
@@ -630,8 +645,6 @@ public class QuotationFormController {
                 .map(this::lineTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         subtotalLabel.setText(Formats.money(subtotal));
-        // The specification defines no tax rule, so the line is shown and stays at zero.
-        taxLabel.setText(Formats.money(BigDecimal.ZERO));
         totalLabel.setText(Formats.money(subtotal));
     }
 

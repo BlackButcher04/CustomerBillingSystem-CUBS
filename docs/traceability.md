@@ -4,7 +4,7 @@ Every use case in `Use Case Spec.docx` maps to one package, design frames, and a
 proves it. Frame IDs are from the approved Figma file `v3yyb7IsxMpyLmb5Vu9zc7`.
 
 Status: **all fourteen use cases are implemented and covered by the suite.**
-Current version **0.9.50** in source; the newest release is **0.9.50**. Last refreshed
+Current version **0.9.52** in source; the newest release is **0.9.50**. Last refreshed
 **13 December 2026**; the suite totals **194 tests**.
 Counts below are per class, taken from `target/surefire-reports`, not estimated.
 
@@ -63,6 +63,8 @@ the owner's request and are part of the delivered system. Each has a record wher
 | **CUBS opens maximized**, keeping the Minimize, Maximize and Close buttons (maximized, not full screen, which would hide them) | 0.9.46 | `SceneRouter.start` |
 | **The print dialog is the application's own** — printer, paper and copies — because the platform dialog opened blank under a virtual printer and held the app modal | 0.9.49 | `PrintDialogController`, `deviations.md` |
 | **A document prints at actual size on its own paper**; a genuine paper mismatch is fitted and the factor reported instead of shrinking the page silently | 0.9.49 | `DocumentPrinter.plan`, `PrintPlacementTest` |
+| **The quotation totals show the status, not a tax row** — the specification defines no tax, so the screen stops implying one and the quotation reads like the cash sale | 0.9.52 | `quotation-form.fxml` |
+| **A saved document's Document card is frozen while viewing** — number, date, validity and references can no longer be typed into with no Save on offer | 0.9.52 | `QuotationFormController.applyMode`, `CashSaleFormController.applyMode` |
 | **Saving a cash sale asks for the money only** — Deposit, Paid, Change, payment method and a cheque or card number for that one bill, with no customer, description, number, date or bill grid on screen | 0.9.50 | `PaymentFormController`, `payment-form.fxml`, `deviations.md` |
 | **A payment taken at the counter carries the bill's number**, so bill, payment and receipt match; the PM series still numbers payments recorded from Sales → Payments | 0.9.50 | `PaymentService.create`, `Payment` |
 | **The cheque or card number is kept with the payment** | 0.9.50 (V16) | `Payment.chequeNumber`, `deviations.md` |

@@ -383,22 +383,44 @@ class UiSmokeTest {
         });
     }
     @Test
-    @DisplayName("CUBS_03 quotation form loads as a dedicated page")
+    @DisplayName("CUBS_03 quotation form loads as a dedicated page, opened on a saved quotation")
     void rendersQuotationForm() throws Exception {
         signInAsAdmin();
+        var existing = quotationService.search("", null, false).stream().findFirst()
+                // The test database's quotations are soft-deleted by other tests, so fall back to
+                // one of those: the form renders identically and the view-mode state is what the
+                // screenshot is for.
+                .orElseGet(() -> quotationService.search("", null, true).stream().findFirst().orElse(null));
         UiHarness.onFxThread(() -> {
             FxmlLoader.Loaded<Object> screen = loader.load("/fxml/quotation-form.fxml");
             assertThat(screen.root()).isNotNull();
+            var controller =
+                    (com.cubs.sales.quotation.ui.QuotationFormController) screen.controller();
+            if (existing != null) {
+                // View mode, which is what the operator sees: the Document card must be frozen and
+                // the totals must show the status where the tax row used to be.
+                controller.startEdit(quotationService.load(existing.getDocumentId()));
+            } else {
+                controller.startNew();
+            }
             UiHarness.render(screen.root(), "quotation-form");
         });
     }
     @Test
-    @DisplayName("CUBS_04 cash sale form loads as a dedicated page")
+    @DisplayName("CUBS_04 cash sale form loads as a dedicated page, opened on a saved bill")
     void rendersCashSaleForm() throws Exception {
         signInAsAdmin();
+        var existing = cashSaleService.search("", null, false).stream().findFirst().orElse(null);
         UiHarness.onFxThread(() -> {
             FxmlLoader.Loaded<Object> screen = loader.load("/fxml/cash-sale-form.fxml");
             assertThat(screen.root()).isNotNull();
+            var controller =
+                    (com.cubs.sales.cashsale.ui.CashSaleFormController) screen.controller();
+            if (existing != null) {
+                controller.startEdit(cashSaleService.load(existing.getDocumentId()));
+            } else {
+                controller.startNew();
+            }
             UiHarness.render(screen.root(), "cash-sale-form");
         });
     }

@@ -83,6 +83,8 @@ public class CashSaleFormController {
     @FXML private Label totalLabel;
     @FXML private Label outstandingLabel;
     @FXML private Label statusLabel;
+    /** The Document card: number, date and references. Frozen while viewing. */
+    @FXML private javafx.scene.layout.VBox documentCard;
     @FXML private Button saveButton;
     @FXML private Button printButton;
     @FXML private Button deleteButton;
@@ -419,6 +421,12 @@ public class CashSaleFormController {
             modeLabel.setText("View only - press Edit to change this document.");
             modeLabel.setVisible(!editingMode);
             modeLabel.setManaged(!editingMode);
+        }
+        // The date lives in the Document card, outside formBody, so it stayed choosable in view
+        // mode and the change was silently dropped when Save was not on offer. The totals beside
+        // it stay readable.
+        if (documentCard != null) {
+            documentCard.setDisable(!editingMode);
         }
         baseline = snapshot();
         // the sidebar must not take the operator away from a half-written document
