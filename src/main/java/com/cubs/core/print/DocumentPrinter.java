@@ -171,7 +171,7 @@ public class DocumentPrinter {
 
             // The paper is asked for by size, not inherited from whatever the printer was set to.
             PageLayout layout = target != null
-                    ? target.createPageLayout(paper, orientation, Printer.MarginType.DEFAULT)
+                    ? target.createPageLayout(paper, orientation, Printer.MarginType.HARDWARE_MINIMUM)
                     : job.getJobSettings().getPageLayout();
             job.getJobSettings().setPageLayout(layout);
             job.getJobSettings().setCopies(Math.max(1, choice.copies()));
@@ -190,6 +190,7 @@ public class DocumentPrinter {
                 ImageView view = new ImageView(image);
                 view.setFitWidth(documentWidth * plan.scale());
                 view.setFitHeight(documentHeight * plan.scale());
+                place(view, plan, layout.getLeftMargin(), layout.getTopMargin());
 
                 if (!job.printPage(layout, view)) {
                     job.cancelJob();
@@ -261,6 +262,12 @@ public class DocumentPrinter {
         }
         return plan(documentWidth, documentHeight, paperWidth, paperHeight,
                 layout.getPrintableWidth(), layout.getPrintableHeight());
+    }
+
+    static void place(ImageView view, Plan plan, double leftMargin, double topMargin) {
+        // JavaFX's print origin is the printable area's top-left, not the paper edge.
+        view.setX(plan.exact() ? -leftMargin : 0);
+        view.setY(plan.exact() ? -topMargin : 0);
     }
 
     /** The same arithmetic with plain numbers, so it can be tested without a printer. */

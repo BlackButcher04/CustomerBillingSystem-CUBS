@@ -34,6 +34,7 @@ import java.util.List;
 public class SimpleLayoutRenderer {
 
     private static final float MARGIN = 36f;
+    private static final float DOCUMENT_MARGIN = 10f * 72f / 25.4f;
     private static final Color RULE = new Color(0x33, 0x33, 0x33);
     private static final Color MUTED = new Color(0x55, 0x55, 0x55);
 
@@ -89,7 +90,7 @@ public class SimpleLayoutRenderer {
         if (landscape) {
             page = page.rotate();
         }
-        Document document = new Document(page, MARGIN, MARGIN, MARGIN, MARGIN);
+        Document document = new Document(page, DOCUMENT_MARGIN, DOCUMENT_MARGIN, DOCUMENT_MARGIN, MARGIN);
         try {
             PdfWriter.getInstance(document, Files.newOutputStream(target));
             document.open();

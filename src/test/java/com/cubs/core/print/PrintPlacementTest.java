@@ -1,5 +1,6 @@
 package com.cubs.core.print;
 
+import javafx.scene.image.ImageView;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -76,6 +77,32 @@ class PrintPlacementTest {
 
         assertThat(plan.exact()).isFalse();
         assertThat(plan.scale()).isEqualTo(1.0);
+    }
+
+    @Test
+    @DisplayName("Matching paper aligns the PDF to the paper edge despite asymmetric hardware margins")
+    void matchingPaperOffsetsPrintableOrigin() {
+        var plan = DocumentPrinter.plan(A4_WIDTH, A4_HEIGHT, A4_WIDTH, A4_HEIGHT,
+                A4_WIDTH - 30, A4_HEIGHT - 40);
+        var view = new ImageView();
+
+        DocumentPrinter.place(view, plan, 12, 17);
+
+        assertThat(view.getX()).isEqualTo(-12);
+        assertThat(view.getY()).isEqualTo(-17);
+    }
+
+    @Test
+    @DisplayName("A mismatched page stays inside the printable area")
+    void mismatchedPaperStartsAtPrintableOrigin() {
+        var plan = DocumentPrinter.plan(A4_WIDTH, A4_HEIGHT, LETTER_WIDTH, LETTER_HEIGHT,
+                LETTER_WIDTH - 20, LETTER_HEIGHT - 30);
+        var view = new ImageView();
+
+        DocumentPrinter.place(view, plan, 8, 11);
+
+        assertThat(view.getX()).isZero();
+        assertThat(view.getY()).isZero();
     }
 
     @Test

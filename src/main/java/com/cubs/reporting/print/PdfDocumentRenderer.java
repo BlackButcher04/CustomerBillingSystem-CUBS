@@ -69,8 +69,13 @@ public class PdfDocumentRenderer {
 
     /** Writes the PDF and returns the number of pages produced. */
     public int render(PrintRequest request, Path target) throws IOException {
+        return render(request, target, false);
+    }
+
+    public int render(PrintRequest request, Path target, boolean documentMargins) throws IOException {
         Rectangle page = pageSize(request.paper());
-        Document document = new Document(page, MARGIN, MARGIN, MARGIN, MARGIN);
+        float edgeMargin = documentMargins ? 10 * MM : MARGIN;
+        Document document = new Document(page, edgeMargin, edgeMargin, edgeMargin, MARGIN);
 
         try (OutputStream out = Files.newOutputStream(target)) {
             PdfWriter.getInstance(document, out);

@@ -325,7 +325,7 @@ public class DocumentPrintService {
         PdfDocumentRenderer.PrintRequest request = documentRequest(quotation, ReportTemplateKey.QUOTATION);
         return snapshot
                 ? print(ReportTemplateKey.QUOTATION, request, documentId, null, target)
-                : renderOnly(request, target);
+                : renderDocumentOnly(request, target);
     }
 
     @Transactional
@@ -353,7 +353,7 @@ public class DocumentPrintService {
         PdfDocumentRenderer.PrintRequest request = documentRequest(sale, ReportTemplateKey.CASH_SALE);
         return snapshot
                 ? print(ReportTemplateKey.CASH_SALE, request, documentId, null, target)
-                : renderOnly(request, target);
+                : renderDocumentOnly(request, target);
     }
 
     @Transactional
@@ -419,7 +419,7 @@ public class DocumentPrintService {
 
         return snapshot
                 ? print(ReportTemplateKey.PAYMENT_RECEIPT, request, null, paymentId, target)
-                : renderOnly(request, target);
+                : renderDocumentOnly(request, target);
     }
 
     /** The Sales History report: one table, every printed field is a column. */
@@ -608,12 +608,18 @@ public class DocumentPrintService {
         return target;
     }
 
+    private Path renderDocumentOnly(PdfDocumentRenderer.PrintRequest request, Path target) throws IOException {
+        renderer.render(request, target, true);
+        return target;
+    }
+
     private Path tempPdf() throws IOException {
         return java.nio.file.Files.createTempFile("cubs-preview-", ".pdf");
     }
     private Path print(ReportTemplateKey key, PdfDocumentRenderer.PrintRequest request,
                        Integer documentId, Integer paymentId, Path target) throws IOException {
-        int pages = renderer.render(request, target);
+        int pages = renderer.render(request, target, key == ReportTemplateKey.QUOTATION
+                || key == ReportTemplateKey.CASH_SALE || key == ReportTemplateKey.PAYMENT_RECEIPT);
         recordSnapshot(key, request, documentId, paymentId, target, pages);
         return target;
     }
@@ -763,7 +769,7 @@ public class DocumentPrintService {
             case SALES_HISTORY -> historyRequest(
                     history.search(com.cubs.reporting.history.SalesHistoryFilter.none()));
         };
-        renderer.render(request, target);
+        renderer.render(request, target, key == ReportTemplateKey.QUOTATION || key == ReportTemplateKey.CASH_SALE);
         return target;
     }
     /** Exposed for the CUBS_14 preview, which renders the layout without recording a print. */
