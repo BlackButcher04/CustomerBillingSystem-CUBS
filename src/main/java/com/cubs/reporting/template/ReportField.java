@@ -68,6 +68,8 @@ public record ReportField(String key, String label, int widthMm, boolean require
                     required("documentNumber", "Document no.", 34),
                     ReportField.of("date", "Date", 20),
                     required("customer", "Customer", 46),
+                    ReportField.of("ref1", "Ref 1", 26),
+                    ReportField.of("ref2", "Ref 2", 26),
                     ReportField.of("type", "Type", 22),
                     ReportField.of("description", "Description", 50),
                     required("total", "Total", 26),

@@ -18,6 +18,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The customer register — use case CUBS_02.
@@ -31,6 +32,7 @@ import java.util.List;
 public class CustomerService {
 
     public record Form(
+            String customerCode,
             String customerName,
             String registrationNo,
             String phone,
@@ -38,16 +40,25 @@ public class CustomerService {
             String address,
             String billingAddress,
             String attention) {
+
+        /** The original seven-field form: the code is generated when it is left blank. */
+        public Form(String customerName, String registrationNo, String phone, String email,
+                    String address, String billingAddress, String attention) {
+            this(null, customerName, registrationNo, phone, email, address, billingAddress,
+                    attention);
+        }
     }
 
     private final CustomerRepository repository;
+    private final CustomerCodeService codes;
     private final AuditService audit;
     private final SessionContext session;
     private final Clock clock;
 
-    public CustomerService(CustomerRepository repository, AuditService audit,
-                           SessionContext session, Clock clock) {
+    public CustomerService(CustomerRepository repository, CustomerCodeService codes,
+                           AuditService audit, SessionContext session, Clock clock) {
         this.repository = repository;
+        this.codes = codes;
         this.audit = audit;
         this.session = session;
         this.clock = clock;
@@ -61,6 +72,7 @@ public class CustomerService {
                 String pattern = "%" + text.trim().toLowerCase() + "%";
                 conditions.add(cb.or(
                         cb.like(cb.lower(root.get("customerName")), pattern),
+                        cb.like(cb.lower(root.get("customerCode")), pattern),
                         cb.like(cb.lower(root.get("phone")), pattern),
                         cb.like(cb.lower(root.get("attention")), pattern)));
             }
@@ -85,7 +97,15 @@ public class CustomerService {
         Form form = trim(rawForm);
         validate(form, null);
 
+        String customerCode = form.customerCode();
+        if (customerCode == null) {
+            customerCode = codes.nextCode(form.customerName());
+        } else if (repository.existsByCustomerCodeIgnoreCase(customerCode)) {
+            throw new CubsException(ErrorCode.CUSTOMER_CODE_DUPLICATE);
+        }
+
         Customer customer = new Customer();
+        customer.setCustomerCode(customerCode);
         apply(customer, form);
         customer.setStatus(RecordStatus.ACTIVE);
         customer.setCreatedAt(LocalDateTime.now(clock));
@@ -94,7 +114,8 @@ public class CustomerService {
 
         audit.record(AuditEvent.of(ModuleCode.CUSTOMER, AuditAction.DOCUMENT_CREATED)
                 .description("Created customer '" + customer.getCustomerName() + "'")
-                .newValues("name=" + customer.getCustomerName() + ", phone=" + customer.getPhone()));
+                .newValues("code=" + customer.getCustomerCode()
+                        + ", name=" + customer.getCustomerName() + ", phone=" + customer.getPhone()));
 
         return customer;
     }
@@ -166,6 +187,10 @@ public class CustomerService {
             throw new CubsException(ErrorCode.CUSTOMER_INCOMPLETE,
                     "The customer name shall not exceed 100 characters.");
         }
+        if (form.customerCode() != null && form.customerCode().length() > 30) {
+            throw new CubsException(ErrorCode.CUSTOMER_CODE_INVALID,
+                    "The customer code shall not exceed 30 characters.");
+        }
         if (!isBlank(form.phone()) && !form.phone().matches("\\d{8,15}")) {
             throw new CubsException(ErrorCode.CUSTOMER_INCOMPLETE,
                     "The customer phone shall accept between 8 and 15 digits.");
@@ -184,7 +209,9 @@ public class CustomerService {
     }
 
     private static Form trim(Form form) {
+        String code = trimToNull(form.customerCode());
         return new Form(
+                code == null ? null : code.toUpperCase(Locale.ROOT),
                 trimToNull(form.customerName()),
                 trimToNull(form.registrationNo()),
                 trimToNull(form.phone()),

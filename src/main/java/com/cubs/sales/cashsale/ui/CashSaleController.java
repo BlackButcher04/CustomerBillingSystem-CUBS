@@ -31,6 +31,8 @@ public class CashSaleController {
     @FXML private TableColumn<CashSale, String> colNumber;
     @FXML private TableColumn<CashSale, String> colDate;
     @FXML private TableColumn<CashSale, String> colCustomer;
+    @FXML private TableColumn<CashSale, String> colRef1;
+    @FXML private TableColumn<CashSale, String> colRef2;
     @FXML private TableColumn<CashSale, String> colTotal;
     @FXML private TableColumn<CashSale, String> colOutstanding;
     @FXML private TableColumn<CashSale, String> colStatus;
@@ -56,6 +58,10 @@ public class CashSaleController {
                 Formats.date(cell.getValue().getDocumentDate())));
         colCustomer.setCellValueFactory(cell -> new SimpleStringProperty(
                 cell.getValue().displayCustomerName()));
+        colRef1.setCellValueFactory(cell -> new SimpleStringProperty(
+                text(cell.getValue().getRef1())));
+        colRef2.setCellValueFactory(cell -> new SimpleStringProperty(
+                text(cell.getValue().getRef2())));
         colTotal.setCellValueFactory(cell -> new SimpleStringProperty(
                 Formats.amount(cell.getValue().getTotalAmount())));
         colOutstanding.setCellValueFactory(cell -> new SimpleStringProperty(
@@ -110,5 +116,9 @@ public class CashSaleController {
 
     private void updateActions() {
         openButton.setDisable(table.getSelectionModel().getSelectedItem() == null);
+    }
+
+    private static String text(String value) {
+        return value == null ? "" : value;
     }
 }

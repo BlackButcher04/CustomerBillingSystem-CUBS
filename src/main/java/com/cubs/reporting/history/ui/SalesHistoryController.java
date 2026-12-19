@@ -15,6 +15,7 @@ import com.cubs.reporting.history.SalesHistoryFilter;
 import com.cubs.reporting.history.SalesHistoryRow;
 import com.cubs.reporting.history.SalesHistoryService;
 import com.cubs.sales.document.SalesDocumentStatus;
+import com.cubs.sales.payment.Payment;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -54,6 +55,8 @@ public class SalesHistoryController {
     @FXML private TableColumn<SalesHistoryRow, String> colNumber;
     @FXML private TableColumn<SalesHistoryRow, String> colDate;
     @FXML private TableColumn<SalesHistoryRow, String> colCustomer;
+    @FXML private TableColumn<SalesHistoryRow, String> colRef1;
+    @FXML private TableColumn<SalesHistoryRow, String> colRef2;
     @FXML private TableColumn<SalesHistoryRow, String> colType;
     @FXML private TableColumn<SalesHistoryRow, String> colDescription;
     @FXML private TableColumn<SalesHistoryRow, String> colTotal;
@@ -127,8 +130,12 @@ public class SalesHistoryController {
         for (SalesDocumentStatus status : SalesDocumentStatus.values()) {
             statuses.add(status.name());
         }
+        statuses.add(Payment.STATUS_BOUNCED);
         statusField.setItems(FXCollections.observableArrayList(statuses));
-        statusField.setConverter(EnumLabels.forName(name -> SalesDocumentStatus.valueOf(name).label()));
+        statusField.setConverter(EnumLabels.forName(name ->
+                Payment.STATUS_BOUNCED.equals(name)
+                        ? Payment.STATUS_BOUNCED
+                        : SalesDocumentStatus.valueOf(name).label()));
     }
 
     private void search() {
@@ -245,12 +252,15 @@ public class SalesHistoryController {
 
         try {
             exporter.write(target.toPath(), "Sales history",
-                    List.of("Document number", "Date", "Customer", "Type", "Description", "Total", "Status"),
+                    List.of("Document number", "Date", "Customer", "Ref 1", "Ref 2",
+                            "Type", "Description", "Total", "Status"),
                     rows.stream()
                             .map(row -> List.<Object>of(
                                     row.documentNumber(),
                                     Formats.date(row.date()),
                                     row.customer(),
+                                    row.ref1(),
+                                    row.ref2(),
                                     row.type(),
                                     row.description(),
                                     row.total(),
@@ -270,6 +280,8 @@ public class SalesHistoryController {
         colNumber.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().documentNumber()));
         colDate.setCellValueFactory(cell -> new SimpleStringProperty(Formats.date(cell.getValue().date())));
         colCustomer.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().customer()));
+        colRef1.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().ref1()));
+        colRef2.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().ref2()));
         colType.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().type()));
         colDescription.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().description()));
         colTotal.setCellValueFactory(cell -> new SimpleStringProperty(Formats.amount(cell.getValue().total())));

@@ -34,6 +34,13 @@
 
                 <HBox spacing="12">
                     <VBox spacing="2" HBox.hgrow="ALWAYS">
+                        <Label text="Customer code" styleClass="field-label"/>
+                        <TextField fx:id="codeField" promptText="Leave blank to generate the next code automatically"/>
+                    </VBox>
+                </HBox>
+
+                <HBox spacing="12">
+                    <VBox spacing="2" HBox.hgrow="ALWAYS">
                         <Label text="Customer name  *" styleClass="field-label"/>
                         <TextField fx:id="nameField" promptText="At most 100 characters"/>
                     </VBox>
@@ -81,7 +88,7 @@
             <VBox styleClass="card" spacing="6">
                 <Label text="Applicable rules" styleClass="card-title"/>
                 <Label styleClass="hint" wrapText="true"
-                       text="Only the customer name is required. A customer is deactivated rather than deleted, so documents that refer to it keep reading correctly."/>
+                       text="Only the customer name is required. A code left blank is generated from the customer code format; a code typed in is used as entered and is kept when the customer is edited. A customer is deactivated rather than deleted, so documents that refer to it keep reading correctly."/>
             </VBox>
             </VBox>
         </HBox>

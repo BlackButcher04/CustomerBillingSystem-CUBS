@@ -12,11 +12,11 @@ Workspace: `E:\Project\Billing System` · Remote: `BlackButcher04/CustomerBillin
 
 | Item | Value |
 |---|---|
-| Version | **0.9.57** in source; **0.9.56** is the released build |
-| Tag | `v0.9.51` (documentation only, no release) and `v0.9.50` |
-| Released | GitHub release `v0.9.50` — installer, portable zip, SHA256SUMS; digests verified server-side |
-| Built here | `dist\CUBS\CUBS.exe` (app-image); installer staged in `%LOCALAPPDATA%\CUBS-build`; installed copy is 0.9.50 |
-| Tests | **194**, all passing |
+| Version | **0.9.60** in source and released; the customer code work (V19-V23) is released |
+| Tag | `v0.9.60` (latest), then `v0.9.59`, `v0.9.58` ... |
+| Released | `v0.9.60` - customer codes from an editable format, payment statuses and references on lists; `dist\` holds `CUBS-0.9.60.exe`, the portable zip and `SHA256SUMS.txt`; check the GitHub assets with `gh release view v0.9.60` |
+| Built here | `dist\CUBS\CUBS.exe` (app-image 0.9.60), `dist\CUBS-0.9.60.exe`, `dist\CUBS-0.9.60-portable.zip` |
+| Tests | **223**, all passing |
 
 Fourteen use cases (CUBS_01–CUBS_14) are implemented. `docs/traceability.md` maps each to its
 package, design frames, tests and screenshots.
@@ -24,8 +24,8 @@ package, design frames, tests and screenshots.
 ### What the product does
 
 Quotations → transfer → cash sales → payments (knock-off) → sales history, with users, access
-control, audit trail, document numbering, company profile and four printable trade layouts. JavaFX
-desktop application on Firebird 5.
+control, audit trail, document numbering, customer codes, company profile and four printable
+trade layouts. JavaFX desktop application on Firebird 5.
 
 ---
 
@@ -50,7 +50,7 @@ Build output (`build/`, `dist/`, `target/`, `logs/`) is git-ignored and regenera
 ```powershell
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21.0.13.0.3'
 $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
-.\mvnw.cmd -B test                      # 199 tests
+.\mvnw.cmd -B test                      # 223 tests
 .\package.ps1 -Version 0.9.50           # app-image → exe, with guards
 .\package.ps1 -Version 0.9.50 -ImageOnly  # app-image only, quick look
 ```
@@ -126,6 +126,7 @@ A4 half, 210×148 mm); whether transferring a quotation should carry its printed
 - **The navigation guard can block Cancel.** On a new document, `onBack` must clear `setEditInProgress(null)` after the discard check.
 - **Lazy loading across a transaction boundary**: `ReportTemplate.columns` threw `LazyInitializationException` when printing with a chosen format. Load inside the transaction and carry the **id**, not the entity.
 - **A `@Transactional` test can mask a lazy-load defect** — the regression test uses `Propagation.NOT_SUPPORTED`.
+- **A new NOT NULL column breaks tests that build entities directly.** `new Customer()` inserts bypass `CustomerService`, so the V21 `customer_code NOT NULL` failed 67 tests across four sales/reporting classes until their fixtures set a unique code. Grep `new X(` in `src/test` when adding a required column.
 
 **Packaging**
 

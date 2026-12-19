@@ -28,6 +28,8 @@ public enum ErrorCode {
     CUSTOMER_INCOMPLETE("customer.incomplete"),
     CUSTOMER_DUPLICATE("customer.duplicate"),
     CUSTOMER_IN_USE("customer.inUse"),
+    CUSTOMER_CODE_INVALID("customer.codeInvalid"),
+    CUSTOMER_CODE_DUPLICATE("customer.codeDuplicate"),
 
     // ---- CUBS_03 / CUBS_04 Documents ----
     DOCUMENT_INCOMPLETE("document.incomplete"),

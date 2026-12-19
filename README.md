@@ -18,7 +18,7 @@ application. CUBS_14 is deferred.**
 | Use case | State |
 |---|---|
 | CUBS_01 Login, lockout, forced password change | done |
-| CUBS_02 Customers | done |
+| CUBS_02 Customers | done; customer codes auto-generated from an editable format (V19-V23) |
 | CUBS_03 Quotations | done |
 | CUBS_04 Cash sales | done |
 | CUBS_05 Knockoff payments | done |
@@ -32,10 +32,10 @@ application. CUBS_14 is deferred.**
 | CUBS_13 Transfer quotation | done |
 | CUBS_14 Customize report | **deferred** |
 
-194 automated tests cover the rules the specification states literally: the lockout window,
+223 automated tests cover the rules the specification states literally: the lockout window,
 the eight exceptional-flow messages, the password policy, the access-control clamping, the
-numbering sequence and its period reset, the transfer arithmetic, the payment allocation order
-and its reversal, and the record caps.
+numbering sequence and its period reset, the customer code format and its per-initial running
+number, the transfer arithmetic, the payment allocation order and its reversal, and the record caps.
 
 ### What is deferred, and why
 
@@ -88,7 +88,7 @@ ships as `V3__...`, `V4__...`.
 
 ```powershell
 cd cubs
-.\mvnw.cmd clean test        # 194 tests, writes screenshots to target/ui
+.\mvnw.cmd clean test        # 223 tests, writes screenshots to target/ui
 .\mvnw.cmd javafx:run        # launch the desktop app
 ```
 
@@ -184,8 +184,9 @@ Two JavaFX CSS traps worth knowing, both of which cost time here:
 |---|---|
 | `docs/adr/0001-database-firebird.md` | why Firebird rather than MariaDB |
 | `docs/adr/0002-packaging.md` | jpackage findings, WiX, and the failing-drive diagnosis |
-| `docs/schema/deviations.md` | the 8 ERD deviations, Firebird gotchas, interpretation decisions |
+| `docs/schema/deviations.md` | every accepted departure from the spec or ERD, with its migration; Firebird gotchas, interpretation decisions |
 | `docs/traceability.md` | use case -> package -> design frame -> test |
+| `docs/operator-guide.md` | install, backup, restore, customer codes and troubleshooting for the person running it |
 | `docs/ERD-CUBS-Page-3.jpg` | the ERD this schema implements |
 
 ## Installing on Windows

@@ -12,6 +12,8 @@ public record SalesHistoryRow(
         String documentNumber,
         LocalDate date,
         String customer,
+        String ref1,
+        String ref2,
         String type,
         String description,
         BigDecimal total,

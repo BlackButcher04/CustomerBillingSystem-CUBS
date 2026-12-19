@@ -67,6 +67,7 @@ class SalesDocumentTest {
 
         customer = new Customer();
         customer.setCustomerName("Test Customer " + UUID.randomUUID().toString().substring(0, 8));
+        customer.setCustomerCode("T" + UUID.randomUUID().toString().substring(0, 8));
         customer.setPhone("0123456789");
         customer.setCreatedAt(LocalDateTime.now(clock));
         customer = customers.saveAndFlush(customer);

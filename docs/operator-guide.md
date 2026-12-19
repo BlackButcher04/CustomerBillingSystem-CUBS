@@ -58,6 +58,39 @@ change it. A document you have transferred or that a payment has knocked off can
 **Cancelling a bill** (the *Cancelled* checkbox) is not deleting it. The number was issued, so the
 bill stays in the list, marked cancelled, and drops out of the payment screen's outstanding list.
 
+## Customer codes
+
+A customer gets its code automatically when it is saved, unless you type one.
+
+- **New customer** - leave the **Customer code** box blank and the system assigns the next code
+  when you press Save: the prefix, the first letter of the company name and a running number,
+  for example `300-A0001`. Names starting with the same letter share a series, so the next
+  Acme customer is `300-A0002`.
+- **Your own code** - type it on the new form and that code is kept (spaces trimmed, letters
+  stored in capitals). A code already used by another customer is refused.
+- After saving, the code is read-only. The **Customers** list shows it in the Code column, and
+  the search box matches the code as well as the name, phone and attention.
+
+### Changing the code format
+
+On **Customers**, choose **Code format** (requires edit rights for Customers).
+
+- **Prefix** - the fixed leading text, default `300`, up to 10 characters, stored in capitals.
+- **Format** - the built-in placeholders:
+  - `{PREFIX}` or `{PREFIX:n}` - the prefix, or its first n characters;
+  - `{NAME}` or `{NAME:n}` - the first letter of the company name, or its first n letters, in capitals;
+  - `{SEQ}` or `{SEQ:n}` - the running number padded to n digits (at least 4).
+  A format has exactly one running-number segment. The default is `{PREFIX}-{NAME:1}{SEQ:4}`.
+- **Sample** - updates as you type, using the company name "Testing Company" and the next
+  unused number.
+- **Save format** - applies to customers added afterwards. Existing codes are not changed or
+  renumbered. A format change is recorded in the Audit Trail.
+
+The running number is counted from the codes that already exist for that prefix and name part,
+including inactive customers and manually typed codes of the same shape; the series never goes
+backwards. Customers that existed before codes were introduced were given
+`300-<first letter><number>` in creation order and are never renumbered.
+
 ## Printing
 
 All documents can be **previewed** on screen, **printed**, or saved as a **PDF**. Preview, Print and
@@ -110,6 +143,8 @@ counts in every table, and the application started against it.
   purges older rows yet, by decision, because destroying audit data should be deliberate.
 - **No tax, no credit notes, no multi-currency.** The specification defines none of these, so they
   are absent rather than hidden.
+- **Customer search is limited to 18 characters.** A longer search term fails on the Firebird
+  lookup; use a shorter term. The lookup searches customer code, name, phone and attention.
 ## Choosing a print format
 
 **Preview**, **Print** and **Save PDF** all ask which format to use first. The window lists the

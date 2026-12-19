@@ -35,12 +35,14 @@ public class CustomerListController {
 
     private static final String ALL_STATUSES = "All statuses";
     @FXML private TableView<Customer> table;
+    @FXML private TableColumn<Customer, String> colCode;
     @FXML private TableColumn<Customer, String> colName;
     @FXML private TableColumn<Customer, String> colPhone;
     @FXML private TableColumn<Customer, String> colAttention;
     @FXML private TableColumn<Customer, String> colEmail;
     @FXML private TableColumn<Customer, String> colStatus;
     @FXML private Button addButton;
+    @FXML private Button codeFormatButton;
     @FXML private Button editButton;
     @FXML private Button deactivateButton;
     @FXML private Label countLabel;
@@ -61,6 +63,7 @@ public class CustomerListController {
     @FXML
     private void initialize() {
         TableFilters.install(table);
+        colCode.setCellValueFactory(cell -> new SimpleStringProperty(nullToEmpty(cell.getValue().getCustomerCode())));
         colName.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getCustomerName()));
         colPhone.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getPhone()));
         colAttention.setCellValueFactory(cell -> new SimpleStringProperty(nullToEmpty(cell.getValue().getAttention())));
@@ -81,6 +84,7 @@ public class CustomerListController {
         });
 
         addButton.setDisable(!session.canAdd(ModuleCode.CUSTOMER));
+        codeFormatButton.setDisable(!session.canEdit(ModuleCode.CUSTOMER));
         refresh();
     }
 
@@ -103,6 +107,13 @@ public class CustomerListController {
         form.onSaved(saved -> router.showModule(ModuleCode.CUSTOMER));
         form.onCancel(() -> router.showModule(ModuleCode.CUSTOMER));
         form.startNew();
+    }
+
+    @FXML
+    private void onCodeFormat() {
+        CustomerCodeFormatController page = router.showView("/fxml/customer-code-format.fxml",
+                "Customer code format", "Prefix, format and sample for new customer codes");
+        page.start();
     }
 
     @FXML

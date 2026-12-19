@@ -66,6 +66,7 @@ class PaymentTest {
 
         customer = new Customer();
         customer.setCustomerName("Pay Customer " + UUID.randomUUID().toString().substring(0, 8));
+        customer.setCustomerCode("P" + UUID.randomUUID().toString().substring(0, 8));
         customer.setPhone("0123456789");
         customer.setCreatedAt(LocalDateTime.now(clock));
         customer = customers.saveAndFlush(customer);
@@ -273,6 +274,7 @@ class PaymentTest {
         // The bill is settled while the cheque is believed good.
         assertThat(cashSaleService.load(bill.getDocumentId()).getOutstandingAmount())
                 .isEqualByComparingTo("0.00");
+        assertThat(payment.statusLabel()).isEqualTo("Paid");
 
         paymentService.bounce(payment.getPaymentId(), LocalDate.now(clock));
 
@@ -283,6 +285,7 @@ class PaymentTest {
         Payment bounced = paymentService.load(payment.getPaymentId());
         assertThat(bounced.isBounced()).isTrue();
         assertThat(bounced.getBouncedOn()).isEqualTo(LocalDate.now(clock));
+        assertThat(bounced.statusLabel()).isEqualTo("Bounced");
         // The payment is still on the register: the cheque existed and failed.
         assertThat(paymentService.search(null, null, null))
                 .anyMatch(found -> found.getPaymentId().equals(payment.getPaymentId()));

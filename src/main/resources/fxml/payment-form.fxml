@@ -88,6 +88,9 @@
                             <TableColumn fx:id="colPick" text="" prefWidth="40"/>
                             <TableColumn fx:id="colBillNumber" text="Bill no." prefWidth="180"/>
                             <TableColumn fx:id="colBillDate" text="Date" prefWidth="110"/>
+                            <TableColumn fx:id="colBillRef1" text="Ref 1" prefWidth="110"/>
+                            <TableColumn fx:id="colBillRef2" text="Ref 2" prefWidth="110"/>
+                            <TableColumn fx:id="colBillIssuedTo" text="Issued to" prefWidth="160"/>
                             <TableColumn fx:id="colBillTotal" text="Bill total" prefWidth="130"/>
                             <TableColumn fx:id="colBillOutstanding" text="Outstanding" prefWidth="130"/>
                         </columns>

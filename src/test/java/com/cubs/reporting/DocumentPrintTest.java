@@ -78,6 +78,7 @@ class DocumentPrintTest {
 
         customer = new Customer();
         customer.setCustomerName("Print " + UUID.randomUUID().toString().substring(0, 8));
+        customer.setCustomerCode("R" + UUID.randomUUID().toString().substring(0, 8));
         customer.setPhone("0123456789");
         customer.setAttention("Encik Print");
         customer.setAddress("1 Jalan Cetak, Kuala Lumpur");

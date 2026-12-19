@@ -4,18 +4,19 @@ Every use case in `Use Case Spec.docx` maps to one package, design frames, and a
 proves it. Frame IDs are from the approved Figma file `v3yyb7IsxMpyLmb5Vu9zc7`.
 
 Status: **all fourteen use cases are implemented and covered by the suite.**
-Current version **0.9.57** in source; the newest release is **0.9.56**. Last refreshed
-**13 December 2026**; the suite totals **199 tests**.
+Current version **0.9.60** in source and the newest release (tag `v0.9.60`). The customer code
+work (V19-V23) ships in 0.9.60. Last refreshed **19 December 2026**; the suite
+totals **223 tests**.
 Counts below are per class, taken from `target/surefire-reports`, not estimated.
 
 | Use case | Package | Design frames | Tests | Status |
 |---|---|---|---|---|
 | CUBS_01 Login User | `iam.auth` | `2:35`, `2:60`, `10:923`, `2:116` | `AuthServiceTest` (12), `PasswordPolicyTest` (6), `FirstRunServiceTest` (5) | **done** |
-| CUBS_02 Manage Customer | `masterdata.customer` | `2:150`, `6:218` | `MasterDataServiceTest` (15) | **done** |
+| CUBS_02 Manage Customer | `masterdata.customer` | `2:150`, `6:218` | `MasterDataServiceTest` (15), `CustomerCodeFormatTest` (6), `CustomerCodeServiceTest` (7) | **done** — auto-generated customer codes, see V19-V23 |
 | CUBS_03 Open Quotation | `sales.quotation` | `2:593`, `6:370`, `7:264` | `SalesDocumentTest` (27) | **done** |
 | CUBS_04 Open Cash Sales | `sales.cashsale` | `2:789`, `6:534` | `SalesDocumentTest` (27) | **done** — with the payment prompt, see below |
-| CUBS_05 Knockoff Payment | `sales.payment` | `2:962`, `7:600` | `PaymentTest` (18) | **done** |
-| CUBS_06 View Sales History | `reporting.history` | `6:698`, `7:701` | `SalesHistoryTest` (6) | **done** — Excel and PDF export |
+| CUBS_05 Knockoff Payment | `sales.payment` | `2:962`, `7:600` | `PaymentTest` (20) | **done** |
+| CUBS_06 View Sales History | `reporting.history` | `6:698`, `7:701` | `SalesHistoryTest` (8) | **done** — Excel and PDF export |
 | CUBS_07 Manage User | `iam.user` | `9:363`, `9:542`, `9:646` | `UiSmokeTest.rendersUsers`, `rendersUserForm` | **done** |
 | CUBS_08 Manage Payment Type | `masterdata.paymenttype` | `9:663` | `MasterDataServiceTest` (15) | **done** |
 | CUBS_09 Manage Document Number | `masterdata.documentnumber` | `9:817` | `DocumentNumberFormatTest` (8), `NumberGeneratorTest` (13) | **done** — counters are per period and editable, see V14/V15 |
@@ -23,12 +24,12 @@ Counts below are per class, taken from `target/surefire-reports`, not estimated.
 | CUBS_11 Manage User Access Control | `iam.access` | `9:1072` | `AccessControlServiceTest` (7) | **done** — one reading open, see deviations |
 | CUBS_12 View Audit Trail | `iam.audit` | `9:1272` | `UiSmokeTest.rendersAuditTrail` | **done** — Excel and PDF export |
 | CUBS_13 Transfer Quotation | `sales.transfer` | `7:431` | `SalesDocumentTest.transferRecordsTheLinkBothWays` | **done** — link recorded in V7 |
-| CUBS_14 Customize Report | `reporting.template` | `9:1718` | `ReportTemplateTest` (11), `DocumentPrintTest` (7) | **done** — preview, print, PDF, grouping and sorting |
+| CUBS_14 Customize Report | `reporting.template` | `9:1718` | `ReportTemplateTest` (15), `DocumentPrintTest` (12) | **done** — preview, print, PDF, grouping and sorting |
 
 Support classes: `CubsApplicationTests` (6) guards the schema, module codes and seed data;
 `FormatsTest` (5) the money, quantity and date formatting; `DatabaseBackupTest` (5) backup,
-staging and restore validation; `PrintPlacementTest` (5) how a page is placed on paper;
-`UiSmokeTest` (34) renders every screen.
+staging and restore validation; `PrintPlacementTest` (7) how a page is placed on paper;
+`UiSmokeTest` (39) renders every screen.
 
 ## Behaviour added after the specification
 
@@ -65,7 +66,8 @@ the owner's request and are part of the delivered system. Each has a record wher
 | **A document prints at actual size on its own paper**; a genuine paper mismatch is fitted and the factor reported instead of shrinking the page silently | 0.9.49 | `DocumentPrinter.plan`, `PrintPlacementTest` |
 | **The quotation totals show the status, not a tax row** — the specification defines no tax, so the screen stops implying one and the quotation reads like the cash sale | 0.9.52 | `quotation-form.fxml` |
 | **A saved document's Document card is frozen while viewing** — number, date, validity and references can no longer be typed into with no Save on offer | 0.9.52 | `QuotationFormController.applyMode`, `CashSaleFormController.applyMode` |
-| **A bounced cheque puts its bills back into arrears** — the knock-offs are reversed and a new payment is required when the money arrives; a bounce cannot be undone | 0.9.53 (V17) | `PaymentService.bounce`, `deviations.md` || **Saving a cash sale asks for the money only** — Deposit, Paid, Change, payment method and a cheque or card number for that one bill, with no customer, description, number, date or bill grid on screen | 0.9.50 | `PaymentFormController`, `payment-form.fxml`, `deviations.md` |
+| **A bounced cheque puts its bills back into arrears** — the knock-offs are reversed and a new payment is required when the money arrives; a bounce cannot be undone | 0.9.53 (V17) | `PaymentService.bounce`, `deviations.md` |
+| **Saving a cash sale asks for the money only** — Deposit, Paid, Change, payment method and a cheque or card number for that one bill, with no customer, description, number, date or bill grid on screen | 0.9.50 | `PaymentFormController`, `payment-form.fxml`, `deviations.md` |
 | **Each sales list filters in its column headers** - a box under every heading and a date picker on the date columns, surviving a refresh | 0.9.54 | `TableFilters` |
 | **Filters live entirely in the table** - the toolbar search box and status list are gone, and each sales list narrows by its own column headers, with a status list in the Status heading | 0.9.55 | `TableFilters` |
 | **A payment's date and bounced tick are editable only in Edit** - the Document card is frozen while viewing, so no date is chosen that Save would not keep | 0.9.56 | `PaymentFormController.applyMode` |
@@ -75,6 +77,10 @@ the owner's request and are part of the delivered system. Each has a record wher
 | **The cheque or card number is kept with the payment** | 0.9.50 (V16) | `Payment.chequeNumber`, `deviations.md` |
 | **The print preview fills the screen and zooms** — 25/50/75/100% of the page's own size, Esc closes it | 0.9.50 | `DocumentPrinter`, `UiSmokeTest` |
 | **The obsolete Standard quotation, cash sale and receipt layouts are retired** — system layouts cannot be removed; user-created layouts gain Remove, and Sales History keeps its Standard layout | 0.9.59 (V18) | `V18__remove_standard_report_templates.sql`, `ReportTemplateService.remove`, `CustomizeReportController` |
+| **Customer codes follow a format** — prefix, name initial and a running number per initial (default `{PREFIX}-{NAME:1}{SEQ:4}` with prefix `300`, so `300-A0001`); a blank code on save generates the next one, a typed code is kept, existing customers are backfilled, and Customers → Code format previews and edits the format | 0.9.60 (V19-V23) | `deviations.md`, `CustomerCodeFormat`, `CustomerCodeService` |
+| **Payments list carries a Status column** — a payment reads `Paid`, `Bounced` or `Draft` from its own record, and the Status filter narrows by that label | 0.9.60 | `Payment.statusLabel`, `PaymentController`, `payments.fxml` |
+| **Lists show the issued customer name and Cash Sale references** — Cash Sales and Sales History show the issued snapshot name and Ref 1 / Ref 2 columns; the New payment bill grid shows Ref 1, Ref 2 and Issued to, and Sales History export and print carry the references | 0.9.60 | `CashSaleController`, `SalesHistoryService`, `PaymentFormController`, `ReportField`, `DocumentPrintService` |
+| **Sales History shows bounced payments as Bounced** — a bounced cheque payment keeps its row and reads `Bounced` in the Status column; the status list filters to it, and `Paid` excludes it | 0.9.60 | `Payment.statusLabel`, `SalesHistoryService`, `SalesHistoryController` |
 
 ## How the application is delivered
 
@@ -123,6 +129,7 @@ Every list screen has its form on its own page, which is how the design frames d
 | Dashboard | `dashboard.fxml` | `rendersDashboard` | `target/ui/dashboard.png` |
 | Customers list (CUBS_02) | `customers.fxml` | `rendersCustomers` | `target/ui/customers.png` |
 | Customer form (CUBS_02) | `customer-form.fxml` | `rendersCustomerForm` | `target/ui/customer-form.png` |
+| Customer code format (CUBS_02) | `customer-code-format.fxml` | `rendersCustomerCodeFormat` | `target/ui/customer-code-format.png` |
 | Quotations list (CUBS_03) | `quotations.fxml` | `rendersQuotations` | `target/ui/quotations.png` |
 | Quotation form (CUBS_03) | `quotation-form.fxml` | `rendersQuotationForm` | `target/ui/quotation-form.png` |
 | Cash sales list (CUBS_04) | `cash-sales.fxml` | `rendersCashSales` | `target/ui/cash-sales.png` |
@@ -232,3 +239,11 @@ without the other.
 | V13 | `Simple Official Receipt` template |
 | V14 | `document_number_counter`: one running counter per period, so a finished period keeps its number |
 | V15 | Backfill the period running now from the old single counter |
+| V16 | `payment.cheque_number`: the cheque or card number on a payment |
+| V17 | `payment.is_bounced` and `payment.bounced_on`: a bounced cheque reverses its knock-offs |
+| V18 | Retire the Standard quotation, cash sale and receipt templates; Simple layouts become the defaults |
+| V19 | `customer.customer_code` column and a unique index |
+| V20 | Backfill codes for existing customers from the first letter of the name |
+| V21 | `customer_code` becomes required |
+| V22 | `customer_code_setting` singleton table, holding the prefix and format |
+| V23 | Default customer code setting: prefix `300`, format `{PREFIX}-{NAME:1}{SEQ:4}` |

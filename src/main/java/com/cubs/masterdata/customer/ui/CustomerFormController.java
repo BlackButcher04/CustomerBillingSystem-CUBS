@@ -32,6 +32,7 @@ public class CustomerFormController implements ModalController {
     @FXML private Label subtitleLabel;
     @FXML private Label alertLabel;
     @FXML private Label metaLabel;
+    @FXML private TextField codeField;
     @FXML private TextField nameField;
     @FXML private TextField phoneField;
     @FXML private TextField attentionField;
@@ -78,6 +79,8 @@ public class CustomerFormController implements ModalController {
         editing = null;
         titleLabel.setText("New customer");
         subtitleLabel.setText("Create a customer. They become available on quotations and cash sales immediately.");
+        codeField.clear();
+        codeField.setDisable(false);
         nameField.clear();
         phoneField.clear();
         attentionField.clear();
@@ -95,6 +98,8 @@ public class CustomerFormController implements ModalController {
         editing = customer;
         titleLabel.setText("Customer: " + customer.getCustomerName());
         subtitleLabel.setText("Change the details. Documents already issued keep the details they were saved with.");
+        codeField.setText(customer.getCustomerCode());
+        codeField.setDisable(true);
         nameField.setText(customer.getCustomerName());
         phoneField.setText(customer.getPhone());
         attentionField.setText(customer.getAttention());
@@ -115,7 +120,7 @@ public class CustomerFormController implements ModalController {
         hideAlert();
         try {
             CustomerService.Form form = new CustomerService.Form(
-                    nameField.getText(), registrationField.getText(), phoneField.getText(),
+                    codeField.getText(), nameField.getText(), registrationField.getText(), phoneField.getText(),
                     emailField.getText(), addressField.getText(), billingAddressField.getText(),
                     attentionField.getText());
 

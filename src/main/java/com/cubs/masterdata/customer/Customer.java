@@ -27,6 +27,13 @@ public class Customer {
     @Column(name = "customer_id")
     private Integer customerId;
 
+    /**
+     * CUBS_02: generated from the customer code format when left blank on the form, or typed in
+     * by the user. Kept unchanged when the customer is edited afterwards.
+     */
+    @Column(name = "customer_code", nullable = false, length = 30)
+    private String customerCode;
+
     /** CUBS_02 constraint: at most one hundred characters. */
     @Column(name = "customer_name", nullable = false, length = 100)
     private String customerName;
@@ -69,6 +76,14 @@ public class Customer {
 
     public Integer getCustomerId() {
         return customerId;
+    }
+
+    public String getCustomerCode() {
+        return customerCode;
+    }
+
+    public void setCustomerCode(String customerCode) {
+        this.customerCode = customerCode;
     }
 
     public String getCustomerName() {

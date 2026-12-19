@@ -49,6 +49,8 @@
                 <TableColumn fx:id="colNumber" text="Document number" prefWidth="180"/>
                 <TableColumn fx:id="colDate" text="Date" prefWidth="110"/>
                 <TableColumn fx:id="colCustomer" text="Customer" prefWidth="230"/>
+                <TableColumn fx:id="colRef1" text="Ref 1" prefWidth="130"/>
+                <TableColumn fx:id="colRef2" text="Ref 2" prefWidth="130"/>
                 <TableColumn fx:id="colType" text="Type" prefWidth="110"/>
                 <TableColumn fx:id="colDescription" text="Description" prefWidth="240"/>
                 <TableColumn fx:id="colTotal" text="Total (RM)" prefWidth="130"/>

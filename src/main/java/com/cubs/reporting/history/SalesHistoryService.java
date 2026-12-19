@@ -3,6 +3,7 @@ package com.cubs.reporting.history;
 import com.cubs.masterdata.customer.Customer;
 import com.cubs.sales.cashsale.CashSale;
 import com.cubs.sales.cashsale.CashSaleRepository;
+import com.cubs.sales.document.SalesDocumentStatus;
 import com.cubs.sales.payment.Payment;
 import com.cubs.sales.payment.PaymentRepository;
 import com.cubs.sales.quotation.Quotation;
@@ -48,24 +49,30 @@ public class SalesHistoryService {
     @Transactional(readOnly = true, propagation = Propagation.SUPPORTS)
     public List<SalesHistoryRow> search(SalesHistoryFilter filter) {
         SalesHistoryFilter effective = filter == null ? SalesHistoryFilter.none() : filter;
+        String requestedStatus = effective.status();
+        boolean hasStatus = requestedStatus != null && !requestedStatus.isBlank();
+        SalesDocumentStatus documentStatus = hasStatus ? documentStatusOf(requestedStatus) : null;
         List<SalesHistoryRow> rows = new ArrayList<>();
 
-        if (includes(effective, SalesHistoryFilter.DocumentKind.QUOTATION)) {
-            for (Quotation quotation : quotations.findAll(documentFilter(effective))) {
-                rows.add(toRow(quotation));
+        // A status that only payments can carry ("Bounced") matches no quotation or cash sale.
+        if (!hasStatus || documentStatus != null) {
+            if (includes(effective, SalesHistoryFilter.DocumentKind.QUOTATION)) {
+                for (Quotation quotation : quotations.findAll(documentFilter(effective, documentStatus))) {
+                    rows.add(toRow(quotation));
+                }
+            }
+            if (includes(effective, SalesHistoryFilter.DocumentKind.CASH_SALE)) {
+                for (CashSale sale : cashSales.findAll(documentFilter(effective, documentStatus))) {
+                    rows.add(toRow(sale));
+                }
             }
         }
-        if (includes(effective, SalesHistoryFilter.DocumentKind.CASH_SALE)) {
-            for (CashSale sale : cashSales.findAll(documentFilter(effective))) {
-                rows.add(toRow(sale));
-            }
-        }
-        // A payment has no status of its own; it only belongs in the "Paid" view.
-        boolean paymentsWanted = effective.status() == null || effective.status().isBlank()
-                || "Paid".equalsIgnoreCase(effective.status());
-        if (includes(effective, SalesHistoryFilter.DocumentKind.PAYMENT) && paymentsWanted) {
+        // Payment statuses live on the payment (Paid, Bounced, Draft), not in SalesDocumentStatus.
+        if (includes(effective, SalesHistoryFilter.DocumentKind.PAYMENT)) {
             for (Payment payment : payments.findAll(paymentFilter(effective))) {
-                rows.add(toRow(payment));
+                if (!hasStatus || payment.statusLabel().equalsIgnoreCase(requestedStatus)) {
+                    rows.add(toRow(payment));
+                }
             }
         }
 
@@ -82,8 +89,17 @@ public class SalesHistoryService {
                 || filter.documentType() == kind;
     }
 
+    private static SalesDocumentStatus documentStatusOf(String name) {
+        for (SalesDocumentStatus status : SalesDocumentStatus.values()) {
+            if (status.name().equals(name)) {
+                return status;
+            }
+        }
+        return null;
+    }
+
     /** Date range, customer and status for a sales document; generic so both kinds can use it. */
-    private <T> Specification<T> documentFilter(SalesHistoryFilter filter) {
+    private <T> Specification<T> documentFilter(SalesHistoryFilter filter, SalesDocumentStatus status) {
         return (root, query, cb) -> {
             List<Predicate> conditions = new ArrayList<>();
             conditions.add(cb.isFalse(root.get("deleted")));
@@ -96,9 +112,8 @@ public class SalesHistoryService {
             if (filter.customerId() != null) {
                 conditions.add(cb.equal(root.get("customer").get("customerId"), filter.customerId()));
             }
-            if (filter.status() != null && !filter.status().isBlank()) {
-                conditions.add(cb.equal(root.get("status"),
-                        com.cubs.sales.document.SalesDocumentStatus.valueOf(filter.status())));
+            if (status != null) {
+                conditions.add(cb.equal(root.get("status"), status));
             }
             return cb.and(conditions.toArray(Predicate[]::new));
         };
@@ -126,6 +141,8 @@ public class SalesHistoryService {
                 quotation.getDocumentNumber(),
                 quotation.getDocumentDate(),
                 quotation.displayCustomerName(),
+                text(quotation.getRef1()),
+                text(quotation.getRef2()),
                 "Quotation",
                 description(quotation.getRef1(), quotation.getRef2()),
                 quotation.getTotalAmount(),
@@ -137,6 +154,8 @@ public class SalesHistoryService {
                 sale.getDocumentNumber(),
                 sale.getDocumentDate(),
                 sale.displayCustomerName(),
+                text(sale.getRef1()),
+                text(sale.getRef2()),
                 "Cash sale",
                 sale.getSourceQuotationId() == null ? "" : "From quotation #" + sale.getSourceQuotationId(),
                 sale.getTotalAmount(),
@@ -148,14 +167,20 @@ public class SalesHistoryService {
                 payment.getDocumentNumber(),
                 payment.getPaymentDate(),
                 customerName(payment.getCustomer()),
+                "",
+                "",
                 "Payment",
                 payment.getDescription(),
                 payment.getAmount(),
-                payment.isFinalized() ? "Paid" : "Draft");
+                payment.statusLabel());
     }
 
     private static String customerName(Customer customer) {
         return customer == null ? "" : customer.getCustomerName();
+    }
+
+    private static String text(String value) {
+        return value == null ? "" : value;
     }
 
     private static String description(String ref1, String ref2) {

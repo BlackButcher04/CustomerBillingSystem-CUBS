@@ -22,6 +22,7 @@
 
     <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">
         <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="codeFormatButton" text="Code format" styleClass="button-secondary" onAction="#onCodeFormat"/>
         <Button text="Refresh" styleClass="button-secondary" onAction="#onRefresh"/>
         <Button fx:id="addButton" text="New customer" styleClass="button-primary" onAction="#onNew"/>
     </HBox>
@@ -32,6 +33,7 @@
                             <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
                         </columnResizePolicy>
             <columns>
+                <TableColumn fx:id="colCode" text="Code" prefWidth="130"/>
                 <TableColumn fx:id="colName" text="Customer" prefWidth="260"/>
                 <TableColumn fx:id="colPhone" text="Phone" prefWidth="140"/>
                 <TableColumn fx:id="colAttention" text="Attention" prefWidth="170"/>

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- CUBS_02: the format new customer codes are generated from. Opened from the Customers list. -->
+<ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.cubs.masterdata.customer.ui.CustomerCodeFormatController"
+            fitToWidth="true" styleClass="page-scroll">
+
+    <VBox styleClass="page">
+
+        <Label text="CUSTOMER" styleClass="page-eyebrow" managed="false" visible="false"/>
+        <Label text="Customer code format" styleClass="page-h1" managed="false" visible="false"/>
+        <Label styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="900"
+               text="Codes are generated from this format when a customer is added and the code is left blank."/>
+        <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"
+               managed="false" visible="false"/>
+
+        <HBox spacing="16" alignment="TOP_LEFT">
+
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="8">
+                <Label text="Customer code format" styleClass="card-title"/>
+
+                <HBox spacing="12">
+                    <VBox spacing="2">
+                        <Label text="Prefix  *" styleClass="field-label"/>
+                        <TextField fx:id="prefixField" promptText="300" prefWidth="140"/>
+                    </VBox>
+                </HBox>
+
+                <Label text="Format  *" styleClass="field-label"/>
+                <TextField fx:id="formatField" promptText="{PREFIX}-{NAME:1}{SEQ:4}"/>
+
+                <Label text="Sample" styleClass="field-label"/>
+                <Label fx:id="sampleLabel" styleClass="preview-number-ok" text="—"/>
+
+                <Label fx:id="metaLabel" styleClass="hint" wrapText="true"/>
+            </VBox>
+            <VBox spacing="16" prefWidth="300" minWidth="300">
+                <VBox styleClass="card" spacing="8">
+                    <Label text="Actions" styleClass="card-title"/>
+                    <Button fx:id="saveButton" text="Save format" styleClass="button-primary"
+                            onAction="#onSave" maxWidth="9999"/>
+                    <Button text="Back to list" styleClass="button-ghost" onAction="#onBack" maxWidth="9999"/>
+                </VBox>
+
+                <VBox styleClass="card" spacing="6">
+                    <Label text="Applicable rules" styleClass="card-title"/>
+                    <Label styleClass="hint" wrapText="true"
+                           text="Tokens: {PREFIX}, {PREFIX:n}, {NAME} (first letter), {NAME:n} (first n letters), {SEQ} or {SEQ:n}. The running number counts up per rendered prefix and needs at least four digits. A change applies only to customers added afterwards; existing customer codes are kept."/>
+                </VBox>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>

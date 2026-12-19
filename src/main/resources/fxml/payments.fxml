@@ -40,6 +40,7 @@
                 <TableColumn fx:id="colCustomer" text="Customer" prefWidth="280"/>
                 <TableColumn fx:id="colType" text="Payment type" prefWidth="160"/>
                 <TableColumn fx:id="colAmount" text="Amount (RM)" prefWidth="140"/>
+                <TableColumn fx:id="colStatus" text="Status" prefWidth="120"/>
             </columns>
         </TableView>
         <HBox spacing="8" alignment="CENTER_LEFT" styleClass="row-actions">

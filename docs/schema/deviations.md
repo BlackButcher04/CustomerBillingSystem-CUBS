@@ -209,7 +209,7 @@ factor is stated to the operator instead of being absorbed. Temporary `cubs-prin
 `cubs-preview-*` files are deleted when the job or the preview window ends.
 
 **Verified:** the dialog renders on the machine where the platform one was blank; 186 tests passed
-at the time (194 today);
+at the time (223 today);
 the arithmetic is pinned by `PrintPlacementTest`, including the 77 % Letter case that started this.
 
 ## V9 — references on a cash sale
@@ -349,3 +349,59 @@ count the same money twice, so the checkbox only goes one way.
 
 **Migration:** `V17__payment_bounced_cheque.sql`, additive and defaulted; every payment already
 stored is not bounced.
+
+## V18 - the Standard layouts are retired
+
+**Decision:** the legacy `Standard Quotation`, `Standard Cash Sale` and `Standard Payment Receipt`
+layouts are removed, and the four Simple layouts take over as the system defaults for the three
+affected document types. The Sales History `Standard` layout is deliberately left as it is.
+Snapshots of documents already printed keep their stored layout; only the link to the removed
+template is cleared (`document_print_snapshot.template_id = NULL`), so removing a template does
+not break history. User-created layouts are untouched - the application gains **Remove** for
+those only.
+
+**Migration:** `V18__remove_standard_report_templates.sql`.
+
+## V19, V20, V21, V22, V23 - the customer code
+
+**Departure:** the ERD and CUBS_02 have no customer code at all. The owner asked for SQL
+Accounting's behaviour: a new customer receives a code built from a prefix, the first letter of
+the company name and a running number (`300-A0001`), unless the operator types one, and the
+format is editable on an Options screen. CUBS has no Options screen and no control accounts, so
+the prefix is a setting of its own instead of being taken from a Customer Control Account.
+
+**Change:** `customer.customer_code VARCHAR(30)`, filled from `V20` for existing customers
+(`300-<initial><next four digits>`, initial uppercase, a non-letter becoming `X`, assigned in
+creation order) and made `NOT NULL` by `V21`, with a unique index. `V22` adds the singleton
+`customer_code_setting` table holding the prefix (default `300`) and the format (default
+`{PREFIX}-{NAME:1}{SEQ:4}`), seeded by `V23`. The default format gives `300-A0001`.
+
+The migration is split into five files for the Firebird reason recorded under V3/V4 and V14/V15:
+Flyway runs one script in one transaction, so a column cannot be backfilled in the script that
+adds it, and a table cannot be seeded in the script that creates it.
+
+**Format:** `{PREFIX}`, `{PREFIX:n}`, `{NAME}`, `{NAME:n}`, `{SEQ}` and `{SEQ:n}` - the token
+style of `DocumentNumberFormat`, not SQL Accounting's `%3s-%1s%4d`. A format needs exactly one
+running-number segment, and that segment needs at least four digits. The prefix is at most ten
+characters and stored in upper case. `{NAME}` without a width means the first character of the
+name. The Sample on the format screen uses the name `Testing Company` and the next unused
+number, so a format is checked before it is saved.
+
+**Where a number comes from:** there is no counter table. The next number is the highest
+number already used by a customer whose code has the same rendered prefix-and-name part
+(everything before and after `{SEQ}`), plus one. Inactive customers count, and a manually typed
+code of the same shape counts whether or not it is padded. A manual code therefore moves the
+series forward and a code already used cannot be issued again. Generation serialises on the
+settings row; the unique index is the final backstop. The duplicate check on a typed code is
+case-insensitive.
+
+**Manual codes and edits:** a blank code on save generates the next one; a typed code is trimmed
+and stored in upper case. After the customer is saved the code cannot be changed - the edit form
+shows it read-only and an update ignores a supplied code. Customers → **Code format** edits the
+prefix and format, previews the sample and records an audit entry; changing the format applies
+to customers added afterwards, and existing codes are kept. The Customers list shows a Code
+column and the list search matches the code as well as the name, phone and attention.
+
+**Not done:** the code is not printed on quotations, bills or receipts yet; they still print the
+customer name. A customer created through the service always gets a code, so importing old data
+by hand keeps whatever code the importer gives each row.

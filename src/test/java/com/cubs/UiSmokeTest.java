@@ -282,6 +282,19 @@ class UiSmokeTest {
     }
 
     @Test
+    @DisplayName("CUBS_02 customer code format page loads with the live sample")
+    void rendersCustomerCodeFormat() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/customer-code-format.fxml");
+            assertThat(screen.root()).isNotNull();
+            ((com.cubs.masterdata.customer.ui.CustomerCodeFormatController) screen.controller())
+                    .start();
+            UiHarness.render(screen.root(), "customer-code-format");
+        });
+    }
+
+    @Test
     @DisplayName("CUBS_08 Payment Types screen loads")
     void rendersPaymentTypes() throws Exception {
         signInAsAdmin();

@@ -592,6 +592,8 @@ public class DocumentPrintService {
             case "documentNumber" -> row.documentNumber();
             case "date" -> Formats.date(row.date());
             case "customer" -> row.customer();
+            case "ref1" -> row.ref1();
+            case "ref2" -> row.ref2();
             case "type" -> row.type();
             case "description" -> row.description();
             case "total" -> Formats.money(row.total());
@@ -698,6 +700,8 @@ public class DocumentPrintService {
             case "documentNumber" -> java.util.Comparator.comparing(SalesHistoryRow::documentNumber, text);
             case "date" -> java.util.Comparator.comparing(SalesHistoryRow::date, date);
             case "customer" -> java.util.Comparator.comparing(SalesHistoryRow::customer, text);
+            case "ref1" -> java.util.Comparator.comparing(SalesHistoryRow::ref1, text);
+            case "ref2" -> java.util.Comparator.comparing(SalesHistoryRow::ref2, text);
             case "type" -> java.util.Comparator.comparing(SalesHistoryRow::type, text);
             case "description" -> java.util.Comparator.comparing(SalesHistoryRow::description, text);
             case "total" -> java.util.Comparator.comparing(SalesHistoryRow::total, amount);

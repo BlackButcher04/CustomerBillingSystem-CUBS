@@ -28,6 +28,7 @@ public class PaymentController {
     @FXML private TableColumn<Payment, String> colCustomer;
     @FXML private TableColumn<Payment, String> colType;
     @FXML private TableColumn<Payment, String> colAmount;
+    @FXML private TableColumn<Payment, String> colStatus;
     @FXML private Button newButton;
     @FXML private Button openButton;
     @FXML private Label countLabel;
@@ -54,6 +55,8 @@ public class PaymentController {
                 cell.getValue().getPaymentType().getTypeName()));
         colAmount.setCellValueFactory(cell -> new SimpleStringProperty(
                 Formats.amount(cell.getValue().getAmount())));
+        colStatus.setCellValueFactory(cell -> new SimpleStringProperty(
+                cell.getValue().statusLabel()));
 
         table.getSelectionModel().selectedItemProperty()
                 .addListener((observable, previous, next) -> updateActions());

@@ -113,6 +113,9 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
     @FXML private TableColumn<BillRow, Boolean> colPick;
     @FXML private TableColumn<BillRow, String> colBillNumber;
     @FXML private TableColumn<BillRow, String> colBillDate;
+    @FXML private TableColumn<BillRow, String> colBillRef1;
+    @FXML private TableColumn<BillRow, String> colBillRef2;
+    @FXML private TableColumn<BillRow, String> colBillIssuedTo;
     @FXML private TableColumn<BillRow, String> colBillTotal;
     @FXML private TableColumn<BillRow, String> colBillOutstanding;
     @FXML private Label selectedOutstandingLabel;
@@ -414,11 +417,21 @@ public class PaymentFormController implements com.cubs.core.ui.ModalController {
                 cell.getValue().bill().getDocumentNumber()));
         colBillDate.setCellValueFactory(cell -> new SimpleStringProperty(
                 Formats.date(cell.getValue().bill().getDocumentDate())));
+        colBillRef1.setCellValueFactory(cell -> new SimpleStringProperty(
+                text(cell.getValue().bill().getRef1())));
+        colBillRef2.setCellValueFactory(cell -> new SimpleStringProperty(
+                text(cell.getValue().bill().getRef2())));
+        colBillIssuedTo.setCellValueFactory(cell -> new SimpleStringProperty(
+                cell.getValue().bill().displayCustomerName()));
         colBillTotal.setCellValueFactory(cell -> new SimpleStringProperty(
                 Formats.money(cell.getValue().bill().getTotalAmount())));
         colBillOutstanding.setCellValueFactory(cell -> new SimpleStringProperty(
                 Formats.money(cell.getValue().amountShown())));
         billTable.setEditable(true);
+    }
+
+    private static String text(String value) {
+        return value == null ? "" : value;
     }
 
     private void updateSelectedOutstanding() {

@@ -26,6 +26,9 @@ import java.time.LocalDateTime;
 @Table(name = "payment")
 public class Payment {
 
+    /** Status label for a bounced cheque payment, shared by the Payments and Sales History lists. */
+    public static final String STATUS_BOUNCED = "Bounced";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "payment_id")
@@ -229,6 +232,18 @@ public class Payment {
 
     public void setBouncedOn(LocalDate bouncedOn) {
         this.bouncedOn = bouncedOn;
+    }
+
+    /**
+     * The label the Payments list shows for this payment. A bounced cheque keeps its record and
+     * reads {@code Bounced}; otherwise a finalised payment reads {@code Paid} and an unfinished one
+     * reads {@code Draft}.
+     */
+    public String statusLabel() {
+        if (bounced) {
+            return STATUS_BOUNCED;
+        }
+        return finalized ? "Paid" : "Draft";
     }
 
     public Integer getCreatedBy() {
