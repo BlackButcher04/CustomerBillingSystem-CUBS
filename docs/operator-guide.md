@@ -121,8 +121,11 @@ choose each time.
   Simple Cash Sale - Half                           A5, landscape - half of A4
   Simple Official Receipt                           A5, landscape - with the bills it settled
 
-The older layouts remain in the list, so a document printed last month can be reprinted in the shape
-it was issued. Whatever is chosen is recorded with the print.
+The obsolete **Standard** quotation, cash sale and receipt layouts have been retired. **Sales
+History** keeps its Standard layout. System layouts cannot be changed or removed; on **Customize
+Report**, use **Remove** only on a layout you created. Layouts you created remain in the list until
+you remove them. Whatever is chosen is recorded with the print, so a document printed last month
+keeps the shape it was issued in.
 
 ## Printed terms
 

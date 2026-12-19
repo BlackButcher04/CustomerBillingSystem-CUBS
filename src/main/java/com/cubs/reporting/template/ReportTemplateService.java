@@ -7,6 +7,7 @@ import com.cubs.core.security.SessionContext;
 import com.cubs.iam.audit.AuditAction;
 import com.cubs.iam.audit.AuditEvent;
 import com.cubs.iam.audit.AuditService;
+import com.cubs.reporting.print.DocumentPrintSnapshotRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,15 +51,18 @@ public class ReportTemplateService {
 
     private final ReportTemplateRepository templates;
     private final ReportTemplateSettingRepository settings;
+    private final DocumentPrintSnapshotRepository snapshots;
     private final AuditService audit;
     private final SessionContext session;
     private final Clock clock;
 
     public ReportTemplateService(ReportTemplateRepository templates,
                                  ReportTemplateSettingRepository settings,
+                                 DocumentPrintSnapshotRepository snapshots,
                                  AuditService audit, SessionContext session, Clock clock) {
         this.templates = templates;
         this.settings = settings;
+        this.snapshots = snapshots;
         this.audit = audit;
         this.session = session;
         this.clock = clock;
@@ -70,6 +74,12 @@ public class ReportTemplateService {
                 templates.findByTemplateKeyAndTemplateScopeOrderByTemplateNameAsc(key, ReportTemplate.SCOPE_SYSTEM));
         if (userId != null) {
             all.addAll(templates.findByTemplateKeyAndOwnerUserIdOrderByTemplateNameAsc(key, userId));
+        }
+        // The screen reads every layout in this list after the transaction has closed, not only
+        // the effective one. Load their lazy columns here, or selecting any other layout from the
+        // picker throws LazyInitializationException before the editor can update itself.
+        for (ReportTemplate template : all) {
+            template.getColumns().size();
         }
         return all;
     }
@@ -161,6 +171,34 @@ public class ReportTemplateService {
         return template;
     }
 
+    /**
+     * Removes a layout the user created. A system layout is protected and cannot be removed;
+     * the rule is enforced here, not only by the screen.
+     */
+    @Transactional
+    public void remove(Integer templateId) {
+        ReportTemplate template = load(templateId);
+        if (template.isSystemScope()) {
+            throw new CubsException(ErrorCode.TEMPLATE_PROTECTED);
+        }
+        Integer userId = session.require().userId();
+        if (!userId.equals(template.getOwnerUserId()) && !session.isAdmin()) {
+            throw new CubsException(ErrorCode.UNEXPECTED, "That layout belongs to another user.");
+        }
+
+        // A print snapshot keeps its stored layout; only its reference to this template goes.
+        snapshots.detachTemplate(templateId);
+        settings.deleteByTemplateTemplateId(templateId);
+        settings.flush();
+        templates.delete(template);
+        templates.flush();
+
+        audit.record(AuditEvent.of(ModuleCode.REPORT_TEMPLATE, AuditAction.TEMPLATE_REMOVED)
+                .description("Removed layout '" + template.getTemplateName() + "' for "
+                        + template.getTemplateKey().label())
+                .oldValues("paper=" + template.getPaperSize()));
+    }
+
     /** CUBS_14 A-3: the layout of that type goes back to the system default. */
     @Transactional
     public void resetToSystemDefault(ReportTemplateKey key, Integer userId) {
@@ -172,6 +210,7 @@ public class ReportTemplateService {
         // The settings reference the template and are only cascaded at the database level, so
         // Hibernate would still hold them and fail on flush. Remove them first.
         for (ReportTemplate template : own) {
+            snapshots.detachTemplate(template.getTemplateId());
             settings.deleteByTemplateTemplateId(template.getTemplateId());
         }
         settings.flush();

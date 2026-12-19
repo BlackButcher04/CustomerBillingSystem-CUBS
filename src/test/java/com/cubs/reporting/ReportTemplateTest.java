@@ -16,11 +16,16 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -40,6 +45,8 @@ class ReportTemplateTest {
 
     @Autowired private ReportTemplateService templates;
     @Autowired private SessionContext session;
+    @Autowired private JdbcTemplate jdbc;
+    @Autowired private PlatformTransactionManager transactionManager;
 
     @BeforeEach
     void signIn() {
@@ -74,6 +81,41 @@ class ReportTemplateTest {
         assertThat(templates.printedFields(created)).containsExactlyElementsOf(QUOTATION_FIELDS);
         assertThat(templates.forType(ReportTemplateKey.QUOTATION, 1))
                 .anyMatch(found -> found.getTemplateName().equals("My Quotation"));
+    }
+
+    @Test
+    @DisplayName("Every layout offered by the picker is readable after its transaction closes")
+    void forTypeLoadsColumnsForEveryLayout() {
+        TransactionTemplate separate = new TransactionTemplate(transactionManager);
+        separate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        String name = "Listed " + UUID.randomUUID().toString().substring(0, 8);
+        Integer createdId = separate.execute(status -> templates.saveAsNew(ReportTemplateKey.QUOTATION,
+                new ReportTemplateService.Form(name, PaperSize.A4, null, null, QUOTATION_FIELDS))
+                .getTemplateId());
+
+        try {
+            TransactionTemplate detached = new TransactionTemplate(transactionManager);
+            detached.setPropagationBehavior(TransactionDefinition.PROPAGATION_NOT_SUPPORTED);
+            List<ReportTemplate> listed = detached.execute(
+                    status -> templates.forType(ReportTemplateKey.QUOTATION, 1));
+            assertThat(listed).isNotNull();
+
+            // Selecting a user-created layout in the picker used to fail here, because its
+            // columns were never initialized; the same is true for every non-effective system one.
+            ReportTemplate own = listed.stream()
+                    .filter(template -> template.getTemplateId().equals(createdId))
+                    .findFirst()
+                    .orElseThrow();
+            assertThat(templates.printedFields(own)).containsExactlyElementsOf(QUOTATION_FIELDS);
+
+            ReportTemplate system = listed.stream()
+                    .filter(ReportTemplate::isSystemScope)
+                    .findFirst()
+                    .orElseThrow();
+            assertThat(templates.printedFields(system)).isNotEmpty();
+        } finally {
+            separate.executeWithoutResult(status -> templates.remove(createdId));
+        }
     }
 
     @Test
@@ -137,6 +179,25 @@ class ReportTemplateTest {
     }
 
     @Test
+    @DisplayName("V18 removes the Standard layouts except Sales History and promotes the Simple defaults")
+    void standardLayoutsAreRetired() {
+        List<String> remaining = jdbc.queryForList(
+                "SELECT TRIM(template_name) FROM report_template "
+                        + "WHERE template_scope = 'SYSTEM' AND template_name LIKE 'Standard%'",
+                String.class);
+
+        assertThat(remaining).containsExactly("Standard Sales History");
+        assertThat(templates.effective(ReportTemplateKey.QUOTATION, 999_999).getTemplateName())
+                .isEqualTo("Simple Quotation");
+        assertThat(templates.effective(ReportTemplateKey.CASH_SALE, 999_999).getTemplateName())
+                .isEqualTo("Simple Cash Sale");
+        assertThat(templates.effective(ReportTemplateKey.PAYMENT_RECEIPT, 999_999).getTemplateName())
+                .isEqualTo("Simple Official Receipt");
+        assertThat(templates.effective(ReportTemplateKey.SALES_HISTORY, 999_999).getTemplateName())
+                .isEqualTo("Standard Sales History");
+    }
+
+    @Test
     @DisplayName("The document number, customer and total cannot be removed")
     void requiredFieldsStay() {
         assertThatThrownBy(() -> templates.saveAsNew(ReportTemplateKey.QUOTATION,
@@ -155,6 +216,33 @@ class ReportTemplateTest {
         assertThatThrownBy(() -> templates.save(system.getTemplateId(),
                 new ReportTemplateService.Form("Renamed", PaperSize.A4, null, null, QUOTATION_FIELDS)))
                 .isInstanceOf(CubsException.class);
+    }
+
+    @Test
+    @DisplayName("A system layout cannot be removed")
+    void systemLayoutIsNotRemovable() {
+        ReportTemplate system = templates.forType(ReportTemplateKey.QUOTATION, 1).stream()
+                .filter(ReportTemplate::isSystemScope)
+                .findFirst()
+                .orElseThrow();
+
+        assertThatThrownBy(() -> templates.remove(system.getTemplateId()))
+                .isInstanceOf(CubsException.class)
+                .extracting(failure -> ((CubsException) failure).code())
+                .isEqualTo(ErrorCode.TEMPLATE_PROTECTED);
+    }
+
+    @Test
+    @DisplayName("A layout the user created can be removed")
+    void userLayoutCanBeRemoved() {
+        ReportTemplate created = templates.saveAsNew(ReportTemplateKey.QUOTATION,
+                new ReportTemplateService.Form("Temporary", PaperSize.A5, null, null, QUOTATION_FIELDS));
+
+        templates.remove(created.getTemplateId());
+
+        assertThat(templates.forType(ReportTemplateKey.QUOTATION, 1))
+                .noneMatch(found -> found.getTemplateId().equals(created.getTemplateId()));
+        assertThat(templates.effective(ReportTemplateKey.QUOTATION, 1).isSystemScope()).isTrue();
     }
 
     @Test

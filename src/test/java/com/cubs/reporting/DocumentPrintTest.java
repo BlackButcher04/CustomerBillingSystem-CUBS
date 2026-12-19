@@ -11,6 +11,7 @@ import com.cubs.reporting.history.SalesHistoryService;
 import com.cubs.reporting.print.DocumentPrintService;
 import com.cubs.reporting.print.DocumentPrintSnapshotRepository;
 import com.cubs.reporting.template.PaperSize;
+import com.cubs.reporting.template.ReportTemplate;
 import com.cubs.reporting.template.ReportTemplateKey;
 import com.cubs.reporting.template.ReportTemplateService;
 import com.cubs.sales.cashsale.CashSaleService;
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import jakarta.persistence.EntityManager;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
@@ -62,6 +64,7 @@ class DocumentPrintTest {
     @Autowired private CustomerRepository customers;
     @Autowired private SessionContext session;
     @Autowired private Clock clock;
+    @Autowired private EntityManager entityManager;
 
     private Customer customer;
 
@@ -155,7 +158,7 @@ class DocumentPrintTest {
     }
 
     @Test
-    @DisplayName("A cash sale renders on its A5 layout")
+    @DisplayName("A cash sale renders on its default A4 layout")
     void rendersCashSalePdf(@TempDir Path folder) throws Exception {
         var sale = cashSales.create(
                 new CashSaleService.Form(customer.getCustomerId(), null, null),
@@ -166,7 +169,26 @@ class DocumentPrintTest {
 
         assertThat(startsWithPdfMarker(target)).isTrue();
         assertThat(snapshots.findByDocumentIdOrderByPrintedAtDesc(sale.getDocumentId()).get(0).getPaperSize())
-                .isEqualTo(PaperSize.A5.name());
+                .isEqualTo(PaperSize.A4.name());
+    }
+
+    @Test
+    @DisplayName("Removing a user layout keeps the print snapshot and clears its template link")
+    void removingLayoutKeepsSnapshot(@TempDir Path folder) throws Exception {
+        ReportTemplate layout = templates.saveAsNew(ReportTemplateKey.QUOTATION,
+                new ReportTemplateService.Form("Removable", PaperSize.A4, null, null,
+                        List.of("documentNumber", "date", "customer", "total")));
+        Quotation quotation = quotationService();
+        printService.printQuotation(quotation.getDocumentId(), folder.resolve("removable.pdf"),
+                layout.getTemplateId());
+
+        templates.remove(layout.getTemplateId());
+        entityManager.clear();
+
+        var kept = snapshots.findByDocumentIdOrderByPrintedAtDesc(quotation.getDocumentId());
+        assertThat(kept).hasSize(1);
+        assertThat(kept.get(0).getTemplateId()).isNull();
+        assertThat(kept.get(0).getLayoutSnapshot()).isNotBlank();
     }
 
     @Test

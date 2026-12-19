@@ -56,6 +56,7 @@ public class CustomizeReportController {
     @FXML private ComboBox<String> directionField;
     @FXML private Button saveAsNewButton;
     @FXML private Button saveButton;
+    @FXML private Button removeButton;
 
     private final ReportTemplateService templateService;
     private final DocumentPrintService printService;
@@ -152,6 +153,7 @@ public class CustomizeReportController {
         saveAsNewButton.setDisable(!session.canAdd(ModuleCode.REPORT_TEMPLATE));
         setDefaultButton.setDisable(!session.isAdmin());
         resetButton.setDisable(!session.canEdit(ModuleCode.REPORT_TEMPLATE));
+        removeButton.setDisable(!editable || !session.canDelete(ModuleCode.REPORT_TEMPLATE));
 
         ReportTemplateService.Order order = templateService.orderOf(template);
         groupField.setValue(labelOf(template.getTemplateKey(), order.groupField()));
@@ -259,6 +261,27 @@ public class CustomizeReportController {
         }
         try {
             templateService.save(selected.getTemplateId(), form());
+            reloadTemplates();
+        } catch (CubsException failure) {
+            showAlert(errors.describe(failure));
+        } catch (RuntimeException unexpected) {
+            showAlert(errors.text("error.unexpected"));
+        }
+    }
+
+    @FXML
+    private void onRemove() {
+        hideAlert();
+        ReportTemplate selected = templateField.getValue();
+        if (selected == null) {
+            return;
+        }
+        if (!Dialogs.confirm(owner(), "Remove template",
+                "Remove '" + selected.getTemplateName() + "'? This cannot be undone.")) {
+            return;
+        }
+        try {
+            templateService.remove(selected.getTemplateId());
             reloadTemplates();
         } catch (CubsException failure) {
             showAlert(errors.describe(failure));

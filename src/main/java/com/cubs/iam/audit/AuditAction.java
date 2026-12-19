@@ -26,7 +26,8 @@ public enum AuditAction {
     DOCUMENT_UPDATED("Document updated"),
     DOCUMENT_DELETED("Document deleted"),
     DOCUMENT_ARCHIVED("Document archived"),
-    TEMPLATE_SAVED("Report template saved");
+    TEMPLATE_SAVED("Report template saved"),
+    TEMPLATE_REMOVED("Report template removed");
 
     private final String label;
 

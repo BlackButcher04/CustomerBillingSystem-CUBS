@@ -85,11 +85,12 @@
                 <Button fx:id="saveAsNewButton" text="Save as new template" styleClass="button-primary" onAction="#onSaveAsNew"/>
                 <Button fx:id="previewButton" text="Preview" styleClass="button-secondary" onAction="#onPreview"/>
                 <Button fx:id="saveButton" text="Save" styleClass="button-secondary" onAction="#onSave"/>
+                <Button fx:id="removeButton" text="Remove" styleClass="button-danger" onAction="#onRemove"/>
             </HBox>
 
             <Label text="Applicable rules" styleClass="card-title"/>
             <Label styleClass="hint" wrapText="true"
-                   text="Saving while a system layout is selected creates your own copy; the system layout itself is never changed."/>
+                   text="Saving while a system layout is selected creates your own copy; system layouts cannot be changed or removed. Only layouts you create can be removed."/>
         </VBox>
     </HBox>
 </VBox>

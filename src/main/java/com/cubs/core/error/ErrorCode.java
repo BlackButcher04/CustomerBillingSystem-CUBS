@@ -69,6 +69,7 @@ public enum ErrorCode {
     TEMPLATE_INCOMPLETE("template.incomplete"),
     TEMPLATE_DUPLICATE("template.duplicate"),
     TEMPLATE_DOES_NOT_FIT("template.doesNotFit"),
+    TEMPLATE_PROTECTED("template.protected"),
 
     // ---- Generic ----
     UNEXPECTED("error.unexpected"),

@@ -5,6 +5,10 @@ import com.cubs.core.security.ModuleCode;
 import com.cubs.core.security.SessionContext;
 import com.cubs.core.security.SignedInUser;
 import com.cubs.core.ui.FxmlLoader;
+import com.cubs.reporting.template.PaperSize;
+import com.cubs.reporting.template.ReportTemplate;
+import com.cubs.reporting.template.ReportTemplateKey;
+import com.cubs.reporting.template.ReportTemplateService;
 import com.cubs.shell.PlaceholderController;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -369,8 +373,66 @@ class UiSmokeTest {
         UiHarness.onFxThread(() -> {
             FxmlLoader.Loaded<Object> screen = loader.load("/fxml/customize-report.fxml");
             assertThat(screen.root()).isNotNull();
+            assertThat(injected(screen.controller(), "removeButton").isDisabled())
+                    .as("the system layout shown on opening cannot be removed")
+                    .isTrue();
             UiHarness.render(screen.root(), "customize-report");
         });
+    }
+
+    @Test
+    @DisplayName("A user-created layout can be removed from the screen; a system layout cannot")
+    void userCreatedLayoutCanBeRemoved() throws Exception {
+        signInAsAdmin();
+        String name = "UI removable " + java.util.UUID.randomUUID().toString().substring(0, 8);
+        ReportTemplate created = templateService.saveAsNew(ReportTemplateKey.QUOTATION,
+                new ReportTemplateService.Form(name, PaperSize.A4, null, null,
+                        java.util.List.of("documentNumber", "date", "customer", "description", "total")));
+        try {
+            UiHarness.onFxThread(() -> {
+                FxmlLoader.Loaded<Object> screen = loader.load("/fxml/customize-report.fxml");
+                assertThat(screen.root()).isNotNull();
+                try {
+                    @SuppressWarnings("unchecked")
+                    var picker = (javafx.scene.control.ComboBox<ReportTemplate>)
+                            injected(screen.controller(), "templateField");
+                    var save = (javafx.scene.control.Button) injected(screen.controller(), "saveButton");
+                    var remove = (javafx.scene.control.Button) injected(screen.controller(), "removeButton");
+                    var title = (javafx.scene.control.Label) injected(screen.controller(), "formTitle");
+
+                    ReportTemplate system = picker.getItems().stream()
+                            .filter(ReportTemplate::isSystemScope)
+                            .findFirst()
+                            .orElseThrow();
+                    picker.setValue(system);
+                    assertThat(remove.isDisabled())
+                            .as("a system layout is protected from removal")
+                            .isTrue();
+                    assertThat(save.isDisabled())
+                            .as("a system layout cannot be edited")
+                            .isTrue();
+
+                    ReportTemplate own = picker.getItems().stream()
+                            .filter(template -> template.getTemplateName().equals(name))
+                            .findFirst()
+                            .orElseThrow();
+                    picker.setValue(own);
+                    assertThat(title.getText())
+                            .as("a user layout is shown without the system marker")
+                            .isEqualTo(name);
+                    assertThat(remove.isDisabled())
+                            .as("the signed-in user may remove their own layout")
+                            .isFalse();
+                    assertThat(save.isDisabled())
+                            .as("and the selection loaded far enough to enable editing it")
+                            .isFalse();
+                } catch (ReflectiveOperationException problem) {
+                    throw new AssertionError("the customize-report controls are missing", problem);
+                }
+            });
+        } finally {
+            templateService.remove(created.getTemplateId());
+        }
     }
     @Test
     @DisplayName("CUBS_02 customer form loads as a dedicated page")
