@@ -7,7 +7,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- CUBS_02: the format new customer codes are generated from. Opened from the Customers list. -->
+<!-- CUBS_02: the format new customer codes are generated from. Opened from Tools → Customer Code. -->
 <ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.cubs.masterdata.customer.ui.CustomerCodeFormatController"
             fitToWidth="true" styleClass="page-scroll">
@@ -15,7 +15,7 @@
     <VBox styleClass="page">
 
         <Label text="CUSTOMER" styleClass="page-eyebrow" managed="false" visible="false"/>
-        <Label text="Customer code format" styleClass="page-h1" managed="false" visible="false"/>
+        <Label text="Customer Code" styleClass="page-h1" managed="false" visible="false"/>
         <Label styleClass="page-lede" managed="false" visible="false" wrapText="true" prefWidth="900"
                text="Codes are generated from this format when a customer is added and the code is left blank."/>
         <Label fx:id="alertLabel" styleClass="alert-error" wrapText="true"

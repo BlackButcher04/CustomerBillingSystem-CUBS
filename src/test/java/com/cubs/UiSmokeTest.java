@@ -277,6 +277,9 @@ class UiSmokeTest {
         UiHarness.onFxThread(() -> {
             FxmlLoader.Loaded<Object> screen = loader.load("/fxml/customers.fxml");
             assertThat(screen.root()).isNotNull();
+            assertThat(screen.root().lookup("#codeFormatButton"))
+                    .as("Code format moved to Tools → Customer Code")
+                    .isNull();
             UiHarness.render(screen.root(), "customers");
         });
     }
@@ -389,7 +392,66 @@ class UiSmokeTest {
             assertThat(injected(screen.controller(), "removeButton").isDisabled())
                     .as("the system layout shown on opening cannot be removed")
                     .isTrue();
+            assertThat(screen.root().lookup("#groupField")).isNull();
+            assertThat(screen.root().lookup("#sortField")).isNull();
+            assertThat(screen.root().lookup("#directionField")).isNull();
+            assertThat(screen.root().lookup("#headerField")).isNull();
+            assertThat(labelsUnder(screen.root()))
+                    .as("Customize Report no longer offers ordering or header controls")
+                    .doesNotContain("Order", "Group by", "Sort by", "Direction", "Header");
             UiHarness.render(screen.root(), "customize-report");
+        });
+    }
+
+    @Test
+    @DisplayName("Customize Report preview opens the selected layout in the app's preview window")
+    void customizeReportPreviewUsesTheSelectedTemplate() throws Exception {
+        signInAsAdmin();
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/customize-report.fxml");
+            try {
+                @SuppressWarnings("unchecked")
+                var typePicker = (javafx.scene.control.ComboBox<ReportTemplateKey>)
+                        injected(screen.controller(), "typeField");
+                @SuppressWarnings("unchecked")
+                var templatePicker = (javafx.scene.control.ComboBox<ReportTemplate>)
+                        injected(screen.controller(), "templateField");
+
+                typePicker.setValue(ReportTemplateKey.CASH_SALE);
+                ReportTemplate half = templatePicker.getItems().stream()
+                        .filter(template -> "Simple Cash Sale - Half".equals(template.getTemplateName()))
+                        .findFirst().orElseThrow();
+                templatePicker.setValue(half);
+
+                javafx.scene.control.Button previewButton =
+                        (javafx.scene.control.Button) screen.root().lookup("#previewButton");
+                assertThat(previewButton).as("the Preview button").isNotNull();
+                previewButton.fire();
+
+                javafx.stage.Stage preview = javafx.stage.Window.getWindows().stream()
+                        .filter(window -> window instanceof javafx.stage.Stage stage
+                                && "Print preview".equals(stage.getTitle()))
+                        .map(window -> (javafx.stage.Stage) window)
+                        .findFirst().orElse(null);
+                try {
+                    assertThat(preview)
+                            .as("Customize Report preview must open the same window the Sales screens use")
+                            .isNotNull();
+                    assertThat(preview.isMaximized()).isTrue();
+                    javafx.scene.image.ImageView page =
+                            (javafx.scene.image.ImageView) preview.getScene().lookup("#previewPage0");
+                    assertThat(page).isNotNull();
+                    assertThat(page.getImage().getWidth())
+                            .as("the chosen half-page layout is portrait-rotated, so it previews landscape")
+                            .isGreaterThan(page.getImage().getHeight());
+                } finally {
+                    if (preview != null) {
+                        preview.close();
+                    }
+                }
+            } catch (ReflectiveOperationException problem) {
+                throw new AssertionError("the preview pickers are missing", problem);
+            }
         });
     }
 
@@ -690,17 +752,11 @@ class UiSmokeTest {
         signInAsAdmin();
         UiHarness.onFxThread(() -> {
             FxmlLoader.Loaded<Object> screen = loader.load("/fxml/shell.fxml");
-            javafx.scene.layout.VBox nav;
-            try {
-                var field = com.cubs.shell.ShellController.class.getDeclaredField("navBox");
-                field.setAccessible(true);
-                nav = (javafx.scene.layout.VBox) field.get(screen.controller());
-            } catch (ReflectiveOperationException problem) {
-                throw new AssertionError("navBox is missing from the shell", problem);
-            }
+            javafx.scene.layout.VBox nav = navBoxOf(screen.controller());
             assertThat(nav).isNotNull();
 
-            assertThat(itemsOf(nav, "TOOLS")).containsExactly("Payment Types", "Document Numbers");
+            assertThat(itemsOf(nav, "TOOLS"))
+                    .containsExactly("Payment Types", "Document Numbers", "Customer Code");
             assertThat(itemsOf(nav, "BUSINESS")).containsExactly("Customize Report", "Company Profile");
             assertThat(itemsOf(nav, "SETTINGS")).containsExactly("Users", "Access Control", "Audit Trail");
 
@@ -712,6 +768,30 @@ class UiSmokeTest {
             toggle.fire();
             assertThat(settings.isVisible()).as("clicking the heading opens it").isTrue();
         });
+    }
+
+    @Test
+    @DisplayName("Customer Code appears in Tools for a user with only Customer rights")
+    void customerCodeToolsItemNeedsOnlyCustomerRights() throws Exception {
+        Map<ModuleCode, AccessRight> rights = new EnumMap<>(ModuleCode.class);
+        rights.put(ModuleCode.DASHBOARD, AccessRight.VIEW);
+        rights.put(ModuleCode.CUSTOMER, AccessRight.ALL);
+        session.signIn(SignedInUser.of(2, "user", "Standard User", "USER", rights));
+        UiHarness.onFxThread(() -> {
+            FxmlLoader.Loaded<Object> screen = loader.load("/fxml/shell.fxml");
+            javafx.scene.layout.VBox nav = navBoxOf(screen.controller());
+            assertThat(itemsOf(nav, "TOOLS")).containsExactly("Customer Code");
+        });
+    }
+
+    private static javafx.scene.layout.VBox navBoxOf(Object controller) {
+        try {
+            var field = com.cubs.shell.ShellController.class.getDeclaredField("navBox");
+            field.setAccessible(true);
+            return (javafx.scene.layout.VBox) field.get(controller);
+        } catch (ReflectiveOperationException problem) {
+            throw new AssertionError("navBox is missing from the shell", problem);
+        }
     }
 
     /** The items inside a collapsible sidebar group, by their labels. */

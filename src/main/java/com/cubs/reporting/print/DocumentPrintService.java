@@ -4,6 +4,8 @@ import com.cubs.core.security.SessionContext;
 import com.cubs.core.ui.Formats;
 import com.cubs.masterdata.companyprofile.CompanyProfile;
 import com.cubs.masterdata.companyprofile.CompanyProfileService;
+import com.cubs.masterdata.customer.Customer;
+import com.cubs.masterdata.paymenttype.PaymentType;
 import com.cubs.reporting.history.SalesHistoryRow;
 import com.cubs.reporting.history.SalesHistoryService;
 import com.cubs.reporting.template.PaperSize;
@@ -15,6 +17,7 @@ import com.cubs.sales.cashsale.CashSale;
 import com.cubs.sales.cashsale.CashSaleService;
 import com.cubs.sales.document.DocumentLineItem;
 import com.cubs.sales.document.SalesDocument;
+import com.cubs.sales.document.SalesDocumentStatus;
 import com.cubs.sales.payment.Payment;
 import com.cubs.sales.payment.PaymentKnockoff;
 import com.cubs.sales.payment.PaymentService;
@@ -24,11 +27,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -139,20 +144,35 @@ public class DocumentPrintService {
         return renderQuotation(documentId, tempPdf(), false);
     }
 
+    /** One allocation line on the receipt: which bill, when, its total and what was paid. */
+    private record ReceiptDetail(String billNumber, LocalDate billDate,
+                                 BigDecimal billTotal, BigDecimal knockedOff) {
+    }
+
     /** The official receipt: who paid, what for, and the bills the money settled. */
     private SimpleLayoutRenderer.Content receiptContent(Payment payment, CompanyProfile company) {
+        List<ReceiptDetail> details = new ArrayList<>();
+        for (var knockoff : payments.knockoffsOf(payment.getPaymentId())) {
+            CashSale bill = cashSales.load(knockoff.getCashSaleId());
+            details.add(new ReceiptDetail(bill.getDocumentNumber(), bill.getDocumentDate(),
+                    bill.getTotalAmount(), knockoff.getKnockedOffAmount()));
+        }
+        return receiptContent(payment, company, details);
+    }
+
+    private SimpleLayoutRenderer.Content receiptContent(Payment payment, CompanyProfile company,
+                                                       List<ReceiptDetail> details) {
         List<List<String>> rows = new ArrayList<>();
         rows.add(List.of("", nullToEmpty(payment.getCustomer().getCustomerName()),
                 Formats.amount(payment.getAmount())));
 
         List<List<String>> detail = new ArrayList<>();
-        for (var knockoff : payments.knockoffsOf(payment.getPaymentId())) {
-            CashSale bill = cashSales.load(knockoff.getCashSaleId());
+        for (ReceiptDetail line : details) {
             detail.add(List.of(
-                    nullToEmpty(bill.getDocumentNumber()),
-                    Formats.date(bill.getDocumentDate()),
-                    Formats.amount(bill.getTotalAmount()),
-                    Formats.amount(knockoff.getKnockedOffAmount())));
+                    nullToEmpty(line.billNumber()),
+                    Formats.date(line.billDate()),
+                    Formats.amount(line.billTotal()),
+                    Formats.amount(line.knockedOff())));
         }
 
         return new SimpleLayoutRenderer.Content(
@@ -176,13 +196,12 @@ public class DocumentPrintService {
                 List.of(),
                 "N.B. Validity of This Receipt, Subject to Clearing of Cheque.",
                 "", "",
-                "", "For " + nullToEmpty(company.getCompanyName()), "");
+                "",
+                "", "For " + nullToEmpty(company.getCompanyName()), "", false);
     }
     /** True when the chosen format is one of the simple trade layouts. */
     private boolean simpleLayout(ReportTemplateKey key) {
-        ReportTemplate template = effective(key);
-        return template.getTemplateName() != null
-                && template.getTemplateName().toLowerCase(java.util.Locale.ROOT).startsWith("simple");
+        return templates.isSimpleLayout(effective(key));
     }
 
     /** The simple cash sale, on A4 or the half page depending on the chosen format. */
@@ -190,8 +209,7 @@ public class DocumentPrintService {
     public Path printSimpleCashSale(Integer documentId, Path target) throws IOException {
         CashSale sale = cashSales.load(documentId);
         CompanyProfile company = companyProfile.get();
-        boolean half = effective(ReportTemplateKey.CASH_SALE).getTemplateName() != null
-                && effective(ReportTemplateKey.CASH_SALE).getTemplateName().toLowerCase(java.util.Locale.ROOT).contains("half");
+        boolean half = effective(ReportTemplateKey.CASH_SALE).getPaperSize() == PaperSize.A5;
         PaperSize paper = half ? PaperSize.A5 : PaperSize.A4;
         int pages = simple.render(paper, cashSaleContent(sale, company, half), target);
         recordSimpleSnapshot(ReportTemplateKey.CASH_SALE, documentId, null, target, pages);
@@ -247,9 +265,10 @@ public class DocumentPrintService {
                 Formats.amount(sale.getTotalAmount()),
                 AmountInWords.ringgit(sale.getTotalAmount()),
                 List.of(),
-                nullToEmpty(sale.getNotesText()),
+                half ? nullToEmpty(sale.getNotesText()) : "",
+                half ? "" : effective(ReportTemplateKey.CASH_SALE).getFooterText(),
                 "", "",
-                signatureLeft, signatureRight, "");
+                signatureLeft, signatureRight, "", false);
     }
     /** The simple quotation: letterhead, party block, lines, typed terms, two signatures. */
     @Transactional
@@ -299,9 +318,10 @@ public class DocumentPrintService {
                 rows, List.of(), List.of(),
                 "Total (RM)", Formats.amount(quotation.getTotalAmount()), "",
                 terms, nullToEmpty(quotation.getNotesText()),
-                "We hope that our quotation is favourable to you and looking forward to receive your valued orders in due course.\nThank and regards.\nYours faithfully,",
+                effective(ReportTemplateKey.QUOTATION).getFooterText(),
+                "Yours faithfully,",
                 "We confirm the order by accepting the terms & conditions stated above.",
-                "", "Person incharge :\nDate :", "");
+                "", "Person incharge :\nDate :", "", true);
     }
 
     /** A print still leaves a snapshot, so the layout can be identified later. */
@@ -341,8 +361,7 @@ public class DocumentPrintService {
     private Path renderCashSale(Integer documentId, Path target, boolean snapshot) throws IOException {
         CashSale sale = cashSales.load(documentId);
         if (simpleLayout(ReportTemplateKey.CASH_SALE)) {
-            String name = effective(ReportTemplateKey.CASH_SALE).getTemplateName();
-            boolean half = name != null && name.toLowerCase(java.util.Locale.ROOT).contains("half");
+            boolean half = effective(ReportTemplateKey.CASH_SALE).getPaperSize() == PaperSize.A5;
             PaperSize paper = half ? PaperSize.A5 : PaperSize.A4;
             int pages = simple.render(paper, cashSaleContent(sale, companyProfile.get(), half), target, half);
             if (snapshot) {
@@ -375,6 +394,13 @@ public class DocumentPrintService {
             }
             return target;
         }
+        return snapshot
+                ? print(ReportTemplateKey.PAYMENT_RECEIPT,
+                        receiptRequest(payment, payments.knockoffsOf(paymentId)), null, paymentId, target)
+                : renderDocumentOnly(receiptRequest(payment, payments.knockoffsOf(paymentId)), target);
+    }
+
+    private PdfDocumentRenderer.PrintRequest receiptRequest(Payment payment, List<PaymentKnockoff> knockoffs) {
         ReportTemplate template = effective(ReportTemplateKey.PAYMENT_RECEIPT);
         List<String> printed = templates.printedFields(template);
 
@@ -396,7 +422,7 @@ public class DocumentPrintService {
         }
 
         List<List<String>> rows = new ArrayList<>();
-        for (PaymentKnockoff knockoff : payments.knockoffsOf(paymentId)) {
+        for (PaymentKnockoff knockoff : knockoffs) {
             List<String> row = new ArrayList<>();
             for (String key : printed) {
                 if (LINE_FIELDS.contains(key)) {
@@ -417,9 +443,7 @@ public class DocumentPrintService {
                 rows,
                 List.of(new PdfDocumentRenderer.MetaLine("Amount paid", Formats.amount(payment.getAmount()))));
 
-        return snapshot
-                ? print(ReportTemplateKey.PAYMENT_RECEIPT, request, null, paymentId, target)
-                : renderDocumentOnly(request, target);
+        return request;
     }
 
     /** The Sales History report: one table, every printed field is a column. */
@@ -756,25 +780,184 @@ public class DocumentPrintService {
     }
 
     /**
-     * CUBS_14 A-1: renders the layout in force against the most recent record of that type.
+     * CUBS_14 A-1: previews the exact layout selected on the Customize Report form, using the same
+     * engine that prints it and sample data in place of the most recent record.
      *
-     * <p>No snapshot is recorded — a preview is a look, not a print.</p>
+     * <p>The template is not edited and no snapshot is recorded — a preview is a look, not a
+     * print. Works with an empty database, because the document values are generated in memory;
+     * only the Company Profile letterhead comes from the database.</p>
      */
     @Transactional(readOnly = true)
-    public Path preview(ReportTemplateKey key, Path target) throws IOException {
-        PdfDocumentRenderer.PrintRequest request = switch (key) {
-            case QUOTATION -> documentRequest(
-                    quotations.search(null, null, false).stream().findFirst()
-                            .orElseThrow(() -> new IllegalStateException("No quotation to preview.")), key);
-            case CASH_SALE -> documentRequest(
-                    cashSales.search(null, null, false).stream().findFirst()
-                            .orElseThrow(() -> new IllegalStateException("No cash sale to preview.")), key);
-            case PAYMENT_RECEIPT -> { throw new IllegalStateException("Use the payment screen to preview a receipt."); }
-            case SALES_HISTORY -> historyRequest(
-                    history.search(com.cubs.reporting.history.SalesHistoryFilter.none()));
-        };
-        renderer.render(request, target, key == ReportTemplateKey.QUOTATION || key == ReportTemplateKey.CASH_SALE);
+    public Path previewTemplate(Integer templateId) throws IOException {
+        ReportTemplate selected = templates.load(templateId);
+        ReportTemplateKey key = selected.getTemplateKey();
+        return withFormat(templateId, () -> renderSample(key, tempPdf()));
+    }
+
+    /** Renders one sample document or report with the layout currently set as the chosen format. */
+    private Path renderSample(ReportTemplateKey key, Path target) throws IOException {
+        CompanyProfile company = companyProfile.get();
+        switch (key) {
+            case QUOTATION -> {
+                Quotation quotation = sampleQuotation();
+                if (simpleLayout(ReportTemplateKey.QUOTATION)) {
+                    simple.render(PaperSize.A4, quotationContent(quotation, company), target);
+                } else {
+                    renderer.render(documentRequest(quotation, ReportTemplateKey.QUOTATION), target, true);
+                }
+            }
+            case CASH_SALE -> {
+                CashSale sale = sampleCashSale();
+                if (simpleLayout(ReportTemplateKey.CASH_SALE)) {
+                    boolean half = halfCashSale();
+                    simple.render(half ? PaperSize.A5 : PaperSize.A4,
+                            cashSaleContent(sale, company, half), target, half);
+                } else {
+                    renderer.render(documentRequest(sale, ReportTemplateKey.CASH_SALE), target, true);
+                }
+            }
+            case PAYMENT_RECEIPT -> {
+                Payment payment = samplePayment();
+                if (simpleLayout(ReportTemplateKey.PAYMENT_RECEIPT)) {
+                    simple.render(PaperSize.A5,
+                            receiptContent(payment, company, sampleReceiptDetails()), target, true);
+                } else {
+                    renderer.render(receiptRequest(payment, sampleKnockoffs()), target);
+                }
+            }
+            case SALES_HISTORY -> renderer.render(historyRequest(sampleHistory()), target);
+        }
         return target;
+    }
+
+    /** True when the chosen cash sale layout is the half-page (A5 landscape) one. */
+    private boolean halfCashSale() {
+        return effective(ReportTemplateKey.CASH_SALE).getPaperSize() == PaperSize.A5;
+    }
+
+    // ------------------------------------------------------------------ sample data (preview only)
+
+    private static final String SAMPLE_CUSTOMER_NAME = "Sample Customer Sdn Bhd";
+    private static final String SAMPLE_CUSTOMER_ADDRESS = "No. 1, Jalan Contoh, 50000 Kuala Lumpur";
+    private static final String SAMPLE_CUSTOMER_ATTENTION = "Sample Attention";
+
+    private Customer sampleCustomer() {
+        Customer customer = new Customer();
+        customer.setCustomerCode("SAMPLE");
+        customer.setCustomerName(SAMPLE_CUSTOMER_NAME);
+        customer.setAddress(SAMPLE_CUSTOMER_ADDRESS);
+        customer.setAttention(SAMPLE_CUSTOMER_ATTENTION);
+        customer.setPhone("0123456789");
+        return customer;
+    }
+
+    private void addSampleItems(SalesDocument document) {
+        DocumentLineItem first = new DocumentLineItem();
+        first.setDescription("Sample Item - Office Chair");
+        first.setUom("UNIT");
+        first.setQuantity(2);
+        first.setUnitPrice(new BigDecimal("85.00"));
+        first.setRemainingQty(2);
+        first.recalculateTotal();
+        document.addItem(first);
+
+        DocumentLineItem second = new DocumentLineItem();
+        second.setDescription("Sample Item - Work Table");
+        second.setUom("UNIT");
+        second.setQuantity(1);
+        second.setUnitPrice(new BigDecimal("1200.00"));
+        second.setRemainingQty(1);
+        second.recalculateTotal();
+        document.addItem(second);
+    }
+
+    private Quotation sampleQuotation() {
+        Quotation quotation = new Quotation();
+        quotation.setDocumentNumber("QT-SAMPLE-001");
+        quotation.setDocumentDate(LocalDate.of(2026, 12, 21));
+        quotation.setCustomer(sampleCustomer());
+        quotation.applyCustomerSnapshot(SAMPLE_CUSTOMER_NAME, SAMPLE_CUSTOMER_ADDRESS,
+                SAMPLE_CUSTOMER_ATTENTION);
+        quotation.setStatus(SalesDocumentStatus.QUOTATION);
+        quotation.setRef1("SAMPLE-REF-1");
+        quotation.setRef2("SAMPLE-REF-2");
+        quotation.setValidUntil(LocalDate.of(2027, 1, 20));
+        quotation.setPaymentTerms("30 Days");
+        quotation.setDeliveryTerms("Ex works");
+        quotation.setValidityText("Valid for 30 days from the date of issue.");
+        quotation.setNotesText("Sample preview with dummy data.");
+        addSampleItems(quotation);
+        quotation.recalculateTotals();
+        return quotation;
+    }
+
+    private CashSale sampleCashSale() {
+        CashSale sale = new CashSale();
+        sale.setDocumentNumber("CS-SAMPLE-001");
+        sale.setDocumentDate(LocalDate.of(2026, 12, 21));
+        sale.setCustomer(sampleCustomer());
+        sale.applyCustomerSnapshot(SAMPLE_CUSTOMER_NAME, SAMPLE_CUSTOMER_ADDRESS,
+                SAMPLE_CUSTOMER_ATTENTION);
+        sale.setStatus(SalesDocumentStatus.CASH_SALES);
+        sale.setRef1("SAMPLE-REF-1");
+        sale.setRef2("SAMPLE-REF-2");
+        sale.setPaymentTerms("30 Days");
+        sale.setDeliveryTerms("Ex works");
+        sale.setNotesText("Sample preview with dummy data.");
+        addSampleItems(sale);
+        sale.recalculateTotals();
+        sale.setOutstandingAmount(sale.getTotalAmount());
+        return sale;
+    }
+
+    private Payment samplePayment() {
+        Payment payment = new Payment();
+        payment.setDocumentNumber("OR-SAMPLE-001");
+        payment.setCustomer(sampleCustomer());
+        PaymentType type = new PaymentType();
+        type.setCode("CASH");
+        type.setTypeName("Cash");
+        payment.setPaymentType(type);
+        payment.setPaymentDate(LocalDate.of(2026, 12, 21));
+        payment.setAmount(new BigDecimal("1570.00"));
+        payment.setDescription("Sample payment with dummy data");
+        return payment;
+    }
+
+    private List<ReceiptDetail> sampleReceiptDetails() {
+        return List.of(
+                new ReceiptDetail("CS-SAMPLE-001", LocalDate.of(2026, 12, 20),
+                        new BigDecimal("1370.00"), new BigDecimal("1370.00")),
+                new ReceiptDetail("CS-SAMPLE-002", LocalDate.of(2026, 12, 15),
+                        new BigDecimal("500.00"), new BigDecimal("200.00")));
+    }
+
+    private List<PaymentKnockoff> sampleKnockoffs() {
+        PaymentKnockoff first = new PaymentKnockoff();
+        first.setCashSaleId(1);
+        first.setKnockedOffAmount(new BigDecimal("1370.00"));
+        first.setRemainingBalance(BigDecimal.ZERO);
+
+        PaymentKnockoff second = new PaymentKnockoff();
+        second.setCashSaleId(2);
+        second.setKnockedOffAmount(new BigDecimal("200.00"));
+        second.setRemainingBalance(new BigDecimal("300.00"));
+        return List.of(first, second);
+    }
+
+    private List<SalesHistoryRow> sampleHistory() {
+        return List.of(
+                new SalesHistoryRow("QT-SAMPLE-001", LocalDate.of(2026, 12, 18),
+                        SAMPLE_CUSTOMER_NAME, "SAMPLE-REF-1", "SAMPLE-REF-2", "Quotation",
+                        "Sample Item - Office Chair, Sample Item - Work Table",
+                        new BigDecimal("1370.00"), "Quotation"),
+                new SalesHistoryRow("CS-SAMPLE-001", LocalDate.of(2026, 12, 20),
+                        SAMPLE_CUSTOMER_NAME, "SAMPLE-REF-1", "SAMPLE-REF-2", "Cash sale",
+                        "Sample Item - Office Chair, Sample Item - Work Table",
+                        new BigDecimal("1370.00"), "Cash sales"),
+                new SalesHistoryRow("OR-SAMPLE-001", LocalDate.of(2026, 12, 21),
+                        SAMPLE_CUSTOMER_NAME, "", "", "Payment", "Sample payment with dummy data",
+                        new BigDecimal("1570.00"), "Paid"));
     }
     /** Exposed for the CUBS_14 preview, which renders the layout without recording a print. */
     public PdfDocumentRenderer.PrintRequest previewRequest(SalesDocument document, ReportTemplateKey key) {

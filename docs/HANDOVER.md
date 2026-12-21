@@ -12,11 +12,11 @@ Workspace: `E:\Project\Billing System` · Remote: `BlackButcher04/CustomerBillin
 
 | Item | Value |
 |---|---|
-| Version | **0.9.60** in source and released; the customer code work (V19-V23) is released |
-| Tag | `v0.9.60` (latest), then `v0.9.59`, `v0.9.58` ... |
-| Released | `v0.9.60` - customer codes from an editable format, payment statuses and references on lists; `dist\` holds `CUBS-0.9.60.exe`, the portable zip and `SHA256SUMS.txt`; check the GitHub assets with `gh release view v0.9.60` |
-| Built here | `dist\CUBS\CUBS.exe` (app-image 0.9.60), `dist\CUBS-0.9.60.exe`, `dist\CUBS-0.9.60-portable.zip` |
-| Tests | **223**, all passing |
+| Version | **0.9.61** in source and released; report previews, SQL-style A4 layouts, Customer Code in Tools and the leaner Customize Report form are released |
+| Tag | `v0.9.61` (latest), then `v0.9.60`, `v0.9.59` ... |
+| Released | `v0.9.61` - sample-data report previews, SQL-style A4 quotation and cash-sale layouts with editable B/D footers, Customer Code in Tools, and the Customize Report form without order or header controls; `dist\` holds `CUBS-0.9.61.exe`, the portable zip and `SHA256SUMS.txt`; check the GitHub assets with `gh release view v0.9.61` |
+| Built here | `dist\CUBS\CUBS.exe` (app-image 0.9.61), `dist\CUBS-0.9.61.exe`, `dist\CUBS-0.9.61-portable.zip` |
+| Tests | **239**, all passing |
 
 Fourteen use cases (CUBS_01–CUBS_14) are implemented. `docs/traceability.md` maps each to its
 package, design frames, tests and screenshots.
@@ -24,8 +24,9 @@ package, design frames, tests and screenshots.
 ### What the product does
 
 Quotations → transfer → cash sales → payments (knock-off) → sales history, with users, access
-control, audit trail, document numbering, customer codes, company profile and four printable
-trade layouts. JavaFX desktop application on Firebird 5.
+control, audit trail, document numbering, customer codes, company profile, four printable
+trade layouts and customizable report templates with sample-data previews. JavaFX desktop
+application on Firebird 5.
 
 ---
 
@@ -50,9 +51,9 @@ Build output (`build/`, `dist/`, `target/`, `logs/`) is git-ignored and regenera
 ```powershell
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21.0.13.0.3'
 $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
-.\mvnw.cmd -B test                      # 223 tests
-.\package.ps1 -Version 0.9.50           # app-image → exe, with guards
-.\package.ps1 -Version 0.9.50 -ImageOnly  # app-image only, quick look
+.\mvnw.cmd -B test                      # 239 tests
+.\package.ps1 -Version 0.9.61           # app-image → exe, with guards
+.\package.ps1 -Version 0.9.61 -ImageOnly  # app-image only, quick look
 ```
 
 `package.ps1` refuses to report success unless **all** of these pass:

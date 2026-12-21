@@ -4,6 +4,7 @@ import com.cubs.core.security.AccessRight;
 import com.cubs.core.security.ModuleCode;
 import com.cubs.core.security.SessionContext;
 import com.cubs.core.security.SignedInUser;
+import com.cubs.masterdata.companyprofile.CompanyProfileService;
 import com.cubs.masterdata.customer.Customer;
 import com.cubs.masterdata.customer.CustomerRepository;
 import com.cubs.reporting.history.SalesHistoryFilter;
@@ -24,17 +25,26 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.apache.pdfbox.contentstream.PDFGraphicsStreamEngine;
+import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.pdmodel.graphics.image.PDImage;
+import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.pdfbox.text.TextPosition;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import jakarta.persistence.EntityManager;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
+import java.io.IOException;
+import java.awt.geom.Line2D;
+import java.awt.geom.Point2D;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -62,6 +72,7 @@ class DocumentPrintTest {
     @Autowired private com.cubs.masterdata.paymenttype.PaymentTypeService paymentTypeService;
     @Autowired private SalesHistoryService history;
     @Autowired private CustomerRepository customers;
+    @Autowired private CompanyProfileService companyProfile;
     @Autowired private SessionContext session;
     @Autowired private Clock clock;
     @Autowired private EntityManager entityManager;
@@ -241,6 +252,275 @@ class DocumentPrintTest {
         return header[0] == '%' && header[1] == 'P' && header[2] == 'D' && header[3] == 'F';
     }
 
+    private ReportTemplate simpleTemplate(ReportTemplateKey key, String name) {
+        return templates.forType(key, session.require().userId()).stream()
+                .filter(template -> name.equals(template.getTemplateName()))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private int pageCount(Path pdf) throws Exception {
+        try (org.apache.pdfbox.pdmodel.PDDocument document =
+                     org.apache.pdfbox.pdmodel.PDDocument.load(pdf.toFile())) {
+            return document.getNumberOfPages();
+        }
+    }
+
+    private String textOf(Path pdf) throws Exception {
+        try (org.apache.pdfbox.pdmodel.PDDocument document =
+                     org.apache.pdfbox.pdmodel.PDDocument.load(pdf.toFile())) {
+            PDFTextStripper stripper = new PDFTextStripper();
+            stripper.setSortByPosition(true);
+            return stripper.getText(document);
+        }
+    }
+
+    /** The vertical position of the first line containing the marker, measured from the top. */
+    private float yOf(Path pdf, String marker) throws Exception {
+        try (org.apache.pdfbox.pdmodel.PDDocument document =
+                     org.apache.pdfbox.pdmodel.PDDocument.load(pdf.toFile())) {
+            final float[] found = {Float.NaN};
+            PDFTextStripper stripper = new PDFTextStripper() {
+                @Override
+                protected void writeString(String text, List<TextPosition> positions) throws IOException {
+                    if (Float.isNaN(found[0]) && text.contains(marker) && !positions.isEmpty()) {
+                        found[0] = positions.get(0).getYDirAdj();
+                    }
+                    super.writeString(text, positions);
+                }
+            };
+            stripper.setSortByPosition(true);
+            stripper.getText(document);
+            return found[0];
+        }
+    }
+
+    /** The horizontal strokes drawn on the first page, in PDF coordinates. */
+    private List<Line2D.Float> horizontalLines(Path pdf) throws Exception {
+        try (org.apache.pdfbox.pdmodel.PDDocument document =
+                     org.apache.pdfbox.pdmodel.PDDocument.load(pdf.toFile())) {
+            List<Line2D.Float> lines = new ArrayList<>();
+            PDFGraphicsStreamEngine engine = new PDFGraphicsStreamEngine(document.getPage(0)) {
+                private Point2D.Float current;
+
+                @Override
+                public void appendRectangle(Point2D p0, Point2D p1, Point2D p2, Point2D p3) {
+                }
+
+                @Override
+                public void drawImage(PDImage pdImage) {
+                }
+
+                @Override
+                public void clip(int windingRule) {
+                }
+
+                @Override
+                public void moveTo(float x, float y) {
+                    current = new Point2D.Float(x, y);
+                }
+
+                @Override
+                public void lineTo(float x, float y) {
+                    if (current != null && Math.abs(current.y - y) < 0.5f
+                            && Math.abs(current.x - x) > 10f) {
+                        lines.add(new Line2D.Float(current.x, current.y, x, y));
+                    }
+                    current = new Point2D.Float(x, y);
+                }
+
+                @Override
+                public void curveTo(float x1, float y1, float x2, float y2, float x3, float y3) {
+                }
+
+                @Override
+                public Point2D getCurrentPoint() {
+                    return current;
+                }
+
+                @Override
+                public void closePath() {
+                }
+
+                @Override
+                public void endPath() {
+                }
+
+                @Override
+                public void strokePath() {
+                }
+
+                @Override
+                public void fillPath(int windingRule) {
+                }
+
+                @Override
+                public void fillAndStrokePath(int windingRule) {
+                }
+
+                @Override
+                public void shadingFill(COSName shadingName) {
+                }
+            };
+            engine.processPage(document.getPage(0));
+            return lines;
+        }
+    }
+
+    @Test
+    @DisplayName("Simple A4 quotation puts its two signature lines on the same row")
+    void simpleQuotationSignatureLinesShareARow(@TempDir Path folder) throws Exception {
+        Quotation quotation = quotationService();
+        Path target = folder.resolve("simple-quotation-signature-row.pdf");
+        printService.printQuotation(quotation.getDocumentId(), target,
+                simpleTemplate(ReportTemplateKey.QUOTATION, "Simple Quotation").getTemplateId());
+
+        List<Line2D.Float> rules = horizontalLines(target);
+        float bottom = Float.MAX_VALUE;
+        for (Line2D.Float rule : rules) {
+            bottom = Math.min(bottom, rule.y1);
+        }
+        float bottomRow = bottom;
+        long onBottomRow = rules.stream()
+                .filter(rule -> Math.abs(rule.y1 - bottomRow) < 0.5f)
+                .count();
+        assertThat(onBottomRow)
+                .as("the left and right signature lines should share one row")
+                .isGreaterThanOrEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Simple A4 quotation makes each signature line half as long")
+    void simpleQuotationSignatureLinesAreHalfLength(@TempDir Path folder) throws Exception {
+        Quotation quotation = quotationService();
+        Path target = folder.resolve("simple-quotation-signature-half-width.pdf");
+        printService.printQuotation(quotation.getDocumentId(), target,
+                simpleTemplate(ReportTemplateKey.QUOTATION, "Simple Quotation").getTemplateId());
+
+        List<Line2D.Float> rules = horizontalLines(target);
+        float bottom = Float.MAX_VALUE;
+        for (Line2D.Float rule : rules) {
+            bottom = Math.min(bottom, rule.y1);
+        }
+        float bottomRow = bottom;
+        List<Line2D.Float> signatureRules = rules.stream()
+                .filter(rule -> Math.abs(rule.y1 - bottomRow) < 0.5f)
+                .toList();
+        assertThat(signatureRules).hasSize(2);
+        assertThat(signatureRules).allSatisfy(rule -> assertThat(Math.abs(rule.x2 - rule.x1))
+                .as("each signature line is half the width of its half-page cell")
+                .isCloseTo(132.6f, org.assertj.core.data.Offset.offset(1.0f)));
+    }
+
+    @Test
+    @DisplayName("Simple A4 quotation puts the terms below the total and removes the rule below them")
+    void simpleQuotationTermsSitBelowTotalWithoutRule(@TempDir Path folder) throws Exception {
+        Quotation quotation = quotationService();
+        Path target = folder.resolve("simple-quotation-terms.pdf");
+        printService.printQuotation(quotation.getDocumentId(), target,
+                simpleTemplate(ReportTemplateKey.QUOTATION, "Simple Quotation").getTemplateId());
+
+        assertThat(yOf(target, "Validity"))
+                .as("the terms should sit on the row below the total")
+                .isGreaterThan(yOf(target, "Total (RM)"));
+
+        float noteY = yOf(target, "Prices are subject to change");
+        float closingY = yOf(target, "We hope that our quotation");
+        float pageHeight = firstPageGeometry(target).height();
+        boolean ruleBetween = horizontalLines(target).stream()
+                .anyMatch(rule -> {
+                    float fromTop = pageHeight - rule.y1;
+                    return fromTop > noteY && fromTop < closingY;
+                });
+        assertThat(ruleBetween)
+                .as("no rule should separate the terms from the closing message")
+                .isFalse();
+    }
+
+    @Test
+    @DisplayName("Simple A4 quotation reserves twenty lines and prints footer B above the signature")
+    void simpleQuotationA4ReservesRowsAndPrintsFooter(@TempDir Path folder) throws Exception {
+        Quotation quotation = quotationService();
+        Path target = folder.resolve("simple-quotation-a4.pdf");
+        printService.printQuotation(quotation.getDocumentId(), target,
+                simpleTemplate(ReportTemplateKey.QUOTATION, "Simple Quotation").getTemplateId());
+
+        assertThat(pageCount(target)).isEqualTo(1);
+        String text = textOf(target);
+        assertThat(text).contains("We hope that our quotation is favourable");
+        assertThat(text).contains("Thank and regards.");
+        assertThat(text).contains("Yours faithfully,");
+        assertThat(text.indexOf("We hope that our quotation"))
+                .isLessThan(text.indexOf("Yours faithfully,"));
+        assertThat(yOf(target, "Total (RM)") - yOf(target, "Widget"))
+                .as("the total must sit below the reserved twenty-line writing area")
+                .isGreaterThan(180f);
+    }
+
+    @Test
+    @DisplayName("Simple A4 cash sale prints its default terms as footer D above the signature")
+    void simpleCashSaleA4PrintsFooter(@TempDir Path folder) throws Exception {
+        var sale = cashSales.create(
+                new CashSaleService.Form(customer.getCustomerId(), null, null),
+                List.of(new ItemInput("Custom Cash Item", "UNIT", 1, new BigDecimal("85.00"))));
+        Path target = folder.resolve("simple-cash-sale-a4.pdf");
+        printService.printCashSale(sale.getDocumentId(), target,
+                simpleTemplate(ReportTemplateKey.CASH_SALE, "Simple Cash Sale").getTemplateId());
+
+        assertThat(pageCount(target)).isEqualTo(1);
+        String text = textOf(target);
+        assertThat(text).contains("Note :");
+        assertThat(text).contains("All cheques should be crossed and made payable to "
+                + companyProfile.get().getCompanyName());
+        assertThat(text).contains("Goods sold are neither returnable nor refundable.");
+        assertThat(text).contains("Authorised Signature");
+        assertThat(text.indexOf("Goods sold are neither returnable"))
+                .isLessThan(text.indexOf("Authorised Signature"));
+        assertThat(yOf(target, "Total (RM)") - yOf(target, "Custom Cash Item"))
+                .as("the total must sit below the reserved twenty-line writing area")
+                .isGreaterThan(180f);
+    }
+
+    @Test
+    @DisplayName("A user Simple layout prints its edited footer as B and D")
+    void simpleLayoutsPrintEditedFooters(@TempDir Path folder) throws Exception {
+        ReportTemplate quote = templates.saveAsNew(ReportTemplateKey.QUOTATION,
+                new ReportTemplateService.Form("My Trade Quote", PaperSize.A4, null,
+                        "First closing line\nSecond closing line",
+                        List.of("documentNumber", "customer", "total"), null, null, true,
+                        ReportTemplateService.STYLE_SIMPLE));
+        Path quotePdf = printService.previewTemplate(quote.getTemplateId());
+        try {
+            assertThat(pageCount(quotePdf)).isEqualTo(1);
+            String quoteText = textOf(quotePdf);
+            assertThat(quoteText).contains("First closing line").contains("Second closing line");
+            assertThat(quoteText).doesNotContain("We hope that our quotation");
+            assertThat(quoteText).contains("Yours faithfully,");
+            assertThat(quoteText.indexOf("First closing line"))
+                    .isLessThan(quoteText.indexOf("Yours faithfully,"));
+        } finally {
+            Files.deleteIfExists(quotePdf);
+        }
+
+        ReportTemplate sale = templates.saveAsNew(ReportTemplateKey.CASH_SALE,
+                new ReportTemplateService.Form("My Trade Cash Sale", PaperSize.A4, null,
+                        "First term\nSecond term",
+                        List.of("documentNumber", "customer", "total"), null, null, true,
+                        ReportTemplateService.STYLE_SIMPLE));
+        Path salePdf = printService.previewTemplate(sale.getTemplateId());
+        try {
+            assertThat(pageCount(salePdf)).isEqualTo(1);
+            String saleText = textOf(salePdf);
+            assertThat(saleText).contains("First term").contains("Second term");
+            assertThat(saleText).doesNotContain("Goods sold are neither returnable");
+            assertThat(saleText).contains("Authorised Signature");
+            assertThat(saleText.indexOf("First term"))
+                    .isLessThan(saleText.indexOf("Authorised Signature"));
+        } finally {
+            Files.deleteIfExists(salePdf);
+        }
+    }
+
     @Test
     @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     @DisplayName("An explicitly chosen format is used and recorded, not the default")
@@ -316,4 +596,87 @@ class DocumentPrintTest {
         printService.printReceipt(payment.getPaymentId(), target, template.getTemplateId());
 
         assertThat(startsWithPdfMarker(target)).isTrue();
-    }}
+    }
+
+    @Test
+    @DisplayName("Every template previews its own layout with sample data and records no print")
+    void previewsEveryTemplateWithSampleData() throws Exception {
+        long snapshotsBefore = snapshots.count();
+        List<ReportTemplate> all = new java.util.ArrayList<>();
+        for (ReportTemplateKey key : ReportTemplateKey.values()) {
+            all.addAll(templates.forType(key, session.require().userId()));
+        }
+        assertThat(all).as("the seeded layouts must be previewable").isNotEmpty();
+
+        for (ReportTemplate template : all) {
+            Path pdf = printService.previewTemplate(template.getTemplateId());
+            try {
+                assertThat(Files.exists(pdf))
+                        .as("preview of %s", template.getTemplateName())
+                        .isTrue();
+                assertThat(Files.size(pdf)).isGreaterThan(800);
+                assertThat(startsWithPdfMarker(pdf)).isTrue();
+                try (org.apache.pdfbox.pdmodel.PDDocument document =
+                             org.apache.pdfbox.pdmodel.PDDocument.load(pdf.toFile())) {
+                    assertThat(document.getNumberOfPages())
+                            .as("pages in %s", template.getTemplateName())
+                            .isGreaterThan(0);
+                }
+            } finally {
+                Files.deleteIfExists(pdf);
+            }
+        }
+
+        assertThat(snapshots.count())
+                .as("previews never record a print snapshot")
+                .isEqualTo(snapshotsBefore);
+    }
+
+    @Test
+    @DisplayName("Half-page cash sale preview renders landscape and shorter than the full sheet")
+    void halfPagePreviewUsesTheHalfSheet() throws Exception {
+        List<ReportTemplate> cash = templates.forType(ReportTemplateKey.CASH_SALE, session.require().userId());
+        ReportTemplate full = cash.stream()
+                .filter(template -> "Simple Cash Sale".equals(template.getTemplateName()))
+                .findFirst().orElseThrow();
+        ReportTemplate half = cash.stream()
+                .filter(template -> "Simple Cash Sale - Half".equals(template.getTemplateName()))
+                .findFirst().orElseThrow();
+
+        Path fullPdf = printService.previewTemplate(full.getTemplateId());
+        Path halfPdf = printService.previewTemplate(half.getTemplateId());
+        try {
+            PageGeometry fullBox = firstPageGeometry(fullPdf);
+            PageGeometry halfBox = firstPageGeometry(halfPdf);
+
+            assertThat(fullBox.height())
+                    .as("the full sheet is A4 portrait")
+                    .isGreaterThan(fullBox.width());
+            assertThat(halfBox.width())
+                    .as("the half sheet is landscape")
+                    .isGreaterThan(halfBox.height());
+            assertThat(halfBox.height())
+                    .as("the half sheet is shorter than the full sheet")
+                    .isLessThan(fullBox.height());
+        } finally {
+            Files.deleteIfExists(fullPdf);
+            Files.deleteIfExists(halfPdf);
+        }
+    }
+
+    /** The page size as the reader sees it, after any /Rotate the renderer applied. */
+    private record PageGeometry(float width, float height) {
+    }
+
+    private PageGeometry firstPageGeometry(Path pdf) throws Exception {
+        try (org.apache.pdfbox.pdmodel.PDDocument document =
+                     org.apache.pdfbox.pdmodel.PDDocument.load(pdf.toFile())) {
+            org.apache.pdfbox.pdmodel.PDPage page = document.getPage(0);
+            org.apache.pdfbox.pdmodel.common.PDRectangle box = page.getMediaBox();
+            boolean sideways = page.getRotation() % 180 != 0;
+            return sideways
+                    ? new PageGeometry(box.getHeight(), box.getWidth())
+                    : new PageGeometry(box.getWidth(), box.getHeight());
+        }
+    }
+}

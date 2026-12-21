@@ -22,7 +22,6 @@
 
     <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar">
         <Region HBox.hgrow="ALWAYS"/>
-        <Button fx:id="codeFormatButton" text="Code format" styleClass="button-secondary" onAction="#onCodeFormat"/>
         <Button text="Refresh" styleClass="button-secondary" onAction="#onRefresh"/>
         <Button fx:id="addButton" text="New customer" styleClass="button-primary" onAction="#onNew"/>
     </HBox>

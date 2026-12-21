@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Report and print layouts — use case CUBS_14.
@@ -34,14 +35,26 @@ import java.util.List;
 @Service
 public class ReportTemplateService {
 
+    /** The engine that draws a layout: the simple trade layout, or the field-list renderer. */
+    public static final String STYLE_SIMPLE = "SIMPLE";
+    public static final String STYLE_FIELDS = "FIELDS";
+
     public record Form(String templateName, PaperSize paperSize, String headerText, String footerText,
                        List<String> fieldKeys, String groupFieldKey, String sortFieldKey,
-                       boolean sortAscending) {
+                       boolean sortAscending, String layoutStyle) {
 
         /** The shape used before grouping and sorting were exposed: no group, no explicit sort. */
         public Form(String templateName, PaperSize paperSize, String headerText, String footerText,
                     List<String> fieldKeys) {
-            this(templateName, paperSize, headerText, footerText, fieldKeys, null, null, true);
+            this(templateName, paperSize, headerText, footerText, fieldKeys, null, null, true, null);
+        }
+
+        /** The shape used before the renderer style was carried on the form. */
+        public Form(String templateName, PaperSize paperSize, String headerText, String footerText,
+                    List<String> fieldKeys, String groupFieldKey, String sortFieldKey,
+                    boolean sortAscending) {
+            this(templateName, paperSize, headerText, footerText, fieldKeys,
+                    groupFieldKey, sortFieldKey, sortAscending, null);
         }
     }
 
@@ -304,6 +317,14 @@ public class ReportTemplateService {
         template.clearColumns();
         templates.saveAndFlush(template);
 
+        // The renderer style is not a column of the ERD, so it lives with the order settings.
+        // Carry the form's style first; older callers that do not send one keep the stored style,
+        // or fall back to the historical "Simple..." name rule.
+        String style = knownStyle(form.layoutStyle());
+        if (style == null) {
+            style = layoutStyleOf(template);
+        }
+
         for (String fieldKey : new LinkedHashSet<>(form.fieldKeys())) {
             ReportTemplateColumn column = new ReportTemplateColumn();
             column.setFieldKey(fieldKey);
@@ -313,17 +334,18 @@ public class ReportTemplateService {
         }
 
         templates.saveAndFlush(template);
-        saveOrder(template, form);
+        saveOrder(template, form, style);
     }
 
-    /** Stores grouping and sorting as key/value rows; the ERD gives them no columns of their own. */
-    private void saveOrder(ReportTemplate template, Form form) {
+    /** Stores grouping, sorting and the renderer style as key/value rows. */
+    private void saveOrder(ReportTemplate template, Form form, String layoutStyle) {
         settings.deleteByTemplateTemplateId(template.getTemplateId());
         settings.flush();
 
         saveSetting(template, ReportTemplateSetting.SORT_FIELD, form.sortFieldKey());
         saveSetting(template, ReportTemplateSetting.SORT_DIRECTION, form.sortAscending() ? "ASC" : "DESC");
         saveSetting(template, ReportTemplateSetting.GROUP_FIELD, form.groupFieldKey());
+        saveSetting(template, ReportTemplateSetting.LAYOUT_STYLE, layoutStyle);
     }
 
     private void saveSetting(ReportTemplate template, String key, String value) {
@@ -358,5 +380,48 @@ public class ReportTemplateService {
 
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value;
+    }
+
+    /**
+     * The renderer style of a layout. A stored style wins, so renaming a copy does not silently
+     * change its engine; layouts saved before the setting existed keep the old name-prefix rule.
+     */
+    @Transactional(readOnly = true)
+    public String layoutStyleOf(ReportTemplate template) {
+        if (template == null) {
+            return STYLE_FIELDS;
+        }
+        if (template.getTemplateId() != null) {
+            String stored = knownStyle(settings.findByTemplateTemplateId(template.getTemplateId()).stream()
+                    .filter(setting -> ReportTemplateSetting.LAYOUT_STYLE.equals(setting.getSettingKey()))
+                    .map(ReportTemplateSetting::getSettingValue)
+                    .findFirst()
+                    .orElse(null));
+            if (stored != null) {
+                return stored;
+            }
+        }
+        return nameStyle(template.getTemplateName());
+    }
+
+    /** True when the layout is drawn by the simple trade renderer. */
+    @Transactional(readOnly = true)
+    public boolean isSimpleLayout(ReportTemplate template) {
+        return STYLE_SIMPLE.equals(layoutStyleOf(template));
+    }
+
+    private static String knownStyle(String style) {
+        if (STYLE_SIMPLE.equalsIgnoreCase(style)) {
+            return STYLE_SIMPLE;
+        }
+        if (STYLE_FIELDS.equalsIgnoreCase(style)) {
+            return STYLE_FIELDS;
+        }
+        return null;
+    }
+
+    private static String nameStyle(String name) {
+        return name != null && name.toLowerCase(Locale.ROOT).startsWith("simple")
+                ? STYLE_SIMPLE : STYLE_FIELDS;
     }
 }

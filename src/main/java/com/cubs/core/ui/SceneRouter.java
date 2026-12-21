@@ -1,6 +1,7 @@
 package com.cubs.core.ui;
 
 import com.cubs.core.security.ModuleCode;
+import com.cubs.masterdata.customer.ui.CustomerCodeFormatController;
 import com.cubs.shell.PlaceholderController;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -150,6 +151,29 @@ public class SceneRouter {
         shell.setContent(viewFor(module));
         shell.highlight(module);
         stage.setTitle(AppInfo.NAME + " · " + module.label());
+    }
+
+    /**
+     * Opens the customer code format settings from the Tools sidebar.
+     *
+     * <p>The page is not a module of its own: it keeps the Customers edit-right gate, so no new
+     * access-control row is introduced.</p>
+     */
+    public void showCustomerCode() {
+        if (editInProgress != null && Boolean.TRUE.equals(editInProgress.get())) {
+            Dialogs.warning(stage, "Finish this document first",
+                    "Save or cancel the current document before opening another screen.");
+            return;
+        }
+        if (shell == null) {
+            return;
+        }
+        FxmlLoader.Loaded<CustomerCodeFormatController> loaded =
+                loader.load("/fxml/customer-code-format.fxml");
+        shell.setPageHeader("Customer Code", "Prefix, format and sample for new customer codes");
+        shell.setContent(loaded.root());
+        loaded.controller().start();
+        stage.setTitle(AppInfo.NAME + " · Customer Code");
     }
 
     private Node viewFor(ModuleCode module) {

@@ -17,7 +17,9 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -115,18 +117,25 @@ public class ShellController implements ShellView {
     }
 
     private void buildNavigation() {
-        ModuleCode.Section currentSection = null;
-        VBox currentGroup = navBox;
-
-        for (ModuleCode module : ModuleCode.values()) {
-            if (!isReachable(module)) {
+        for (ModuleCode.Section section : ModuleCode.Section.values()) {
+            List<ModuleCode> modules = new ArrayList<>();
+            for (ModuleCode module : ModuleCode.values()) {
+                if (module.section() == section && isReachable(module)) {
+                    modules.add(module);
+                }
+            }
+            boolean showCustomerCode = section == ModuleCode.Section.TOOLS
+                    && session.canEdit(ModuleCode.CUSTOMER);
+            if (modules.isEmpty() && !showCustomerCode) {
                 continue;
             }
-            if (module.section() != currentSection) {
-                currentSection = module.section();
-                currentGroup = startSection(currentSection);
+            VBox group = startSection(section);
+            for (ModuleCode module : modules) {
+                group.getChildren().add(navButton(module));
             }
-            currentGroup.getChildren().add(navButton(module));
+            if (showCustomerCode) {
+                group.getChildren().add(customerCodeButton());
+            }
         }
     }
 
@@ -186,6 +195,23 @@ public class ShellController implements ShellView {
         button.setAlignment(Pos.CENTER_LEFT);
         button.setOnAction(event -> navigation.accept(module));
         navButtons.put(module, button);
+        return button;
+    }
+
+    /**
+     * The customer code format is a Tools shortcut, not a module of its own: it keeps the
+     * Customer edit-right gate and adds no access-control row.
+     */
+    private ToggleButton customerCodeButton() {
+        ToggleButton button = new ToggleButton("Customer Code");
+        button.getStyleClass().add("nav-item");
+        button.setToggleGroup(navGroup);
+        button.setMaxWidth(Double.MAX_VALUE);
+        button.setAlignment(Pos.CENTER_LEFT);
+        button.setOnAction(event -> {
+            button.setSelected(true);
+            router.showCustomerCode();
+        });
         return button;
     }
 }

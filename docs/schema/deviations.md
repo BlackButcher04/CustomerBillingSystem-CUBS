@@ -397,7 +397,7 @@ case-insensitive.
 
 **Manual codes and edits:** a blank code on save generates the next one; a typed code is trimmed
 and stored in upper case. After the customer is saved the code cannot be changed - the edit form
-shows it read-only and an update ignores a supplied code. Customers → **Code format** edits the
+shows it read-only and an update ignores a supplied code. Tools → **Customer Code** edits the
 prefix and format, previews the sample and records an audit entry; changing the format applies
 to customers added afterwards, and existing codes are kept. The Customers list shows a Code
 column and the list search matches the code as well as the name, phone and attention.

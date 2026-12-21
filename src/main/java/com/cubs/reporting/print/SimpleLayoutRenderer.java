@@ -35,6 +35,7 @@ public class SimpleLayoutRenderer {
 
     private static final float MARGIN = 36f;
     private static final float DOCUMENT_MARGIN = 10f * 72f / 25.4f;
+    private static final int MINIMUM_A4_ITEM_ROWS = 20;
     private static final Color RULE = new Color(0x33, 0x33, 0x33);
     private static final Color MUTED = new Color(0x55, 0x55, 0x55);
 
@@ -65,11 +66,14 @@ public class SimpleLayoutRenderer {
             String amountInWords,
             List<Meta> terms,
             String note,
+            String footer,
             String closingLeft,
             String closingRight,
             String signatureLeft,
             String signatureRight,
-            String pageText) {
+            String pageText,
+            /** Quotation layout: half-width signature rules, terms below the total, no footer rule. */
+            boolean quotationLayout) {
     }
 
     /** One label/value pair, printed as "Label : value". */
@@ -97,9 +101,10 @@ public class SimpleLayoutRenderer {
             writeLetterhead(document, content);
             writeBlocks(document, content, paper == PaperSize.A5 && !landscape);
             writeIntro(document, content);
-            writeTable(document, content);
+            writeTable(document, content, paper, landscape);
             writeDetail(document, content);
             writeTotals(document, content);
+            writeFooter(document, content);
             writeClosing(document, content);
             document.close();
             return document.getPageNumber();
@@ -191,7 +196,8 @@ public class SimpleLayoutRenderer {
         }
     }
 
-    private void writeTable(Document document, Content content) throws DocumentException {
+    private void writeTable(Document document, Content content, PaperSize paper, boolean landscape)
+            throws DocumentException {
         int columns = content.columns().size();
         float[] widths = columnWidths(columns);
         PdfPTable table = new PdfPTable(widths);
@@ -206,10 +212,13 @@ public class SimpleLayoutRenderer {
             header.setHorizontalAlignment(index >= 3 ? Element.ALIGN_RIGHT : Element.ALIGN_LEFT);
             table.addCell(header);
         }
-        for (List<String> row : content.rows()) {
+        int printedRows = itemRowCount(content.rows().size(), paper, landscape);
+        for (int rowIndex = 0; rowIndex < printedRows; rowIndex++) {
+            List<String> row = rowIndex < content.rows().size() ? content.rows().get(rowIndex) : List.of();
             for (int index = 0; index < columns; index++) {
                 String value = index < row.size() ? row.get(index) : "";
-                PdfPCell cell = new PdfPCell(new Phrase(value == null ? "" : value, font(9, Color.BLACK)));
+                PdfPCell cell = new PdfPCell(new Phrase(value == null || value.isEmpty() ? " " : value,
+                        font(9, Color.BLACK)));
                 cell.setBorder(Rectangle.NO_BORDER);
                 cell.setPadding(3);
                 cell.setHorizontalAlignment(index >= 3 ? Element.ALIGN_RIGHT : Element.ALIGN_LEFT);
@@ -217,6 +226,18 @@ public class SimpleLayoutRenderer {
             }
         }
         document.add(table);
+    }
+
+    /**
+     * How many item rows an A4 portrait simple layout prints. The trade layouts leave a writing
+     * area of at least twenty rows, so a short document still has room for a handwritten addition;
+     * a longer document keeps all of its rows.
+     */
+    static int itemRowCount(int actualRows, PaperSize paper, boolean landscape) {
+        if (paper == PaperSize.A4 && !landscape) {
+            return Math.max(actualRows, MINIMUM_A4_ITEM_ROWS);
+        }
+        return actualRows;
     }
 
     /** The allocation detail under the lines: which bills, when, and how much of each. */
@@ -256,7 +277,7 @@ public class SimpleLayoutRenderer {
         footer.setSpacingBefore(10);
 
         PdfPCell terms = new PdfPCell();
-        terms.setBorder(Rectangle.TOP);
+        terms.setBorder(content.quotationLayout() ? Rectangle.NO_BORDER : Rectangle.TOP);
         terms.setBorderColor(RULE);
         terms.setPaddingTop(4);
         for (Meta term : content.terms()) {
@@ -268,7 +289,6 @@ public class SimpleLayoutRenderer {
         if (notBlank(content.amountInWords())) {
             terms.addElement(new Paragraph(content.amountInWords(), font(8, MUTED)));
         }
-        footer.addCell(terms);
 
         PdfPCell total = new PdfPCell();
         total.setBorder(Rectangle.TOP);
@@ -284,7 +304,42 @@ public class SimpleLayoutRenderer {
         value.setPadding(4);
         box.addCell(value);
         total.addElement(box);
-        footer.addCell(total);
+
+        if (content.quotationLayout()) {
+            PdfPCell top = new PdfPCell();
+            top.setBorder(Rectangle.TOP);
+            top.setBorderColor(RULE);
+            footer.addCell(top);
+            footer.addCell(total);
+            footer.addCell(terms);
+            PdfPCell empty = new PdfPCell();
+            empty.setBorder(Rectangle.NO_BORDER);
+            footer.addCell(empty);
+        } else {
+            footer.addCell(terms);
+            footer.addCell(total);
+        }
+        document.add(footer);
+    }
+
+    /** The editable closing block: B on a quotation, D on an A4 cash sale. */
+    private void writeFooter(Document document, Content content) throws DocumentException {
+        if (!notBlank(content.footer())) {
+            return;
+        }
+        PdfPTable footer = new PdfPTable(1);
+        footer.setWidthPercentage(100);
+        footer.setSpacingBefore(8);
+
+        PdfPCell cell = new PdfPCell();
+        cell.setBorder(content.quotationLayout() ? Rectangle.NO_BORDER : Rectangle.TOP);
+        cell.setBorderColor(RULE);
+        cell.setPaddingTop(4);
+        cell.setPaddingLeft(0);
+        cell.setPaddingRight(0);
+        cell.setPaddingBottom(0);
+        addLines(cell, content.footer(), 9);
+        footer.addCell(cell);
         document.add(footer);
     }
 
@@ -293,12 +348,25 @@ public class SimpleLayoutRenderer {
         closing.setWidthPercentage(100);
         closing.setSpacingBefore(14);
 
+        // Keep the closing notes in their own row, so both signature rules start at the same
+        // height even when one note wraps onto more lines than the other.
+        if (notBlank(content.closingLeft()) || notBlank(content.closingRight())) {
+            PdfPCell leftNote = new PdfPCell();
+            leftNote.setBorder(Rectangle.NO_BORDER);
+            addLines(leftNote, content.closingLeft(), 9);
+            closing.addCell(leftNote);
+
+            PdfPCell rightNote = new PdfPCell();
+            rightNote.setBorder(Rectangle.NO_BORDER);
+            addLines(rightNote, content.closingRight(), 9);
+            closing.addCell(rightNote);
+        }
+
         PdfPCell left = new PdfPCell();
         left.setBorder(Rectangle.NO_BORDER);
-        addLines(left, content.closingLeft(), 9);
         left.addElement(spacer());
         left.addElement(spacer());
-        left.addElement(rule(0.8f, 2));
+        left.addElement(signatureRule(content.quotationLayout()));
         if (notBlank(content.signatureLeft())) {
             left.addElement(bold(content.signatureLeft(), 9, Color.BLACK));
         }
@@ -306,11 +374,10 @@ public class SimpleLayoutRenderer {
 
         PdfPCell right = new PdfPCell();
         right.setBorder(Rectangle.NO_BORDER);
-        addLines(right, content.closingRight(), 9);
         if (notBlank(content.closingRight()) || notBlank(content.signatureRight())) {
             right.addElement(spacer());
             right.addElement(spacer());
-            right.addElement(rule(0.8f, 2));
+            right.addElement(signatureRule(content.quotationLayout()));
             addLines(right, content.signatureRight(), 8);
         }
         closing.addCell(right);
@@ -386,6 +453,20 @@ public class SimpleLayoutRenderer {
         cell.setPadding(0);
         rule.addCell(cell);
         rule.setSpacingBefore(spacing);
+        return rule;
+    }
+
+    /**
+     * A signature rule spans the left edge of its half of the closing row. The quotation asks for
+     * each rule to be half as long, so the two rules read as separate lines rather than one
+     * continuous rule across the page.
+     */
+    private PdfPTable signatureRule(boolean shortRule) {
+        PdfPTable rule = rule(0.8f, 2);
+        if (shortRule) {
+            rule.setWidthPercentage(50);
+            rule.setHorizontalAlignment(Element.ALIGN_LEFT);
+        }
         return rule;
     }
 

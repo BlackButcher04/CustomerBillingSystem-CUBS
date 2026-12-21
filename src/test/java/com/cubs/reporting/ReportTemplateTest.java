@@ -292,6 +292,77 @@ class ReportTemplateTest {
         assertThat(untouched.sortField()).isNull();
         assertThat(untouched.sortAscending()).isTrue();
     }
+
+    @Test
+    @DisplayName("V24 seeds the default footer text only on the Simple A4 quotation and cash sale")
+    void simpleA4LayoutsHaveDefaultFooters() {
+        ReportTemplate quote = systemTemplate(ReportTemplateKey.QUOTATION, "Simple Quotation");
+        assertThat(quote.getFooterText())
+                .contains("We hope that our quotation is favourable")
+                .contains("Thank and regards.");
+        assertThat(templates.isSimpleLayout(quote)).isTrue();
+
+        ReportTemplate cashSale = systemTemplate(ReportTemplateKey.CASH_SALE, "Simple Cash Sale");
+        assertThat(cashSale.getFooterText())
+                .contains("Note :")
+                .contains("All cheques should be crossed and made payable to")
+                .contains("Goods sold are neither returnable nor refundable.");
+        assertThat(templates.isSimpleLayout(cashSale)).isTrue();
+
+        assertThat(systemTemplate(ReportTemplateKey.CASH_SALE, "Simple Cash Sale - Half").getFooterText())
+                .isNullOrEmpty();
+        assertThat(systemTemplate(ReportTemplateKey.PAYMENT_RECEIPT, "Simple Official Receipt").getFooterText())
+                .isNullOrEmpty();
+    }
+
+    @Test
+    @DisplayName("A stored Simple style survives a rename even when the form does not restate the style")
+    void simpleStyleSurvivesRename() {
+        ReportTemplate created = templates.saveAsNew(ReportTemplateKey.QUOTATION,
+                new ReportTemplateService.Form("Workshop Quote", PaperSize.A4, null, "First footer",
+                        QUOTATION_FIELDS, null, null, true, ReportTemplateService.STYLE_SIMPLE));
+        assertThat(templates.isSimpleLayout(created)).isTrue();
+
+        templates.save(created.getTemplateId(),
+                new ReportTemplateService.Form("Renamed Quote", PaperSize.A4, null, "Second footer",
+                        QUOTATION_FIELDS));
+        ReportTemplate renamed = templates.forType(ReportTemplateKey.QUOTATION, 1).stream()
+                .filter(template -> template.getTemplateId().equals(created.getTemplateId()))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(renamed.getTemplateName()).isEqualTo("Renamed Quote");
+        assertThat(renamed.getFooterText()).isEqualTo("Second footer");
+        assertThat(templates.isSimpleLayout(renamed)).isTrue();
+    }
+
+    @Test
+    @DisplayName("The stored renderer style wins over the name; a legacy unnamed style still falls back to the name")
+    void storedStyleWinsOverName() {
+        ReportTemplate fieldLayout = templates.saveAsNew(ReportTemplateKey.QUOTATION,
+                new ReportTemplateService.Form("Simple but fields", PaperSize.A4, null, null,
+                        QUOTATION_FIELDS, null, null, true, ReportTemplateService.STYLE_FIELDS));
+        assertThat(templates.isSimpleLayout(fieldLayout)).isFalse();
+
+        ReportTemplate simpleLayout = templates.saveAsNew(ReportTemplateKey.QUOTATION,
+                new ReportTemplateService.Form("Workshop Quote", PaperSize.A4, null, null,
+                        QUOTATION_FIELDS, null, null, true, ReportTemplateService.STYLE_SIMPLE));
+        assertThat(templates.isSimpleLayout(simpleLayout)).isTrue();
+
+        ReportTemplate legacy = templates.saveAsNew(ReportTemplateKey.QUOTATION,
+                new ReportTemplateService.Form("Simple Legacy", PaperSize.A4, null, null,
+                        QUOTATION_FIELDS));
+        assertThat(templates.isSimpleLayout(legacy)).isTrue();
+    }
+
+    private ReportTemplate systemTemplate(ReportTemplateKey key, String name) {
+        return templates.forType(key, 1).stream()
+                .filter(ReportTemplate::isSystemScope)
+                .filter(template -> name.equals(template.getTemplateName()))
+                .findFirst()
+                .orElseThrow();
+    }
+
     private SignedInUser signedIn(int userId) {
         Map<ModuleCode, AccessRight> rights = new EnumMap<>(ModuleCode.class);
         for (ModuleCode module : ModuleCode.values()) {

@@ -14,7 +14,7 @@ import javafx.scene.control.TextField;
 import org.springframework.stereotype.Component;
 
 /**
- * CUBS_02: the customer code format settings, opened from the Customers list.
+ * CUBS_02: the customer code format settings, opened from Tools → Customer Code.
  *
  * <p>Gated by the existing CUSTOMER edit right; there is no separate access-control module for
  * this single row of settings. Saving is audit-logged against the CUSTOMER module.</p>

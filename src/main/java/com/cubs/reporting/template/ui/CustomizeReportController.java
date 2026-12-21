@@ -2,6 +2,7 @@ package com.cubs.reporting.template.ui;
 
 import com.cubs.core.error.CubsException;
 import com.cubs.core.error.Errors;
+import com.cubs.core.print.DocumentPrinter;
 import com.cubs.core.security.ModuleCode;
 import com.cubs.core.security.SessionContext;
 import com.cubs.core.ui.Dialogs;
@@ -18,6 +19,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
@@ -49,28 +51,37 @@ public class CustomizeReportController {
     @FXML private Label alertLabel;
     @FXML private TextField nameField;
     @FXML private ComboBox<PaperSize> paperField;
-    @FXML private TextField headerField;
-    @FXML private TextField footerField;
-    @FXML private ComboBox<String> groupField;
-    @FXML private ComboBox<String> sortField;
-    @FXML private ComboBox<String> directionField;
+    @FXML private TextArea footerField;
     @FXML private Button saveAsNewButton;
     @FXML private Button saveButton;
     @FXML private Button removeButton;
 
     private final ReportTemplateService templateService;
     private final DocumentPrintService printService;
+    private final DocumentPrinter documentPrinter;
     private final SessionContext session;
     private final Errors errors;
 
     /** Checkbox per field key, in catalogue order. */
     private final Map<String, CheckBox> columnChecks = new LinkedHashMap<>();
 
+    /** The renderer style of the loaded layout, carried through Save As New and edits. */
+    private String loadedLayoutStyle = ReportTemplateService.STYLE_FIELDS;
+
+    /** Header text stored on the loaded layout, kept unchanged when the layout is saved. */
+    private String loadedHeaderText = "";
+
+    /** Ordering stored on the loaded layout, kept unchanged when the layout is saved. */
+    private ReportTemplateService.Order loadedOrder =
+            new ReportTemplateService.Order(null, null, true);
+
     public CustomizeReportController(ReportTemplateService templateService,
                                      DocumentPrintService printService,
+                                     DocumentPrinter documentPrinter,
                                      SessionContext session, Errors errors) {
         this.templateService = templateService;
         this.printService = printService;
+        this.documentPrinter = documentPrinter;
         this.session = session;
         this.errors = errors;
     }
@@ -95,9 +106,6 @@ public class CustomizeReportController {
             }
         });
 
-        directionField.setItems(FXCollections.observableArrayList("Ascending", "Descending"));
-        directionField.setValue("Ascending");
-
         typeField.setValue(ReportTemplateKey.QUOTATION);
     }
 
@@ -117,7 +125,6 @@ public class CustomizeReportController {
             columnChecks.put(field.key(), box);
             columnBox.getChildren().add(box);
         }
-        buildOrderChoices(type);
         updateCount();
     }
 
@@ -140,8 +147,9 @@ public class CustomizeReportController {
         formTitle.setText(template.getTemplateName() + (template.isSystemScope() ? " (system)" : ""));
         nameField.setText(template.getTemplateName());
         paperField.setValue(template.getPaperSize());
-        headerField.setText(template.getHeaderText());
+        loadedHeaderText = template.getHeaderText() == null ? "" : template.getHeaderText();
         footerField.setText(template.getFooterText());
+        loadedLayoutStyle = templateService.layoutStyleOf(template);
 
         List<String> printed = templateService.printedFields(template);
         columnChecks.forEach((key, box) -> box.setSelected(printed.contains(key)));
@@ -155,10 +163,7 @@ public class CustomizeReportController {
         resetButton.setDisable(!session.canEdit(ModuleCode.REPORT_TEMPLATE));
         removeButton.setDisable(!editable || !session.canDelete(ModuleCode.REPORT_TEMPLATE));
 
-        ReportTemplateService.Order order = templateService.orderOf(template);
-        groupField.setValue(labelOf(template.getTemplateKey(), order.groupField()));
-        sortField.setValue(labelOf(template.getTemplateKey(), order.sortField()));
-        directionField.setValue(order.sortAscending() ? "Ascending" : "Descending");
+        loadedOrder = templateService.orderOf(template);
 
         updateCount();
     }
@@ -171,69 +176,28 @@ public class CustomizeReportController {
                 : selected + " of " + paper.maxColumns() + " allowed on " + paper.label());
     }
 
-    private static final String NONE = "(none)";
-
-    private void buildOrderChoices(ReportTemplateKey type) {
-        java.util.List<String> choices = new java.util.ArrayList<>();
-        choices.add(NONE);
-        for (ReportField field : ReportField.catalogue(type)) {
-            choices.add(field.label());
-        }
-        groupField.setItems(FXCollections.observableArrayList(choices));
-        sortField.setItems(FXCollections.observableArrayList(choices));
-        groupField.setValue(NONE);
-        sortField.setValue(NONE);
-    }
-
-    /** Maps a field key to the label shown in the order controls. */
-    private String labelOf(ReportTemplateKey type, String fieldKey) {
-        return fieldKey == null ? NONE : ReportField.find(type, fieldKey).label();
-    }
-
-    /** Maps a label back to its field key, treating "(none)" as no ordering. */
-    private String keyOf(ReportTemplateKey type, String label) {
-        if (type == null || label == null || NONE.equals(label)) {
-            return null;
-        }
-        return ReportField.catalogue(type).stream()
-                .filter(field -> field.label().equals(label))
-                .map(ReportField::key)
-                .findFirst()
-                .orElse(null);
-    }
     // ------------------------------------------------------------------ actions
 
 
     /**
-     * CUBS_14 A-1: previews the layout against the most recent record of that type.
+     * CUBS_14 A-1: previews the layout currently selected in the template picker.
      *
-     * <p>Rendered through the same engine that prints, so what is previewed is what is printed.</p>
+     * <p>Rendered with the same engine that prints that layout — including the simple trade
+     * layouts — against sample data, then shown in the application's own preview window, the same
+     * window the Sales screens use.</p>
      */
     @FXML
     private void onPreview() {
         hideAlert();
-        ReportTemplateKey key = typeField.getValue();
-        if (key == null) {
-            return;
-        }
-        if (key == ReportTemplateKey.PAYMENT_RECEIPT) {
-            showAlert("Preview a receipt from the Payments screen, where a payment is selected.");
+        ReportTemplate selected = templateField.getValue();
+        if (selected == null) {
+            showAlert("Choose a template to preview.");
             return;
         }
         try {
-            java.nio.file.Path preview = java.nio.file.Files.createTempFile("cubs-preview-", ".pdf");
-            printService.preview(key, preview);
-
-            if (java.awt.Desktop.isDesktopSupported()
-                    && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.OPEN)) {
-                java.awt.Desktop.getDesktop().open(preview.toFile());
-            } else {
-                Dialogs.info(owner(), "Preview", "The preview was saved to\n" + preview.toAbsolutePath());
-            }
-        } catch (IllegalStateException noRecord) {
-            showAlert("There is no " + key.label() + " record to preview yet.");
+            documentPrinter.preview(printService.previewTemplate(selected.getTemplateId()));
         } catch (Exception failure) {
-            showAlert("The preview could not be generated.");
+            showAlert("The preview could not be shown: " + failure.getMessage());
         }
     }
     @FXML
@@ -328,11 +292,12 @@ public class CustomizeReportController {
 
     private ReportTemplateService.Form form() {
         return new ReportTemplateService.Form(
-                nameField.getText(), paperField.getValue(), headerField.getText(),
+                nameField.getText(), paperField.getValue(), loadedHeaderText,
                 footerField.getText(), selectedKeys(),
-                keyOf(typeField.getValue(), groupField.getValue()),
-                keyOf(typeField.getValue(), sortField.getValue()),
-                !"Descending".equals(directionField.getValue()));
+                loadedOrder.groupField(),
+                loadedOrder.sortField(),
+                loadedOrder.sortAscending(),
+                loadedLayoutStyle);
     }
 
     private List<String> selectedKeys() {

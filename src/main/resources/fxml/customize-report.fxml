@@ -56,29 +56,11 @@
                 </VBox>
             </HBox>
 
-            <Label text="Header" styleClass="field-label"/>
-            <TextField fx:id="headerField" promptText="Printed above the document"/>
-
             <Label text="Footer" styleClass="field-label"/>
-            <TextField fx:id="footerField" promptText="Printed below the document"/>
-
-            <Label text="Order" styleClass="field-label"/>
-            <HBox spacing="10">
-                <VBox spacing="2">
-                    <Label text="Group by" styleClass="field-label"/>
-                    <ComboBox fx:id="groupField" prefWidth="200"/>
-                </VBox>
-                <VBox spacing="2">
-                    <Label text="Sort by" styleClass="field-label"/>
-                    <ComboBox fx:id="sortField" prefWidth="200"/>
-                </VBox>
-                <VBox spacing="2">
-                    <Label text="Direction" styleClass="field-label"/>
-                    <ComboBox fx:id="directionField" prefWidth="150"/>
-                </VBox>
-            </HBox>
+            <TextArea fx:id="footerField" promptText="Printed below the total" prefRowCount="3"
+                      prefHeight="75" wrapText="true"/>
             <Label styleClass="hint" wrapText="true"
-                   text="Grouping orders the records by that field first; sorting then orders them within each group. Neither changes which columns print."/>
+                   text="On Simple A4 layouts this footer is the closing block (B) of a quotation or the terms block (D) of a cash sale. Each line is printed as typed."/>
 
             <Label text="Actions" styleClass="card-title"/>
             <HBox spacing="8" styleClass="form-actions">

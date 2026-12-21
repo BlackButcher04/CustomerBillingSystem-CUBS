@@ -73,7 +73,8 @@ A customer gets its code automatically when it is saved, unless you type one.
 
 ### Changing the code format
 
-On **Customers**, choose **Code format** (requires edit rights for Customers).
+In the **Tools** group of the sidebar, choose **Customer Code** (requires edit rights for
+Customers).
 
 - **Prefix** - the fixed leading text, default `300`, up to 10 characters, stored in capitals.
 - **Format** - the built-in placeholders:
@@ -155,6 +156,16 @@ choose each time.
   Simple Cash Sale                                  A4
   Simple Cash Sale - Half                           A5, landscape - half of A4
   Simple Official Receipt                           A5, landscape - with the bills it settled
+
+On the two **Simple** A4 layouts the item table always leaves room for at least twenty rows, so
+the printed form can be filled in by hand; a longer document continues onto another page. The
+**Footer** set on **Customize Report** prints between the total and the signature: it is the
+closing message on a quotation and the terms on a cash sale. To change it, select the layout on
+**Customize Report**, use **Save as new template** for a system layout, and edit the **Footer**
+box - it is multi-line, so Enter starts a new line. The default closing message and terms are
+already filled in for the system Simple A4 layouts.
+On the Simple quotation, the printed terms sit on the row below the total, and no rule runs
+between those terms and the closing message.
 
 The obsolete **Standard** quotation, cash sale and receipt layouts have been retired. **Sales
 History** keeps its Standard layout. System layouts cannot be changed or removed; on **Customize

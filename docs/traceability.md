@@ -4,9 +4,10 @@ Every use case in `Use Case Spec.docx` maps to one package, design frames, and a
 proves it. Frame IDs are from the approved Figma file `v3yyb7IsxMpyLmb5Vu9zc7`.
 
 Status: **all fourteen use cases are implemented and covered by the suite.**
-Current version **0.9.60** in source and the newest release (tag `v0.9.60`). The customer code
-work (V19-V23) ships in 0.9.60. Last refreshed **19 December 2026**; the suite
-totals **223 tests**.
+Current version **0.9.61** in source and the newest release (tag `v0.9.61`). The customer code
+work (V19-V23) shipped in 0.9.60; report previews, SQL-style A4 layouts and the Customize Report
+form changes ship in 0.9.61. Last refreshed **22 December 2026**; the suite
+totals **239 tests**.
 Counts below are per class, taken from `target/surefire-reports`, not estimated.
 
 | Use case | Package | Design frames | Tests | Status |
@@ -24,12 +25,13 @@ Counts below are per class, taken from `target/surefire-reports`, not estimated.
 | CUBS_11 Manage User Access Control | `iam.access` | `9:1072` | `AccessControlServiceTest` (7) | **done** — one reading open, see deviations |
 | CUBS_12 View Audit Trail | `iam.audit` | `9:1272` | `UiSmokeTest.rendersAuditTrail` | **done** — Excel and PDF export |
 | CUBS_13 Transfer Quotation | `sales.transfer` | `7:431` | `SalesDocumentTest.transferRecordsTheLinkBothWays` | **done** — link recorded in V7 |
-| CUBS_14 Customize Report | `reporting.template` | `9:1718` | `ReportTemplateTest` (15), `DocumentPrintTest` (12) | **done** — preview, print, PDF, grouping and sorting |
+| CUBS_14 Customize Report | `reporting.template` | `9:1718` | `ReportTemplateTest` (18), `DocumentPrintTest` (20), `SimpleLayoutRendererTest` (3) | **done** — preview, print, PDF, stored ordering, A4 footer, row space, aligned half-length signatures and quotation terms below the total; the form omits the Group by, Sort by, Direction and Header controls |
 
 Support classes: `CubsApplicationTests` (6) guards the schema, module codes and seed data;
 `FormatsTest` (5) the money, quantity and date formatting; `DatabaseBackupTest` (5) backup,
 staging and restore validation; `PrintPlacementTest` (7) how a page is placed on paper;
-`UiSmokeTest` (39) renders every screen.
+`SimpleLayoutRendererTest` (3) the twenty-row A4 writing area; `UiSmokeTest` (41) renders every
+screen.
 
 ## Behaviour added after the specification
 
@@ -77,10 +79,15 @@ the owner's request and are part of the delivered system. Each has a record wher
 | **The cheque or card number is kept with the payment** | 0.9.50 (V16) | `Payment.chequeNumber`, `deviations.md` |
 | **The print preview fills the screen and zooms** — 25/50/75/100% of the page's own size, Esc closes it | 0.9.50 | `DocumentPrinter`, `UiSmokeTest` |
 | **The obsolete Standard quotation, cash sale and receipt layouts are retired** — system layouts cannot be removed; user-created layouts gain Remove, and Sales History keeps its Standard layout | 0.9.59 (V18) | `V18__remove_standard_report_templates.sql`, `ReportTemplateService.remove`, `CustomizeReportController` |
-| **Customer codes follow a format** — prefix, name initial and a running number per initial (default `{PREFIX}-{NAME:1}{SEQ:4}` with prefix `300`, so `300-A0001`); a blank code on save generates the next one, a typed code is kept, existing customers are backfilled, and Customers → Code format previews and edits the format | 0.9.60 (V19-V23) | `deviations.md`, `CustomerCodeFormat`, `CustomerCodeService` |
+| **Customer codes follow a format** — prefix, name initial and a running number per initial (default `{PREFIX}-{NAME:1}{SEQ:4}` with prefix `300`, so `300-A0001`); a blank code on save generates the next one, a typed code is kept, existing customers are backfilled, and Tools → Customer Code previews and edits the format | 0.9.60 (V19-V23) | `deviations.md`, `CustomerCodeFormat`, `CustomerCodeService` |
+| **Customer Code moves to Tools** — the customer code format opens from the Tools sidebar as Customer Code instead of the Customers toolbar, and remains gated by the Customer edit right | 0.9.61 | `ShellController`, `SceneRouter.showCustomerCode`, `UiSmokeTest` |
 | **Payments list carries a Status column** — a payment reads `Paid`, `Bounced` or `Draft` from its own record, and the Status filter narrows by that label | 0.9.60 | `Payment.statusLabel`, `PaymentController`, `payments.fxml` |
 | **Lists show the issued customer name and Cash Sale references** — Cash Sales and Sales History show the issued snapshot name and Ref 1 / Ref 2 columns; the New payment bill grid shows Ref 1, Ref 2 and Issued to, and Sales History export and print carry the references | 0.9.60 | `CashSaleController`, `SalesHistoryService`, `PaymentFormController`, `ReportField`, `DocumentPrintService` |
 | **Sales History shows bounced payments as Bounced** — a bounced cheque payment keeps its row and reads `Bounced` in the Status column; the status list filters to it, and `Paid` excludes it | 0.9.60 | `Payment.statusLabel`, `SalesHistoryService`, `SalesHistoryController` |
+| **Customize Report previews the selected layout** — the Preview button renders the layout chosen in the format picker (including the four simple trade layouts) with sample data in the application's own zoomable preview window, instead of opening the most recent record in the OS PDF viewer | 0.9.61 | `CustomizeReportController.onPreview`, `DocumentPrintService.previewTemplate`, `DocumentPrintTest`, `UiSmokeTest.customizeReportPreviewUsesTheSelectedTemplate` |
+| **Simple A4 trade forms reserve writing space and print an editable footer** — the Simple quotation and cash sale A4 layouts keep at least twenty item rows, and the template footer prints as the quotation closing message (B) or the cash-sale terms (D) between the total and signature; the style is saved with the template through Save as new template and rename; the two quotation signature lines sit on the same row, each half as long as its half-page cell; the quotation terms sit below the total with no rule before the closing message | 0.9.61 (V24) | `SimpleLayoutRenderer`, `DocumentPrintService`, `ReportTemplateService`, `V24__simple_layout_footer.sql`, `DocumentPrintTest`, `ReportTemplateTest`, `SimpleLayoutRendererTest` |
+| **Customize Report form omits the ordering controls** — Group by, Sort by and Direction are no longer shown; saving or copying a layout keeps its stored grouping, sorting field and direction unchanged, and reports continue to apply them | 0.9.61 | `CustomizeReportController`, `customize-report.fxml`, `UiSmokeTest.rendersCustomizeReport` |
+| **Customize Report form omits the header field** — no Header label or text field is shown; saving or copying a layout keeps its stored `header_text` unchanged, and the Simple trade layouts do not print template header text | 0.9.61 | `CustomizeReportController`, `customize-report.fxml`, `UiSmokeTest.rendersCustomizeReport` |
 
 ## How the application is delivered
 
@@ -247,3 +254,4 @@ without the other.
 | V21 | `customer_code` becomes required |
 | V22 | `customer_code_setting` singleton table, holding the prefix and format |
 | V23 | Default customer code setting: prefix `300`, format `{PREFIX}-{NAME:1}{SEQ:4}` |
+| V24 | Default closing message (B) and terms (D) for the two system Simple A4 layouts |

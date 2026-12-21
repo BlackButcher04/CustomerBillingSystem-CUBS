@@ -12,8 +12,8 @@ knockoff payments, sales history, reporting and print, with role-based access co
 
 ## Status
 
-**Twelve of the fourteen use cases are implemented, tested and reachable from the running
-application. CUBS_14 is deferred.**
+**All fourteen use cases are implemented, tested and reachable from the running
+application.**
 
 | Use case | State |
 |---|---|
@@ -22,30 +22,28 @@ application. CUBS_14 is deferred.**
 | CUBS_03 Quotations | done |
 | CUBS_04 Cash sales | done |
 | CUBS_05 Knockoff payments | done |
-| CUBS_06 Sales history | done; Excel export done, PDF outstanding |
+| CUBS_06 Sales history | done; Excel and PDF export |
 | CUBS_07 Users | done |
 | CUBS_08 Payment types | done |
 | CUBS_09 Document numbers, with the shared numbering engine | done |
 | CUBS_10 Company profile | done |
 | CUBS_11 Access control | done |
-| CUBS_12 Audit trail | done; Excel export done, PDF outstanding |
+| CUBS_12 Audit trail | done; Excel and PDF export |
 | CUBS_13 Transfer quotation | done |
-| CUBS_14 Customize report | **deferred** |
+| CUBS_14 Customize report | done; report templates, sample-data previews and four simple print layouts |
 
-223 automated tests cover the rules the specification states literally: the lockout window,
+239 automated tests cover the rules the specification states literally: the lockout window,
 the eight exceptional-flow messages, the password policy, the access-control clamping, the
 numbering sequence and its period reset, the customer code format and its per-initial running
 number, the transfer arithmetic, the payment allocation order and its reversal, and the record caps.
+They also cover report templates, sample-data previews and the Simple A4 print layouts.
 
-### What is deferred, and why
+### What is still open
 
-- **CUBS_14 Customize Report** in full: report templates, column selection, grouping, sorting,
-  paper sizes and the print pipeline. It is the largest single use case and needs a document
-  layout engine.
-- **PDF export** for Sales History and the Audit Trail. Excel export is implemented through one
-  shared writer; PDF needs the same layout engine as CUBS_14, so they belong together.
 - **E-mail delivery** of credentials: no SMTP account has been supplied. `CredentialDelivery`
   logs instead, and the reset dialog shows the temporary password for the administrator.
+- **Operational gaps** tracked in `docs/traceability.md` and `docs/HANDOVER.md`: installer signing,
+  embedded Firebird, CSV import, a REST surface and the remaining usability findings.
 
 `docs/traceability.md` records every use case against its package, design frame and test.
 
@@ -88,7 +86,7 @@ ships as `V3__...`, `V4__...`.
 
 ```powershell
 cd cubs
-.\mvnw.cmd clean test        # 223 tests, writes screenshots to target/ui
+.\mvnw.cmd clean test        # 239 tests, writes screenshots to target/ui
 .\mvnw.cmd javafx:run        # launch the desktop app
 ```
 
@@ -98,7 +96,7 @@ From NetBeans: **File -> Open Project**, select this folder, set the project JDK
 ## Packaging
 
 ```powershell
-.\package.ps1              # dist/CUBS-0.1.0.exe  - WiX installer, per-user, no admin
+.\package.ps1              # dist/CUBS-0.9.61.exe - WiX installer, per-user, no admin
 .\package.ps1 -ImageOnly   # dist/CUBS/CUBS.exe    - plain folder, no WiX needed
 ```
 

@@ -15,8 +15,10 @@ import jakarta.persistence.Table;
  *
  * <p>The ERD gives no column for sort direction, so the three settings that decide order live
  * here rather than in a new table: {@code sortField}, {@code sortDirection} and
- * {@code groupField}. {@code report_template_grouping} stays unused for now, which is recorded
- * in the deviations document.</p>
+ * {@code groupField}. The renderer style ({@code layoutStyle}) is also kept here, so a saved
+ * copy of a simple trade layout keeps its renderer when it is renamed.
+ * {@code report_template_grouping} stays unused for now, which is recorded in the deviations
+ * document.</p>
  */
 @Entity
 @Table(name = "report_template_setting")
@@ -25,6 +27,7 @@ public class ReportTemplateSetting {
     public static final String SORT_FIELD = "sortField";
     public static final String SORT_DIRECTION = "sortDirection";
     public static final String GROUP_FIELD = "groupField";
+    public static final String LAYOUT_STYLE = "layoutStyle";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
